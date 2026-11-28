@@ -59,9 +59,11 @@ NUMERIC_TEMPLATES: tuple[str, ...] = (
 )
 
 # Fixed sentences for the 3 binary events (features 34, 35, 36), added when present.
+# 'shift' instead of 'change': 'change' shares the stem 'chang' with the annotation
+# word 'changing' ("making bed/changing linens"), which fails the label-word test.
 EVENT_STATEMENTS: tuple[str, ...] = (
     "There is a still period.",
-    "There is a large change in wrist angle.",
+    "There is a large shift in wrist angle.",
     "There is sustained rhythmic movement.",
 )
 

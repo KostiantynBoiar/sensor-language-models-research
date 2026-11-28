@@ -7,8 +7,20 @@ from tqdm import tqdm
 
 try:
     from data_processing import DataProcessing, load_split, percentile_meta_path
+    from caption_leakage import (
+        ALLOW_LIST,
+        build_forbidden_words,
+        find_label_word_hits,
+        find_label_word_leaks,
+    )
 except ImportError:
     from src.data_processing import DataProcessing, load_split, percentile_meta_path
+    from src.caption_leakage import (
+        ALLOW_LIST,
+        build_forbidden_words,
+        find_label_word_hits,
+        find_label_word_leaks,
+    )
 
 
 @dataclass
@@ -126,6 +138,17 @@ class FeatureUnitTestResult:
     rhythmic_movement_test_passed: bool
     dimension_and_type_passed: bool
     all_passed: bool
+
+
+@dataclass
+class CaptionLabelWordValidationResult:
+    """Stores the outcome of the label-word test over the caption statement vocabulary."""
+
+    n_statements: int
+    n_forbidden_stems: int
+    leaks: list[tuple[str, str, str]] = field(default_factory=list)
+    allow_listed_words: dict[str, str] = field(default_factory=dict)
+    passed: bool = False
 
 
 class DataValidator:
@@ -693,6 +716,41 @@ class DataValidator:
             all_passed=all_passed,
         )
 
+    def validate_caption_label_words(
+        self, extra_texts: list[str] | None = None
+    ) -> CaptionLabelWordValidationResult:
+        """Runs the label-word test on every possible caption statement.
+
+        Every statement in DataProcessing.all_statements() (plus any extra
+        headings or prompts) is compared by word stem with the class names of all
+        six label schemes, the content words of the annotation strings and the
+        hand-listed synonyms/time words (see caption_leakage.py).
+
+        Args:
+            extra_texts: Additional headings, codes or prompts to check.
+
+        Returns:
+            CaptionLabelWordValidationResult; passed is True iff there are no
+            leaks outside the justified allow-list.
+
+        Raises:
+            FileNotFoundError: If annotation-label-dictionary.csv cannot be located.
+        """
+        texts = self.dp.all_statements() + list(extra_texts or [])
+        forbidden = build_forbidden_words(self.data_dir / "annotation-label-dictionary.csv")
+        leaks = find_label_word_leaks(texts, forbidden=forbidden)
+        hit_words = {word for _, word, _ in find_label_word_hits(texts, forbidden)}
+        allowed_used = {
+            word: justification for word, justification in ALLOW_LIST.items() if word in hit_words
+        }
+        return CaptionLabelWordValidationResult(
+            n_statements=len(texts),
+            n_forbidden_stems=len(forbidden),
+            leaks=leaks,
+            allow_listed_words=allowed_used,
+            passed=len(leaks) == 0,
+        )
+
     def run_step1(
         self, sample_pids: list[str] = ["P001", "P002"]
     ) -> dict[str, WindowAlignmentValidationResult]:
@@ -796,8 +854,24 @@ class DataValidator:
         )
         return res
 
+    def run_step6(self) -> CaptionLabelWordValidationResult:
+        """Runs Step 6: Label-word test on the caption statement vocabulary.
+
+        Returns:
+            CaptionLabelWordValidationResult with any leaking statements.
+        """
+        res = self.validate_caption_label_words()
+        print(
+            f"Caption Label Words: Passed: {res.passed} | Statements: {res.n_statements} | "
+            f"Forbidden stems: {res.n_forbidden_stems} | "
+            f"Allow-listed: {sorted(res.allow_listed_words)}"
+        )
+        for statement, word, matched in res.leaks:
+            print(f"  Leak: '{word}' in \"{statement}\" matches {matched}")
+        return res
+
     def run_all(self, sample_pids: list[str] = ["P001", "P002"]) -> bool:
-        """Runs all 5 validation steps sequentially and returns overall pass status.
+        """Runs all 6 validation steps sequentially and returns overall pass status.
 
         Args:
             sample_pids: List of sample participant IDs for Steps 1 and 3.
@@ -811,14 +885,16 @@ class DataValidator:
         s3 = self.run_step3(sample_pids)
         s4 = self.run_step4()
         s5 = self.run_step5()
+        s6 = self.run_step6()
 
         step1_ok = all(r.all_window_properties_passed for r in s1.values())
         step2_ok = s2_dict.all_expected_classes_present and s2_split.is_disjoint
         step3_ok = s3.all_valid
         step4_ok = s4.all_valid
         step5_ok = s5.all_passed
+        step6_ok = s6.passed
 
-        all_ok = step1_ok and step2_ok and step3_ok and step4_ok and step5_ok
+        all_ok = step1_ok and step2_ok and step3_ok and step4_ok and step5_ok and step6_ok
         print(f"\nOverall Validation Status: {'PASSED' if all_ok else 'FAILED'}")
         return all_ok
 
