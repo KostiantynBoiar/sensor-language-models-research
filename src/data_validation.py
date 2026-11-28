@@ -6,6 +6,7 @@ import pandas as pd
 from tqdm import tqdm
 
 try:
+    from caption_features import gravity, pitch_roll_deg
     from data_processing import (
         NUMERIC_TEMPLATES,
         DataProcessing,
@@ -20,6 +21,7 @@ try:
         find_label_word_leaks,
     )
 except ImportError:
+    from src.caption_features import gravity, pitch_roll_deg
     from src.data_processing import (
         NUMERIC_TEMPLATES,
         DataProcessing,
@@ -415,8 +417,8 @@ class DataValidator:
         Checks:
         - All resampled window values are finite.
         - Six derived channels (x, y, z, magnitude, pitch, roll) have shape (300,).
-        - Pitch angles lie within [-pi, pi].
-        - Roll angles lie within [-pi, pi].
+        - Gravity pitch (degrees) lies within [-90, 90].
+        - Unwrapped gravity roll (degrees) has its window mean in [-180, 180).
         - 24 statistical features satisfy min <= mean <= max and std >= 0.
         - 10 structural features have dominant frequency >= 0 and power share in [0, 1].
         - 3 event features are strictly binary (0.0 or 1.0).
@@ -449,17 +451,17 @@ class DataValidator:
 
                 x, y, z = window[:, 0], window[:, 1], window[:, 2]
                 magnitude = np.sqrt(x**2 + y**2 + z**2) - 1.0
-                pitch = np.arctan2(y, np.sqrt(x**2 + z**2))
-                roll = np.arctan2(-x, z)
+                pitch, roll = pitch_roll_deg(gravity(window))
                 channels = [x, y, z, magnitude, pitch, roll]
 
                 if any(ch.shape != (300,) for ch in channels):
                     channel_shapes_ok = False
 
-                if np.any(pitch < -np.pi) or np.any(pitch > np.pi):
+                if np.any(pitch < -90.0) or np.any(pitch > 90.0):
                     pitch_bounds_ok = False
 
-                if np.any(roll < -np.pi) or np.any(roll > np.pi):
+                # unwrapped roll: window mean in [-180, 180), spread < 360
+                if not (-180.0 <= roll.mean() < 180.0) or np.ptp(roll) > 360.0:
                     roll_bounds_ok = False
 
                 features = self.dp.compute_caption_features(window)

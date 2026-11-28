@@ -66,3 +66,180 @@ def test_statistical_feature_consistency(dp):
 def test_validator_feature_unit_tests_pass(data_dir, split_dir):
     res = DataValidator(data_dir=str(data_dir), split_dir=str(split_dir)).validate_feature_unit_tests()
     assert res.all_passed
+
+
+# --- definitions on signals with known answers ------------------------------ #
+
+import pytest  # noqa: E402
+
+import caption_features as cf  # noqa: E402
+
+T = np.arange(300) / FS
+
+
+def from_gravity(gx, gy, gz) -> np.ndarray:
+    return np.tile(np.array([gx, gy, gz], dtype=np.float32), (300, 1))
+
+
+def movement_window(movement: np.ndarray) -> np.ndarray:
+    """Window whose |a| - 1 equals movement (all acceleration along z)."""
+    window = np.zeros(SHAPE, dtype=np.float32)
+    window[:, 2] = 1.0 + movement
+    return window
+
+
+def test_static_tilt_angles_in_degrees(dp):
+    angle = np.radians(30)
+    features = dp.compute_caption_features(from_gravity(0.0, np.sin(angle), np.cos(angle)))
+    assert features[16] == pytest.approx(30.0, abs=0.05)     # mean pitch, degrees
+    assert features[20] == pytest.approx(0.0, abs=0.05)      # mean roll
+    features = dp.compute_caption_features(from_gravity(-np.sin(angle), 0.0, np.cos(angle)))
+    assert features[20] == pytest.approx(30.0, abs=0.05)
+    assert features[17] < 0.01 and features[21] < 0.01       # no angle variability
+
+
+def test_angles_use_gravity_not_raw_signal(dp):
+    # Fast 5 Hz shaking along x on top of a level wrist: raw-signal pitch/roll
+    # would swing; the 0.5 Hz gravity component stays level.
+    window = from_gravity(0.0, 0.0, 1.0)
+    window[:, 0] += (0.5 * np.sin(2 * np.pi * 5 * T)).astype(np.float32)
+    features = dp.compute_caption_features(window)
+    assert features[21] < 2.0          # roll std (degrees) small
+    assert features[35] == 0.0         # no angle shift
+
+
+def test_linear_ramp_slope_per_second(dp):
+    window = from_gravity(0.0, 0.0, 1.0)
+    window[:, 0] = (0.02 * T).astype(np.float32)             # 0.02 g per second
+    features = dp.compute_caption_features(window)
+    assert features[24] == pytest.approx(0.02, rel=1e-3)
+    assert features[25] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_slow_rotation_angle_event_and_pitch_trend(dp):
+    theta = np.radians(90) * T / 10                          # 0 -> 90 degrees over the window
+    window = np.stack([np.zeros(300), np.sin(theta), np.cos(theta)], axis=1).astype(np.float32)
+    features = dp.compute_caption_features(window)
+    assert features[35] == 1.0
+    assert features[28] == pytest.approx(9.0, rel=0.05)      # pitch trend, degrees per second
+    assert features[19] - features[18] > 80                  # pitch range
+
+
+def test_small_rotation_no_angle_event(dp):
+    theta = np.radians(20) * T / 10
+    window = np.stack([np.zeros(300), np.sin(theta), np.cos(theta)], axis=1).astype(np.float32)
+    assert dp.compute_caption_features(window)[35] == 0.0
+
+
+def test_roll_wraparound_is_not_a_shift(dp):
+    # Wrist upside down (z = -1 g): raw roll flips between +180 and -180 with
+    # tiny x noise; unwrapped roll stays near 180 with tiny spread.
+    rng = np.random.default_rng(0)
+    window = from_gravity(0.0, 0.0, -1.0)
+    window[:, 0] = rng.normal(0, 0.005, 300).astype(np.float32)
+    features = dp.compute_caption_features(window)
+    assert features[35] == 0.0
+    assert features[21] < 2.0
+    assert -180.0 <= features[20] < 180.0
+
+
+def test_sine_dominant_frequency_and_peaks(dp):
+    features = dp.compute_caption_features(movement_window(0.5 * np.sin(2 * np.pi * 2.0 * T)))
+    assert features[32] == pytest.approx(2.0)
+    assert features[33] > 0.95                               # mean removed: one bin holds the power
+    assert features[30] == 20 and features[31] == 20         # 20 cycles in 10 s
+    assert features[36] == 1.0 and features[34] == 0.0
+
+
+def test_noise_below_prominence_has_no_peaks(dp):
+    rng = np.random.default_rng(1)
+    features = dp.compute_caption_features(movement_window(rng.normal(0, 0.01, 300)))
+    assert features[30] == 0 and features[31] == 0
+    assert features[36] == 0.0                               # noise is not rhythmic
+
+
+def test_peak_min_distance(dp):
+    # 8 Hz bumps (0.125 s apart) are closer than 0.2 s: not every bump counts.
+    features = dp.compute_caption_features(movement_window(0.5 * np.sin(2 * np.pi * 8.0 * T)))
+    # 80 bumps in 10 s, but at most one peak per 0.2 s can be kept
+    assert features[30] <= 10 / cf.PEAK_MIN_DISTANCE_S
+    assert features[30] < 80
+
+
+def test_flat_window_spectrum_is_zero(dp):
+    features = dp.compute_caption_features(still_window())
+    assert features[32] == 0.0 and features[33] == 0.0
+    assert features[30] == 0 and features[31] == 0
+
+
+def test_dc_offset_does_not_dominate(dp):
+    # Large constant offset in movement (|a| = 1.5 g) plus a small 3 Hz ripple.
+    features = dp.compute_caption_features(movement_window(0.5 + 0.1 * np.sin(2 * np.pi * 3.0 * T)))
+    assert features[32] == pytest.approx(3.0)
+    assert features[33] > 0.95
+
+
+def test_dominant_frequency_band(dp):
+    # 0.1 Hz drift is below the band; 4 Hz motion inside it dominates.
+    m = 0.5 * np.sin(2 * np.pi * 0.1 * T) + 0.2 * np.sin(2 * np.pi * 4.0 * T)
+    assert dp.compute_caption_features(movement_window(m))[32] == pytest.approx(4.0)
+
+
+@pytest.mark.parametrize(
+    "freq, amp, expected",
+    [(2.0, 0.3, 1.0), (1.85, 0.3, 1.0), (2.0, 0.02, 0.0), (5.0, 0.3, 0.0), (0.4, 0.3, 0.0)],
+)
+def test_rhythmic_event(dp, freq, amp, expected):
+    # in band, between bins, too small, too fast, too slow
+    assert dp.compute_caption_features(movement_window(amp * np.sin(2 * np.pi * freq * T)))[36] == expected
+
+
+@pytest.mark.parametrize("still_seconds, expected", [(6, 1.0), (5.5, 1.0), (4, 0.0), (0, 0.0)])
+def test_still_period_length(dp, still_seconds, expected):
+    n_still = int(still_seconds * FS)
+    rng = np.random.default_rng(2)
+    m = np.zeros(300)
+    m[n_still:] = 0.3 * np.sin(2 * np.pi * 2.0 * T[n_still:]) + rng.normal(0, 0.05, 300 - n_still)
+    assert dp.compute_caption_features(movement_window(m))[34] == expected
+
+
+def test_still_ignores_calibration_offset(dp):
+    # |a| = 1.03 g at rest (offset beyond a |movement| threshold) is still still.
+    rng = np.random.default_rng(3)
+    assert dp.compute_caption_features(movement_window(0.03 + rng.normal(0, 0.002, 300)))[34] == 1.0
+
+
+# --- batch path ------------------------------------------------------------- #
+
+def synthetic_batch() -> np.ndarray:
+    rng = np.random.default_rng(4)
+    windows = [still_window(), movement_window(0.5 * np.sin(2 * np.pi * 2.0 * T))]
+    theta = np.radians(90) * T / 10
+    windows.append(np.stack([np.zeros(300), np.sin(theta), np.cos(theta)], axis=1))
+    windows.append(from_gravity(0.0, 0.0, -1.0) + rng.normal(0, 0.005, SHAPE))
+    for _ in range(40):
+        g = rng.normal(size=3)
+        g /= np.linalg.norm(g)
+        w = np.tile(g, (300, 1)) + rng.normal(0, rng.choice([0.002, 0.05, 0.3]), SHAPE)
+        windows.append(w)
+    return np.stack(windows).astype(np.float32)
+
+
+def test_batch_equals_single(dp):
+    batch = synthetic_batch()
+    expected = np.stack([dp.compute_caption_features(w) for w in batch])
+    got = dp.compute_caption_features_batch(batch)
+    assert got.shape == (len(batch), 37) and got.dtype == np.float32
+    np.testing.assert_allclose(got, expected, rtol=1e-4, atol=1e-4)
+    np.testing.assert_array_equal(got[:, 30:32], expected[:, 30:32])
+    np.testing.assert_array_equal(got[:, 34:], expected[:, 34:])
+
+
+def test_batch_chunks_and_empty():
+    batch = synthetic_batch()
+    np.testing.assert_array_equal(
+        cf.compute_features_batch(batch, chunk=7), cf.compute_features_batch(batch)
+    )
+    assert cf.compute_features_batch(np.zeros((0, 300, 3), np.float32)).shape == (0, 37)
+    with pytest.raises(ValueError):
+        cf.compute_features_batch(np.zeros((300, 3)))
