@@ -9,6 +9,64 @@ SPLIT_FILENAME = "capture24_split.json"
 PERCENTILE_QUANTILES = (20, 40, 60, 80)
 N_NUMERIC_FEATURES = 34
 
+# One template per numeric feature, in the order compute_caption_features()
+# returns them: 24 statistical (mean/std/min/max x 6 channels) + 10 structural.
+NUMERIC_TEMPLATES: tuple[str, ...] = (
+    # statistical: x, y, z, magnitude, pitch, roll
+    "The mean of the x-axis is {level}.",
+    "The variability of the x-axis is {level}.",
+    "The minimum of the x-axis is {level}.",
+    "The maximum of the x-axis is {level}.",
+
+    "The mean of the y-axis is {level}.",
+    "The variability of the y-axis is {level}.",
+    "The minimum of the y-axis is {level}.",
+    "The maximum of the y-axis is {level}.",
+
+    "The mean of the z-axis is {level}.",
+    "The variability of the z-axis is {level}.",
+    "The minimum of the z-axis is {level}.",
+    "The maximum of the z-axis is {level}.",
+
+    "The mean of overall movement is {level}.",
+    "The variability of overall movement is {level}.",
+    "The minimum of overall movement is {level}.",
+    "The maximum of overall movement is {level}.",
+
+    "The mean of wrist pitch is {level}.",
+    "The variability of wrist pitch is {level}.",
+    "The minimum of wrist pitch is {level}.",
+    "The maximum of wrist pitch is {level}.",
+
+    "The mean of wrist roll is {level}.",
+    "The variability of wrist roll is {level}.",
+    "The minimum of wrist roll is {level}.",
+    "The maximum of wrist roll is {level}.",
+
+    # structural
+    "The trend of the x-axis is {level}.",
+    "The trend of the y-axis is {level}.",
+    "The trend of the z-axis is {level}.",
+    "The trend of overall movement is {level}.",
+    "The trend of wrist pitch is {level}.",
+    "The trend of wrist roll is {level}.",
+
+    "The number of movement peaks is {level}.",
+    "The number of movement drops is {level}.",
+
+    "The dominant frequency of overall movement is {level}.",
+    "The power share of the dominant frequency is {level}.",
+)
+
+# Fixed sentences for the 3 binary events (features 34, 35, 36), added when present.
+EVENT_STATEMENTS: tuple[str, ...] = (
+    "There is a still period.",
+    "There is a large change in wrist angle.",
+    "There is sustained rhythmic movement.",
+)
+
+assert len(NUMERIC_TEMPLATES) == N_NUMERIC_FEATURES
+
 
 def load_split(split_path: str | Path) -> dict:
     """Loads the participant split file written by scripts/splitter.py.
@@ -283,86 +341,107 @@ class DataProcessing:
         return percentiles
 
     def _value_to_level(self, value: float, feature_idx: int) -> str:
+        """Maps one numeric feature value to one of the 5 levels.
+
+        The 4 cut points c1 <= c2 <= c3 <= c4 (20/40/60/80th training
+        percentiles) define left-closed bins:
+
+            very low: v < c1,  low: c1 <= v < c2,  medium: c2 <= v < c3,
+            high: c3 <= v < c4,  very high: v >= c4
+
+        i.e. level index = number of cut points <= v
+        (np.searchsorted(cuts, v, side="right")). A value exactly at a cut point
+        therefore goes to the upper bin, as with np.digitize and pd.cut(right=False).
+        For discrete features (peak/drop counts, the 0.1-Hz-spaced dominant
+        frequency) several cut points can coincide; a value equal to tied cut
+        points gets the highest of the tied levels, and the levels in between
+        are never used for that feature. Values below the training minimum map
+        to 'very low', values above the training maximum to 'very high'.
+
+        Args:
+            value: Feature value.
+            feature_idx: Index of the feature (0..33).
+
+        Returns:
+            One of LEVELS.
+
+        Raises:
+            RuntimeError: If percentiles are not fitted or loaded.
+            ValueError: If value is NaN.
+        """
+        if self.percentiles is None:
+            raise RuntimeError(
+                "Percentiles are not fitted or loaded; call fit_percentiles() on training "
+                "features or load_percentiles() before writing captions."
+            )
+        if np.isnan(value):
+            raise ValueError(f"Feature {feature_idx} is NaN; cannot assign a level.")
         cuts = self.percentiles[:, feature_idx]   # shape (4,)
-        level_idx = np.searchsorted(cuts, value)
+        level_idx = int(np.searchsorted(cuts, value, side="right"))
         return self.LEVELS[level_idx]
+
+    @classmethod
+    def all_statements(cls) -> list[str]:
+        """Enumerates the full statement vocabulary (34 * 5 + 3 = 173 statements).
+
+        Order: for each numeric template (feature order), its 5 levels from
+        'very low' to 'very high'; then the 3 event statements. This order
+        defines the columns of features_to_indicators().
+        """
+        statements = [
+            template.format(level=level)
+            for template in NUMERIC_TEMPLATES
+            for level in cls.LEVELS
+        ]
+        statements.extend(EVENT_STATEMENTS)
+        return statements
+
+    def _statement_indices(self, features: np.ndarray) -> list[int]:
+        """Returns the all_statements() indices of the statements a window gets."""
+        features = np.asarray(features)
+        if features.shape != (N_NUMERIC_FEATURES + len(EVENT_STATEMENTS),):
+            raise ValueError(f"Expected a (37,) feature vector, got {features.shape}")
+        n_levels = len(self.LEVELS)
+        indices = []
+        for i, val in enumerate(features[:N_NUMERIC_FEATURES]):
+            level_idx = self.LEVELS.index(self._value_to_level(float(val), i))
+            indices.append(i * n_levels + level_idx)
+        offset = N_NUMERIC_FEATURES * n_levels
+        for j, val in enumerate(features[N_NUMERIC_FEATURES:]):
+            if val > 0.5:
+                indices.append(offset + j)
+        return indices
 
     def features_to_statements(self, features: np.ndarray) -> list[str]:
         """
         Convert the 37 caption features into a list of statements.
         features: (37,) array
-        returns: list of statements (roughly 35)
+        returns: list of statements: 34 level statements plus 0-3 event statements
+
+        Levels come from the fitted training percentiles (see _value_to_level());
+        raises RuntimeError if percentiles are not fitted or loaded.
         """
+        vocabulary = self.all_statements()
+        return [vocabulary[idx] for idx in self._statement_indices(features)]
 
-        # Templates for the 34 numeric features
-        # Order matches the order we computed them:
-        # 24 statistical (mean/std/min/max × 6 channels) + 10 structural
-        templates = [
-            # statistical: x, y, z, magnitude, pitch, roll 
-            "The mean of the x-axis is {level}.",
-            "The variability of the x-axis is {level}.",
-            "The minimum of the x-axis is {level}.",
-            "The maximum of the x-axis is {level}.",
+    def features_to_caption(self, features: np.ndarray) -> str:
+        """Returns the caption: the window's statements joined by single spaces."""
+        return " ".join(self.features_to_statements(features))
 
-            "The mean of the y-axis is {level}.",
-            "The variability of the y-axis is {level}.",
-            "The minimum of the y-axis is {level}.",
-            "The maximum of the y-axis is {level}.",
+    def features_to_indicators(self, features: np.ndarray) -> np.ndarray:
+        """Returns the statement indicators used by the rule baseline.
 
-            "The mean of the z-axis is {level}.",
-            "The variability of the z-axis is {level}.",
-            "The minimum of the z-axis is {level}.",
-            "The maximum of the z-axis is {level}.",
+        Args:
+            features: (37,) caption feature vector.
 
-            "The mean of overall movement is {level}.",
-            "The variability of overall movement is {level}.",
-            "The minimum of overall movement is {level}.",
-            "The maximum of overall movement is {level}.",
+        Returns:
+            (173,) float32 0/1 vector; entry k is 1 iff all_statements()[k] is in
+            the window's caption.
+        """
+        indicators = np.zeros(len(self.all_statements()), dtype=np.float32)
+        indicators[self._statement_indices(features)] = 1.0
+        return indicators
 
-            "The mean of wrist pitch is {level}.",
-            "The variability of wrist pitch is {level}.",
-            "The minimum of wrist pitch is {level}.",
-            "The maximum of wrist pitch is {level}.",
-
-            "The mean of wrist roll is {level}.",
-            "The variability of wrist roll is {level}.",
-            "The minimum of wrist roll is {level}.",
-            "The maximum of wrist roll is {level}.",
-
-            # structural
-            "The trend of the x-axis is {level}.",
-            "The trend of the y-axis is {level}.",
-            "The trend of the z-axis is {level}.",
-            "The trend of overall movement is {level}.",
-            "The trend of wrist pitch is {level}.",
-            "The trend of wrist roll is {level}.",
-
-            "The number of movement peaks is {level}.",
-            "The number of movement drops is {level}.",
-
-            "The dominant frequency of overall movement is {level}.",
-            "The power share of the dominant frequency is {level}.",
-        ]
-
-        statements = []
-
-        # 34 numeric features → 5 levels (crude binning for now)
-        numeric = features[:34]
-        for i, val in enumerate(numeric):
-            # Simple mapping into 0–4; replace with real percentiles later
-            level_idx = int(np.clip(np.round(val * 2 + 2), 0, 4))
-            statements.append(templates[i].format(level=self.LEVELS[level_idx]))
-
-        # 3 events (binary)
-        if features[34] > 0.5:
-            statements.append("There is a still period.")
-        if features[35] > 0.5:
-            statements.append("There is a large change in wrist angle.")
-        if features[36] > 0.5:
-            statements.append("There is sustained rhythmic movement.")
-
-        return statements
-    
     def compute_caption_features(self, window: np.ndarray) -> np.ndarray:
         """
         window: (300, 3) at 30 Hz
