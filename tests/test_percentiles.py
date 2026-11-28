@@ -234,30 +234,60 @@ def test_provenance_passes_for_train_pids(validator, saved_percentiles):
 
 def test_full_check_passes_for_train_pids(validator, saved_percentiles):
     res = validator.validate_percentile_leakage_and_balance(
-        str(saved_percentiles), check_bin_balance=False
+        str(saved_percentiles), check_level_usage=False
     )
     assert res.no_val_or_test_leakage
-    assert res.bin_balance_acceptable is None
+    assert res.level_usage == {} and res.level_usage_n_windows == 0
     assert res.all_valid
 
 
-def test_full_check_reports_tied_cut_points(validator, dp, split, split_dir):
+def test_full_check_reports_ties_without_failing(validator, dp, split, split_dir):
     features = random_features()
-    features[:, 30] = np.round(features[:, 30])      # discrete, like a peak count
-    features[:, 5] = 0.0                              # constant feature
+    features[:, 30] = np.maximum(np.round(features[:, 30]), 0)   # zero-inflated count
     dp.fit_percentiles(features, split["train"])
     path = split_dir / "feature_percentiles.npy"
     dp.save_percentiles(path, split_seed=split["seed"])
-    res = validator.validate_percentile_leakage_and_balance(str(path), check_bin_balance=False)
+    res = validator.validate_percentile_leakage_and_balance(str(path), check_level_usage=False)
+    assert not res.no_tied_cut_points
+    assert sorted(res.tied_features) == [30]
+    assert res.tied_features[30]["unreachable"] and not res.tied_features[30]["degenerate"]
+    assert res.degenerate_features == [] and res.all_valid
+
+
+def test_full_check_fails_for_degenerate_feature(validator, dp, split, split_dir):
+    features = random_features()
+    features[:, 5] = 0.0                              # constant feature: all cuts equal
+    dp.fit_percentiles(features, split["train"])
+    path = split_dir / "feature_percentiles.npy"
+    dp.save_percentiles(path, split_seed=split["seed"])
+    res = validator.validate_percentile_leakage_and_balance(str(path), check_level_usage=False)
+    assert res.degenerate_features == [5] and not res.all_valid
     assert res.no_val_or_test_leakage
-    assert not res.no_tied_cut_points and not res.all_valid
-    assert sorted(res.tied_features) == [5, 30]
-    assert res.tied_features[30] == "The number of movement peaks is ...."
+
+
+def test_level_usage_from_training_cache(validator, dp, split, split_dir, data_dir, monkeypatch):
+    import data_validation
+
+    per_pid = {pid: random_features(n=50, seed=i) for i, pid in enumerate(split["train"])}
+    monkeypatch.setattr(
+        data_validation, "load_or_compute_features", lambda pid, *a, **k: per_pid[pid]
+    )
+    dp.fit_percentiles(np.concatenate(list(per_pid.values())), split["train"])
+    path = split_dir / "feature_percentiles.npy"
+    dp.save_percentiles(path, split_seed=split["seed"])
+    res = validator.validate_percentile_leakage_and_balance(str(path))
+    assert res.level_usage_n_windows == 80 * 50
+    assert len(res.level_usage) == 34
+    for shares in res.level_usage.values():
+        assert sum(shares) == pytest.approx(1.0, abs=1e-3)
+        assert all(0.15 < v < 0.25 for v in shares)
+    with pytest.raises(ValueError, match="training participants only"):
+        validator.training_features([split["validation"][0]])
 
 
 def test_full_check_no_ties(validator, saved_percentiles):
     res = validator.validate_percentile_leakage_and_balance(
-        str(saved_percentiles), check_bin_balance=False
+        str(saved_percentiles), check_level_usage=False
     )
     assert res.no_tied_cut_points and res.tied_features == {}
 
@@ -278,7 +308,7 @@ def test_provenance_fails_with_extra_test_pid(validator, saved_percentiles, spli
     assert res.leaked_test_pids == ["P151"]
     assert res.extra_pids == ["P151"]
     full = validator.validate_percentile_leakage_and_balance(
-        str(saved_percentiles), check_bin_balance=False
+        str(saved_percentiles), check_level_usage=False
     )
     assert not full.no_val_or_test_leakage and not full.all_valid
 
@@ -311,7 +341,7 @@ def test_provenance_fails_when_meta_missing(validator, saved_percentiles):
     res = validator.validate_percentile_provenance(str(saved_percentiles))
     assert not res.meta_file_exists and not res.no_val_or_test_leakage
     full = validator.validate_percentile_leakage_and_balance(
-        str(saved_percentiles), check_bin_balance=False
+        str(saved_percentiles), check_level_usage=False
     )
     assert not full.no_val_or_test_leakage and not full.all_valid
 

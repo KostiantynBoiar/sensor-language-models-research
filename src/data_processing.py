@@ -93,6 +93,37 @@ ALL_STATEMENTS: tuple[str, ...] = tuple(
 ) + EVENT_STATEMENTS
 
 
+def unreachable_levels(cuts) -> list[str]:
+    """Levels that no value can reach for 4 cut points (right-closed bins).
+
+    Level i in 1..3 is the bin (c_i, c_{i+1}] and is empty iff c_i == c_{i+1};
+    'very low' (v <= c1) and 'very high' (v > c4) are always reachable.
+    """
+    cuts = np.asarray(cuts, dtype=np.float64)
+    return [LEVEL_NAMES[i] for i in range(1, 4) if cuts[i - 1] == cuts[i]]
+
+
+def percentile_tie_report(percentiles: np.ndarray) -> dict[int, dict]:
+    """Features with tied cut points.
+
+    Returns:
+        {feature index: {"template", "cuts" (list of 4), "unreachable" (level
+        names), "degenerate" (all 4 cut points equal)}} for every feature with
+        at least one tie.
+    """
+    report = {}
+    for idx in range(percentiles.shape[1]):
+        cuts = percentiles[:, idx]
+        if np.any(np.diff(cuts) == 0):
+            report[idx] = {
+                "template": NUMERIC_TEMPLATES[idx].format(level="..."),
+                "cuts": [float(c) for c in cuts],
+                "unreachable": unreachable_levels(cuts),
+                "degenerate": bool(cuts[0] == cuts[-1]),
+            }
+    return report
+
+
 def load_split(split_path: str | Path) -> dict:
     """Loads the participant split file written by scripts/splitter.py.
 
@@ -459,18 +490,18 @@ class DataProcessing:
         """Maps one numeric feature value to one of the 5 levels.
 
         The 4 cut points c1 <= c2 <= c3 <= c4 (20/40/60/80th training
-        percentiles) define left-closed bins:
+        percentiles) define right-closed bins:
 
-            very low: v < c1,  low: c1 <= v < c2,  medium: c2 <= v < c3,
-            high: c3 <= v < c4,  very high: v >= c4
+            very low: v <= c1,  low: c1 < v <= c2,  medium: c2 < v <= c3,
+            high: c3 < v <= c4,  very high: v > c4
 
-        i.e. level index = number of cut points <= v
-        (np.searchsorted(cuts, v, side="right")). A value exactly at a cut point
-        therefore goes to the upper bin, as with np.digitize and pd.cut(right=False).
-        For discrete features (peak/drop counts, the 0.1-Hz-spaced dominant
-        frequency) several cut points can coincide; a value equal to tied cut
-        points gets the highest of the tied levels, and the levels in between
-        are never used for that feature. Values below the training minimum map
+        i.e. level index = number of cut points strictly below v
+        (np.searchsorted(cuts, v, side="left")). A value exactly at a cut point
+        goes to the lower bin. This matters for zero-inflated discrete features
+        (peak/drop counts): with cuts (0, 0, 0, 2) a window with 0 peaks is
+        'very low' (not 'high', as a left-closed rule would say), 1-2 peaks are
+        'high' and more are 'very high'; 'low' and 'medium' are unreachable
+        (empty bins between tied cuts). Values below the training minimum map
         to 'very low', values above the training maximum to 'very high'.
 
         Args:
@@ -492,7 +523,7 @@ class DataProcessing:
         if np.isnan(value):
             raise ValueError(f"Feature {feature_idx} is NaN; cannot assign a level.")
         cuts = self.percentiles[:, feature_idx]   # shape (4,)
-        level_idx = int(np.searchsorted(cuts, value, side="right"))
+        level_idx = int(np.searchsorted(cuts, value, side="left"))
         return self.LEVELS[level_idx]
 
     @classmethod
@@ -558,8 +589,8 @@ class DataProcessing:
             features: (N, 37) caption features.
 
         Returns:
-            (N, 34) int64 level indices into LEVELS; same left-closed rule as
-            _value_to_level (number of cut points <= value).
+            (N, 34) int64 level indices into LEVELS; same right-closed rule as
+            _value_to_level (number of cut points strictly below the value).
 
         Raises:
             RuntimeError: If percentiles are not fitted or loaded.
@@ -577,9 +608,9 @@ class DataProcessing:
         numeric = features[:, :N_NUMERIC_FEATURES]
         if np.isnan(numeric).any():
             raise ValueError("Numeric features contain NaN; cannot assign levels.")
-        # (N, 34, 1) >= (1, 34, 4) -> count the cut points <= value
+        # (N, 34, 1) > (1, 34, 4) -> count the cut points strictly below the value
         cuts = self.percentiles.T[None, :, :]
-        return (numeric[:, :, None] >= cuts).sum(axis=2).astype(np.int64)
+        return (numeric[:, :, None] > cuts).sum(axis=2).astype(np.int64)
 
     def features_to_indicators_batch(self, features: np.ndarray) -> np.ndarray:
         """Vectorised features_to_indicators for many windows.

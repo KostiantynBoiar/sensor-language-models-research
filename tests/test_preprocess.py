@@ -123,3 +123,31 @@ def test_class_count_matrix(raw_dir, tmp_path):
     counts = pc.class_count_matrix(["P002", "P001"], processed)
     assert counts.shape == (2, 10)
     assert counts[0, 5] == 2 and counts[1, 0] == 3
+
+
+# --- feature cache ---------------------------------------------------------- #
+
+def test_feature_cache_roundtrip_and_staleness(raw_dir, tmp_path, monkeypatch):
+    import caption_features as cf
+    import feature_cache as fc
+
+    processed = tmp_path / "processed"
+    run(raw_dir, processed, "--pids", "P001")
+    assert not fc.features_up_to_date("P001", processed)
+    feats = fc.load_or_compute_features("P001", processed)
+    assert feats.shape == (5, 37) and feats.dtype == np.float32
+    np.testing.assert_array_equal(feats, cf.compute_features_batch(pc.load_processed("P001", processed).X))
+    assert fc.features_up_to_date("P001", processed)
+    assert isinstance(fc.load_or_compute_features("P001", processed), np.memmap)
+
+    monkeypatch.setitem(cf.FEATURE_PARAMS, "still_std_g", 0.5)
+    assert not fc.features_up_to_date("P001", processed)
+
+
+def test_feature_cache_no_write(raw_dir, tmp_path):
+    import feature_cache as fc
+
+    processed = tmp_path / "processed"
+    run(raw_dir, processed, "--pids", "P002")
+    fc.load_or_compute_features("P002", processed, write=False)
+    assert not (processed / "P002" / "features.npy").exists()

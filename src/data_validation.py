@@ -12,7 +12,9 @@ try:
         DataProcessing,
         assess_percentile_provenance,
         load_split,
+        percentile_tie_report,
     )
+    from feature_cache import load_or_compute_features
     from caption_leakage import (
         ALLOW_LIST,
         NEAR_MISSES,
@@ -27,7 +29,9 @@ except ImportError:
         DataProcessing,
         assess_percentile_provenance,
         load_split,
+        percentile_tie_report,
     )
+    from src.feature_cache import load_or_compute_features
     from src.caption_leakage import (
         ALLOW_LIST,
         NEAR_MISSES,
@@ -134,18 +138,29 @@ class PercentileProvenanceResult:
 
 @dataclass
 class PercentileLeakageValidationResult:
-    """Stores verification metrics for feature percentiles and participant leakage."""
+    """Stores verification metrics for feature percentiles and participant leakage.
+
+    Ties between cut points are reported, not failed: tied_features maps a
+    feature index to its template, cut points, unreachable levels and whether
+    it is degenerate (all 4 cut points equal). Only degenerate features (or a
+    failed provenance/shape/monotonicity check) make all_valid False.
+    level_usage maps a feature index to the share of training windows in each
+    of the 5 levels (informational).
+    """
 
     percentiles_file_exists: bool
     shape_ok: bool
     is_monotonic: bool
     no_tied_cut_points: bool
-    tied_features: dict[int, str]
+    tied_features: dict[int, dict]
+    degenerate_features: list[int]
+    no_degenerate_features: bool
     train_participants_count: int
     no_val_or_test_leakage: bool
     provenance: PercentileProvenanceResult
     bin_balance_proportions: dict[str, float]
-    bin_balance_acceptable: bool | None
+    level_usage: dict[int, list[float]]
+    level_usage_n_windows: int
     all_valid: bool
 
 
@@ -554,24 +569,45 @@ class DataValidator:
             no_val_or_test_leakage=a["ok"],
         )
 
+    def training_features(
+        self, pids: list[str], max_windows_per_pid: int | None = None
+    ) -> np.ndarray:
+        """(N, 37) caption features of the given TRAINING people from the caches.
+
+        Raises:
+            ValueError: If a PID is not in the split's training list.
+        """
+        split = load_split(self.split_dir / "capture24_split.json")
+        stray = sorted(set(pids) - set(split["train"]))
+        if stray:
+            raise ValueError(f"Training-window checks must use training participants only, got {stray}")
+        parts = []
+        for pid in pids:
+            feats = load_or_compute_features(pid, self.dp.processed_dir, write=False)
+            parts.append(np.asarray(feats[:max_windows_per_pid] if max_windows_per_pid else feats))
+        return np.concatenate(parts) if parts else np.zeros((0, 37), np.float32)
+
     def validate_percentile_leakage_and_balance(
         self,
         percentiles_path: str = "data/splits/feature_percentiles.npy",
         sample_train_pids: list[str] | None = None,
-        max_windows_per_pid: int = 100,
-        check_bin_balance: bool = True,
+        max_windows_per_pid: int | None = None,
+        check_level_usage: bool = True,
     ) -> PercentileLeakageValidationResult:
-        """Validates feature percentiles for shape, monotonicity, leakage, and bin balance.
+        """Validates feature percentiles: shape, monotonicity, ties, leakage, level usage.
 
         Args:
             percentiles_path: Path to the saved feature_percentiles.npy file.
-            sample_train_pids: Optional subset of train participants for bin balance check.
-            max_windows_per_pid: Maximum windows per participant for balance evaluation.
-            check_bin_balance: If False, skip the (data-reading) bin balance check;
-                bin_balance_acceptable is then None and does not affect all_valid.
+            sample_train_pids: Training participants for the level-usage report
+                (default: all training people).
+            max_windows_per_pid: Optional cap on windows per participant.
+            check_level_usage: If False, skip the (cache-reading) level-usage report.
 
         Returns:
-            PercentileLeakageValidationResult with leakage and distribution status.
+            PercentileLeakageValidationResult. all_valid requires shape (4, 34),
+            non-decreasing cut points, no degenerate feature (all 4 cut points
+            equal), exact training provenance and 80 training people. Ties that
+            only make some levels unreachable are reported, not failed.
 
         Raises:
             FileNotFoundError: If the percentiles file or split file does not exist.
@@ -582,69 +618,38 @@ class DataValidator:
 
         percentiles = np.load(perc_file)
         shape_ok = percentiles.shape == (4, 34)
-
-        # Monotonicity check across the 4 cut points for each of the 34 features
         is_monotonic = bool(np.all(np.diff(percentiles, axis=0) >= -1e-7))
 
-        # Tied cut points (np.diff == 0) collapse levels: with the left-closed
-        # rule in DataProcessing._value_to_level the levels between tied cuts are
-        # never used for that feature, so its statements are not 5-level.
-        tied_features: dict[int, str] = {}
-        if shape_ok:
-            tied_mask = np.any(np.diff(percentiles, axis=0) == 0, axis=0)
-            tied_features = {
-                int(idx): NUMERIC_TEMPLATES[idx].format(level="...")
-                for idx in np.flatnonzero(tied_mask)
-            }
-        no_tied_cut_points = shape_ok and not tied_features
+        tied_features = percentile_tie_report(percentiles) if shape_ok else {}
+        degenerate = sorted(idx for idx, info in tied_features.items() if info["degenerate"])
 
         split = load_split(self.split_dir / "capture24_split.json")
         train_pids = set(split["train"])
-
-        # Leakage: the provenance file must list exactly the training people
         provenance = self.validate_percentile_provenance(percentiles_path)
 
         bin_proportions: dict[str, float] = {}
-        bin_balance_acceptable: bool | None = None
-        if check_bin_balance and shape_ok and is_monotonic:
-            eval_pids = sample_train_pids or sorted(train_pids)[:10]
-            stray = sorted(set(eval_pids) - train_pids)
-            if stray:
-                raise ValueError(f"Bin balance must use training participants only, got {stray}")
-
-            # Evaluate bin balance across the 34 numeric features
-            self.dp.percentiles = percentiles
-            bin_counts = {level: 0 for level in self.dp.LEVELS}
-            total_evaluations = 0
-
-            for pid in eval_pids:
-                df = self.dp.load(pid)
-                windows = self.dp.extract_windows(df).X
-                for window in windows[:max_windows_per_pid]:
-                    feats = self.dp.compute_caption_features(window)
-                    numeric_feats = feats[:34]
-                    for feat_idx, val in enumerate(numeric_feats):
-                        level = self.dp._value_to_level(val, feat_idx)
-                        bin_counts[level] += 1
-                        total_evaluations += 1
-
-            bin_balance_acceptable = total_evaluations > 0
-            if total_evaluations > 0:
-                for level, count in bin_counts.items():
-                    prop = round((count / total_evaluations) * 100, 2)
-                    bin_proportions[level] = prop
-                    # Acceptable balance is roughly 20% (10% to 30% tolerance due to ties/zeros)
-                    if not (10.0 <= prop <= 30.0):
-                        bin_balance_acceptable = False
-        elif check_bin_balance:
-            bin_balance_acceptable = False
+        level_usage: dict[int, list[float]] = {}
+        n_eval = 0
+        if check_level_usage and shape_ok and is_monotonic:
+            eval_pids = sample_train_pids or sorted(train_pids)
+            feats = self.training_features(eval_pids, max_windows_per_pid)
+            n_eval = int(feats.shape[0])
+            if n_eval:
+                self.dp.percentiles = percentiles
+                levels = self.dp.features_to_levels_batch(feats)
+                counts = np.stack([np.bincount(levels[:, i], minlength=5) for i in range(34)])
+                shares = counts / n_eval
+                level_usage = {i: [round(float(v), 4) for v in shares[i]] for i in range(34)}
+                overall = counts.sum(axis=0) / counts.sum()
+                bin_proportions = {
+                    level: round(float(100 * v), 2) for level, v in zip(self.dp.LEVELS, overall)
+                }
 
         all_valid = (
             shape_ok
             and is_monotonic
-            and no_tied_cut_points
+            and not degenerate
             and provenance.no_val_or_test_leakage
-            and bin_balance_acceptable is not False
             and len(train_pids) == self.EXPECTED_SPLIT_COUNTS["train"]
         )
 
@@ -652,13 +657,16 @@ class DataValidator:
             percentiles_file_exists=True,
             shape_ok=shape_ok,
             is_monotonic=is_monotonic,
-            no_tied_cut_points=no_tied_cut_points,
+            no_tied_cut_points=shape_ok and not tied_features,
             tied_features=tied_features,
+            degenerate_features=degenerate,
+            no_degenerate_features=not degenerate,
             train_participants_count=len(train_pids),
             no_val_or_test_leakage=provenance.no_val_or_test_leakage,
             provenance=provenance,
             bin_balance_proportions=bin_proportions,
-            bin_balance_acceptable=bin_balance_acceptable,
+            level_usage=level_usage,
+            level_usage_n_windows=n_eval,
             all_valid=all_valid,
         )
 
@@ -830,24 +838,33 @@ class DataValidator:
     def run_step4(
         self, percentiles_path: str = "data/splits/feature_percentiles.npy"
     ) -> PercentileLeakageValidationResult:
-        """Runs Step 4: Leakage Prevention and Percentile Distribution Validation.
+        """Runs Step 4: Leakage Prevention, ties and level usage of the percentiles.
 
         Args:
             percentiles_path: Path to saved feature percentiles array.
 
         Returns:
-            PercentileLeakageValidationResult with leakage check and bin balance metrics.
+            PercentileLeakageValidationResult with leakage check, tie report and level usage.
         """
         res = self.validate_percentile_leakage_and_balance(percentiles_path)
         print(
             f"Percentile & Leakage: Valid: {res.all_valid} | Shape (4, 34): {res.shape_ok} | "
             f"Monotonic: {res.is_monotonic} | No Val/Test Leakage: {res.no_val_or_test_leakage} | "
-            f"Bin Proportions: {res.bin_balance_proportions}"
+            f"Degenerate features: {res.degenerate_features} | "
+            f"Overall level shares (%): {res.bin_balance_proportions}"
         )
         if res.tied_features:
-            print(f"  Tied cut points in {len(res.tied_features)} features:")
-            for idx, name in res.tied_features.items():
-                print(f"    [{idx}] {name}")
+            print(f"  Tied cut points in {len(res.tied_features)} features (reported, not failed):")
+            for idx, info in res.tied_features.items():
+                cuts = ", ".join(f"{c:.4g}" for c in info["cuts"])
+                flag = " DEGENERATE" if info["degenerate"] else ""
+                print(f"    [{idx}] {info['template']} cuts ({cuts}); unreachable: {info['unreachable']}{flag}")
+        if res.level_usage:
+            print(f"  Level usage on {res.level_usage_n_windows} training windows "
+                  "(very low / low / medium / high / very high):")
+            for idx, shares in res.level_usage.items():
+                text = " / ".join(f"{100 * v:5.1f}" for v in shares)
+                print(f"    [{idx:2d}] {text}  {NUMERIC_TEMPLATES[idx].format(level='...')}")
         prov = res.provenance
         if not prov.meta_file_exists:
             print(f"  Provenance file missing ({prov.meta_file}): percentiles are of unknown origin; refit with main.py.")

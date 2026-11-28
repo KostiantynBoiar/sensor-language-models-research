@@ -26,12 +26,14 @@ def fitted(dp):
     [
         (-1e9, "very low"),   # below the training minimum
         (0.5, "very low"),
-        (1.0, "low"),         # at a cut point -> upper bin (left-closed bins)
+        (1.0, "very low"),    # at a cut point -> lower bin (right-closed bins)
+        (1.001, "low"),
         (1.5, "low"),
-        (2.0, "medium"),
+        (2.0, "low"),
         (2.999, "medium"),
-        (3.0, "high"),
-        (4.0, "very high"),
+        (3.0, "medium"),
+        (4.0, "high"),
+        (4.001, "very high"),
         (1e9, "very high"),   # above the training maximum
     ],
 )
@@ -40,15 +42,44 @@ def test_value_to_level_boundaries(fitted, value, level):
 
 
 def test_value_to_level_ties(dp):
-    # Discrete feature: 20th and 40th percentiles coincide (e.g. a peak count).
+    # Discrete feature: 20th and 40th percentiles coincide.
     dp.percentiles = constant_cuts([5.0, 5.0, 7.0, 9.0])
     assert dp._value_to_level(4.0, 0) == "very low"
-    assert dp._value_to_level(5.0, 0) == "medium"   # highest of the tied levels
-    assert dp._value_to_level(6.0, 0) == "medium"
+    assert dp._value_to_level(5.0, 0) == "very low"   # at the tied cuts -> lowest bin
+    assert dp._value_to_level(6.0, 0) == "medium"     # 'low' = (5, 5] is empty
+    assert dp._value_to_level(9.0, 0) == "high"
     # All four cut points tied: only 'very low' and 'very high' are reachable.
     dp.percentiles = constant_cuts([0.0, 0.0, 0.0, 0.0])
     assert dp._value_to_level(-0.1, 0) == "very low"
-    assert dp._value_to_level(0.0, 0) == "very high"
+    assert dp._value_to_level(0.0, 0) == "very low"
+    assert dp._value_to_level(0.1, 0) == "very high"
+
+
+def test_zero_inflated_peak_counts(dp):
+    # The case this rule is for: most windows have 0 peaks, cuts (0, 0, 0, 2).
+    dp.percentiles = constant_cuts([0.0, 0.0, 0.0, 2.0])
+    assert dp._value_to_level(0.0, 30) == "very low"   # zero peaks are not 'high'
+    assert dp._value_to_level(1.0, 30) == "high"
+    assert dp._value_to_level(2.0, 30) == "high"
+    assert dp._value_to_level(3.0, 30) == "very high"
+    levels = dp.features_to_levels_batch(np.array([[v] * 34 + [0, 0, 0] for v in (0, 1, 2, 3)], float))
+    assert levels[:, 30].tolist() == [0, 3, 3, 4]
+
+
+def test_unreachable_levels_and_tie_report():
+    from data_processing import percentile_tie_report, unreachable_levels
+
+    assert unreachable_levels([0, 0, 0, 2]) == ["low", "medium"]
+    assert unreachable_levels([1, 2, 3, 4]) == []
+    assert unreachable_levels([0, 0, 0, 0]) == ["low", "medium", "high"]
+    cuts = constant_cuts([1.0, 2.0, 3.0, 4.0])
+    cuts[:, 30] = [0, 0, 0, 2]
+    cuts[:, 5] = 0.0
+    report = percentile_tie_report(cuts)
+    assert sorted(report) == [5, 30]
+    assert report[30]["unreachable"] == ["low", "medium"] and not report[30]["degenerate"]
+    assert report[5]["degenerate"]
+    assert report[30]["template"] == "The number of movement peaks is ...."
 
 
 def test_value_to_level_uses_feature_column(dp):
@@ -86,7 +117,7 @@ def test_all_statements_vocabulary():
 
 def test_statements_use_percentiles(fitted):
     features = np.zeros(37, dtype=np.float32)
-    features[:34] = [0.0, 1.0, 2.5, 3.0, 9.0] * 6 + [0.0, 1.0, 2.5, 3.0]
+    features[:34] = [0.0, 1.5, 2.5, 3.5, 9.0] * 6 + [0.0, 1.5, 2.5, 3.5]
     statements = fitted.features_to_statements(features)
     assert statements[:5] == [
         "The mean of the x-axis is very low.",
