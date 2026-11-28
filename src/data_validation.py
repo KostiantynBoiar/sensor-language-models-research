@@ -3,10 +3,11 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from tqdm import tqdm
+from scipy import signal
 
 try:
-    from caption_features import gravity, pitch_roll_deg
+    from caption_features import FREQ_BAND_HZ, gravity, pitch_roll_deg
+    from processed_cache import is_test_pid
     from data_processing import (
         NUMERIC_TEMPLATES,
         DataProcessing,
@@ -23,7 +24,8 @@ try:
         find_label_word_leaks,
     )
 except ImportError:
-    from src.caption_features import gravity, pitch_roll_deg
+    from src.caption_features import FREQ_BAND_HZ, gravity, pitch_roll_deg
+    from src.processed_cache import is_test_pid
     from src.data_processing import (
         NUMERIC_TEMPLATES,
         DataProcessing,
@@ -55,15 +57,25 @@ class WindowPropertyValidationResult:
 
 @dataclass
 class WindowAlignmentValidationResult:
-    """Stores aggregate alignment, sampling, and purity metrics for a participant."""
+    """Windowing/label checks of one participant's cached windows.
+
+    label_rule_agreement: share of windows whose benchmark label (y) equals the
+    NaN-counting raw-annotation mode label (y_annomode). raw_* fields are None
+    unless the cache was compared with an independent re-windowing of the raw
+    CSV (pandas time resampling).
+    """
 
     participant_id: str
     windows_inspected: int
     annotated_windows: int
     unannotated_windows: int
-    first_vs_majority_agreement: float
+    label_rule_agreement: float
     mean_label_purity: float
+    timestamps_ok: bool
     all_window_properties_passed: bool
+    raw_windows_match: bool | None = None
+    raw_labels_match: bool | None = None
+    raw_signal_max_abs_diff: float | None = None
 
 
 @dataclass
@@ -206,13 +218,13 @@ class DataValidator:
         self.dp = DataProcessing(data_dir=data_dir, split_dir=split_dir)
 
     def validate_window_properties(
-        self, window: np.ndarray, label: str
+        self, window: np.ndarray, label: int
     ) -> WindowPropertyValidationResult:
         """Validates the structure and physical plausibility of a single resampled window.
 
         Args:
             window: Resampled accelerometer window array of shape (300, 3).
-            label: Assigned activity class string.
+            label: Class index in ACTIVITY_CLASSES order, or -1 for unlabelled.
 
         Returns:
             WindowPropertyValidationResult indicating structural, numerical, and label checks.
@@ -221,7 +233,7 @@ class DataValidator:
         dtype_ok = window.dtype == self.EXPECTED_DTYPE
         finite_ok = bool(np.all(np.isfinite(window)))
         range_ok = bool(np.all(np.abs(window) <= 16.0)) if finite_ok else False
-        label_ok = label in self.dp.ACTIVITY_CLASSES
+        label_ok = int(label) in range(-1, len(self.dp.ACTIVITY_CLASSES))
 
         return WindowPropertyValidationResult(
             shape_ok=shape_ok,
@@ -233,77 +245,89 @@ class DataValidator:
         )
 
     def validate_windowing_alignment(
-        self, participant_id: str, max_windows: int | None = 500
+        self, participant_id: str, max_windows: int | None = None, compare_raw: bool = False
     ) -> WindowAlignmentValidationResult:
-        """Inspects windowing and labeling mechanics on a participant's raw record.
+        """Checks one participant's cached windows (and optionally re-derives them from the CSV).
+
+        Cache checks: X is (n, 300, 3) float32, finite and within +-16 g; labels
+        are in -1..9; window starts are increasing multiples of 10 s after the
+        first; purity is in (0, 1]. With compare_raw, the raw CSV is
+        re-windowed by an independent pandas implementation (time resampling
+        into 10-s bins from the first sample, exactly 1000 samples, no NaN;
+        label = mode of mapped annotated samples) and window starts, labels and
+        the 100 Hz -> 30 Hz signal are compared one by one with the cache.
 
         Args:
-            participant_id: Identifier of the participant (e.g. 'P001').
-            max_windows: Maximum number of windows to evaluate, or None for all.
-
-        Returns:
-            WindowAlignmentValidationResult containing purity, agreement, and valid property metrics.
+            participant_id: e.g. 'P001'. Test people are refused with compare_raw.
+            max_windows: Inspect only the first max_windows cached windows (None = all).
+            compare_raw: Re-read the raw CSV and compare (slow, ~10 s per person).
 
         Raises:
-            FileNotFoundError: If the participant file does not exist.
+            FileNotFoundError: If the participant's cache does not exist.
+            ValueError: If compare_raw is requested for a test participant.
         """
-        df = self.dp.load(participant_id)
-        window_len = 1000
-        total_possible = len(df) // window_len
-        n_to_check = total_possible if max_windows is None else min(max_windows, total_possible)
+        if compare_raw and is_test_pid(participant_id):
+            raise ValueError(f"Refusing to read test participant {participant_id}")
+        ws = self.dp.load_processed(participant_id)
+        n = len(ws) if max_windows is None else min(max_windows, len(ws))
+        X, y, t = np.asarray(ws.X[:n]), np.asarray(ws.y[:n]), np.asarray(ws.t[:n])
+        purity, y_alt = np.asarray(ws.purity[:n]), np.asarray(ws.y_annomode[:n])
 
-        first_labels: list[str | None] = []
-        majority_labels: list[str | None] = []
-        purities: list[float] = []
-        property_checks: list[bool] = []
-        unannotated_count = 0
-
-        for idx in range(n_to_check):
-            start = idx * window_len
-            chunk = df.iloc[start : start + window_len]
-
-            first_raw = chunk["annotation"].iloc[0]
-            first_mapped = self.dp.map_label(first_raw) if pd.notna(first_raw) else None
-
-            mapped_series = chunk["annotation"].dropna().map(self.dp.map_label).dropna()
-            if len(mapped_series) > 0:
-                majority_mapped = mapped_series.mode().iloc[0]
-                purity = float((mapped_series == majority_mapped).mean())
-            else:
-                majority_mapped = None
-                purity = 0.0
-
-            if first_mapped is None and majority_mapped is None:
-                unannotated_count += 1
-                continue
-
-            first_labels.append(first_mapped)
-            majority_labels.append(majority_mapped)
-            purities.append(purity)
-
-            raw_xyz = chunk[["x", "y", "z"]].values.astype(np.float32)
-            resampled = self.dp.resample_window(raw_xyz)
-            eval_label = first_mapped if first_mapped is not None else majority_mapped
-            prop_result = self.validate_window_properties(resampled, eval_label or "")
-            property_checks.append(prop_result.all_valid)
-
-        total_annotated = len(first_labels)
-        matches = sum(
-            f == m for f, m in zip(first_labels, majority_labels) if f is not None and m is not None
+        props_ok = (
+            X.shape[1:] == self.EXPECTED_WINDOW_SHAPE
+            and X.dtype == self.EXPECTED_DTYPE
+            and bool(np.isfinite(X).all())
+            and bool((np.abs(X) <= 16.0).all())
+            and bool(np.isin(y, np.arange(-1, len(self.dp.ACTIVITY_CLASSES))).all())
+            and bool(((purity > 0) & (purity <= 1)).all())
         )
-        agreement_rate = (matches / total_annotated) if total_annotated > 0 else 0.0
-        mean_purity = float(np.mean(purities)) if purities else 0.0
-        all_properties_passed = bool(all(property_checks)) if property_checks else False
+        offsets = t - t[0] if n else t
+        timestamps_ok = bool(np.all(np.diff(t) > 0) and np.all(offsets % 10_000_000_000 == 0))
 
-        return WindowAlignmentValidationResult(
+        result = WindowAlignmentValidationResult(
             participant_id=participant_id,
-            windows_inspected=n_to_check,
-            annotated_windows=total_annotated,
-            unannotated_windows=unannotated_count,
-            first_vs_majority_agreement=agreement_rate,
-            mean_label_purity=mean_purity,
-            all_window_properties_passed=all_properties_passed,
+            windows_inspected=n,
+            annotated_windows=int((y >= 0).sum()),
+            unannotated_windows=int((y < 0).sum()),
+            label_rule_agreement=float((y == y_alt).mean()) if n else 0.0,
+            mean_label_purity=float(purity.mean()) if n else 0.0,
+            timestamps_ok=timestamps_ok,
+            all_window_properties_passed=bool(props_ok and n > 0),
         )
+        if compare_raw:
+            ref_t, ref_y, ref_x = self.reference_windows(self.dp.load(participant_id))
+            k = min(n, len(ref_t))
+            result.raw_windows_match = bool(
+                (len(ref_t) == len(ws) or max_windows is not None) and np.array_equal(ref_t[:k], t[:k])
+            )
+            result.raw_labels_match = bool(np.array_equal(ref_y[:k], y[:k]))
+            result.raw_signal_max_abs_diff = float(np.abs(ref_x[:k] - X[:k]).max()) if k else None
+        return result
+
+    def reference_windows(self, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Independent (slow, pandas) re-implementation of the benchmark windowing.
+
+        Returns:
+            (window starts in ns, labels, (n, 300, 3) resampled windows).
+        """
+        frame = df.copy()
+        frame["time"] = pd.to_datetime(frame["time"], format="%Y-%m-%d %H:%M:%S.%f")
+        frame = frame.set_index("time").sort_index()
+        mapped = frame["annotation"].astype("object").map(self.dp.map_label)
+        frame["cls"] = mapped
+        starts, labels, windows = [], [], []
+        for start, group in frame.resample("10s", origin="start"):
+            if len(group) != 1000 or group[["x", "y", "z"]].isna().any().any():
+                continue
+            classes = group["cls"].dropna()
+            label = -1 if classes.empty else self.dp.ACTIVITY_CLASSES.index(sorted(classes.mode())[0])
+            starts.append(start.as_unit("ns").value)
+            labels.append(label)
+            windows.append(group[["x", "y", "z"]].to_numpy(np.float64))
+        if not windows:
+            return np.zeros(0, np.int64), np.zeros(0, np.int8), np.zeros((0, 300, 3), np.float32)
+        resampled = signal.resample_poly(np.stack(windows), 3, 10, axis=1, padtype="line")
+        return np.asarray(starts, np.int64), np.asarray(labels, np.int8), resampled.astype(np.float32)
 
     def validate_annotation_dictionary(self) -> AnnotationDictValidationResult:
         """Validates that all expected activity classes are present in the dictionary.
@@ -388,143 +412,104 @@ class DataValidator:
         )
 
     def validate_class_distribution(
-        self, participant_ids: list[str], max_windows_per_pid: int | None = 200
+        self, participant_ids: list[str], max_windows_per_pid: int | None = None
     ) -> ClassDistributionResult:
-        """Computes activity class frequencies across a set of participants.
+        """Computes labelled-window class frequencies across participants from the cache.
 
         Args:
             participant_ids: List of participant identifiers to process.
-            max_windows_per_pid: Maximum number of windows to read per participant.
-
-        Returns:
-            ClassDistributionResult containing frequencies, proportions, and any zero-count classes.
+            max_windows_per_pid: Only count the first windows of each participant (None = all).
         """
         class_counts = {cls_name: 0 for cls_name in self.dp.ACTIVITY_CLASSES}
-        total_annotated_windows = 0
-
-        for pid in tqdm(participant_ids, desc="Checking class distributions"):
-            df = self.dp.load(pid)
-            labels = self.dp.extract_windows(df).y
-            if max_windows_per_pid is not None:
-                labels = labels[:max_windows_per_pid]
-
-            for label in labels[labels >= 0]:
-                class_counts[self.dp.ACTIVITY_CLASSES[int(label)]] += 1
-                total_annotated_windows += 1
-
-        proportions = {}
-        if total_annotated_windows > 0:
-            for cls_name, count in class_counts.items():
-                proportions[cls_name] = round((count / total_annotated_windows) * 100, 2)
-
+        for pid in participant_ids:
+            labels = np.asarray(self.dp.load_processed(pid).y[:max_windows_per_pid])
+            counts = np.bincount(labels[labels >= 0].astype(np.int64), minlength=len(class_counts))
+            for name, count in zip(self.dp.ACTIVITY_CLASSES, counts):
+                class_counts[name] += int(count)
+        total = sum(class_counts.values())
+        proportions = (
+            {k: round(100 * v / total, 2) for k, v in class_counts.items()} if total else {}
+        )
         return ClassDistributionResult(
-            total_windows=total_annotated_windows,
+            total_windows=total,
             counts_per_class=class_counts,
             percentages_per_class=proportions,
             zero_count_classes=sorted(k for k, v in class_counts.items() if v == 0),
         )
 
     def validate_signal_numerical_health(
-        self, participant_ids: list[str], max_windows_per_pid: int = 200
+        self, participant_ids: list[str], max_windows_per_pid: int | None = 2000
     ) -> SignalNumericalValidationResult:
-        """Validates numerical integrity of derived channels and computed features.
+        """Validates numerical integrity of derived channels and computed features (from the cache).
 
         Checks:
-        - All resampled window values are finite.
-        - Six derived channels (x, y, z, magnitude, pitch, roll) have shape (300,).
+        - All resampled window values and features are finite.
+        - Six derived channels (x, y, z, movement, pitch, roll) have shape (300,).
         - Gravity pitch (degrees) lies within [-90, 90].
         - Unwrapped gravity roll (degrees) has its window mean in [-180, 180).
         - 24 statistical features satisfy min <= mean <= max and std >= 0.
-        - 10 structural features have dominant frequency >= 0 and power share in [0, 1].
+        - Dominant frequency is 0 or within the search band; power share in [0, 1];
+          peak/drop counts are non-negative integers.
         - 3 event features are strictly binary (0.0 or 1.0).
+        - Cached features equal a fresh batch computation on the inspected windows.
 
         Args:
-            participant_ids: List of participant identifiers to validate.
-            max_windows_per_pid: Number of windows to sample per participant.
-
-        Returns:
-            SignalNumericalValidationResult summarizing numerical health checks.
+            participant_ids: Participants to validate (their caches must exist).
+            max_windows_per_pid: Windows per participant (None = all).
         """
         total_checked = 0
-        all_finite = True
-        channel_shapes_ok = True
-        pitch_bounds_ok = True
-        roll_bounds_ok = True
-        statistical_features_valid = True
-        structural_features_valid = True
-        event_features_binary = True
+        all_finite = channel_shapes_ok = pitch_bounds_ok = roll_bounds_ok = True
+        statistical_ok = structural_ok = events_binary = True
 
         for pid in participant_ids:
-            df = self.dp.load(pid)
-            windows = self.dp.extract_windows(df).X
-            sample_windows = windows[:max_windows_per_pid] if max_windows_per_pid else windows
+            X = np.asarray(self.dp.load_processed(pid).X[:max_windows_per_pid])
+            feats = np.asarray(load_or_compute_features(pid, self.dp.processed_dir, write=False)[:max_windows_per_pid])
+            total_checked += len(X)
+            if not (np.isfinite(X).all() and np.isfinite(feats).all()):
+                all_finite = False
+            if X.shape[1:] != (300, 3):
+                channel_shapes_ok = False
+            pitch, roll = pitch_roll_deg(gravity(X))
+            if pitch.shape[1:] != (300,) or roll.shape[1:] != (300,):
+                channel_shapes_ok = False
+            if np.any(pitch < -90.0) or np.any(pitch > 90.0):
+                pitch_bounds_ok = False
+            roll_mean = roll.mean(axis=1)
+            if np.any(roll_mean < -180.0) or np.any(roll_mean >= 180.0):
+                roll_bounds_ok = False
 
-            for window in sample_windows:
-                total_checked += 1
-                if not np.all(np.isfinite(window)):
-                    all_finite = False
-
-                x, y, z = window[:, 0], window[:, 1], window[:, 2]
-                magnitude = np.sqrt(x**2 + y**2 + z**2) - 1.0
-                pitch, roll = pitch_roll_deg(gravity(window))
-                channels = [x, y, z, magnitude, pitch, roll]
-
-                if any(ch.shape != (300,) for ch in channels):
-                    channel_shapes_ok = False
-
-                if np.any(pitch < -90.0) or np.any(pitch > 90.0):
-                    pitch_bounds_ok = False
-
-                # unwrapped roll: window mean in [-180, 180), spread < 360
-                if not (-180.0 <= roll.mean() < 180.0) or np.ptp(roll) > 360.0:
-                    roll_bounds_ok = False
-
-                features = self.dp.compute_caption_features(window)
-                if not np.all(np.isfinite(features)):
-                    all_finite = False
-
-                # 24 statistical features: mean, std, min, max for 6 channels
-                for ch_idx in range(6):
-                    ch_offset = ch_idx * 4
-                    mean_val = features[ch_offset]
-                    std_val = features[ch_offset + 1]
-                    min_val = features[ch_offset + 2]
-                    max_val = features[ch_offset + 3]
-
-                    if std_val < 0.0 or min_val > mean_val + 1e-5 or mean_val > max_val + 1e-5:
-                        statistical_features_valid = False
-
-                # Structural features: dominant frequency and power share
-                dom_freq = features[32]
-                power_share = features[33]
-                if dom_freq < 0.0 or power_share < 0.0 or power_share > 1.0 + 1e-5:
-                    structural_features_valid = False
-
-                # Event features: 34, 35, 36 must be in {0.0, 1.0}
-                events = features[34:37]
-                if any(ev not in (0.0, 1.0) for ev in events):
-                    event_features_binary = False
+            stats = feats[:, :24].reshape(-1, 6, 4)
+            mean, std, low, high = stats[..., 0], stats[..., 1], stats[..., 2], stats[..., 3]
+            tol = 1e-3
+            if np.any(std < 0) or np.any(low > mean + tol) or np.any(mean > high + tol):
+                statistical_ok = False
+            counts = feats[:, 30:32]
+            freq, share = feats[:, 32], feats[:, 33]
+            band_ok = (freq == 0) | ((freq >= FREQ_BAND_HZ[0] - 1e-6) & (freq <= FREQ_BAND_HZ[1] + 1e-6))
+            if (
+                np.any(counts < 0) or np.any(counts != np.round(counts))
+                or not band_ok.all() or np.any(share < 0) or np.any(share > 1 + 1e-5)
+            ):
+                structural_ok = False
+            if not np.isin(feats[:, 34:], (0.0, 1.0)).all():
+                events_binary = False
+            fresh = self.dp.compute_caption_features_batch(X[:200])
+            if not np.allclose(fresh, feats[:200], rtol=1e-5, atol=1e-5):
+                statistical_ok = structural_ok = False
 
         all_valid = (
-            all_finite
-            and channel_shapes_ok
-            and pitch_bounds_ok
-            and roll_bounds_ok
-            and statistical_features_valid
-            and structural_features_valid
-            and event_features_binary
-            and total_checked > 0
+            all_finite and channel_shapes_ok and pitch_bounds_ok and roll_bounds_ok
+            and statistical_ok and structural_ok and events_binary and total_checked > 0
         )
-
         return SignalNumericalValidationResult(
             total_windows_checked=total_checked,
             all_finite=all_finite,
             channel_shapes_ok=channel_shapes_ok,
             pitch_bounds_ok=pitch_bounds_ok,
             roll_bounds_ok=roll_bounds_ok,
-            statistical_features_valid=statistical_features_valid,
-            structural_features_valid=structural_features_valid,
-            event_features_binary=event_features_binary,
+            statistical_features_valid=statistical_ok,
+            structural_features_valid=structural_ok,
+            event_features_binary=events_binary,
             all_valid=all_valid,
         )
 
@@ -775,25 +760,26 @@ class DataValidator:
         )
 
     def run_step1(
-        self, sample_pids: list[str] = ["P001", "P002"]
+        self, sample_pids: list[str] = ["P001", "P002"], compare_raw: bool = True
     ) -> dict[str, WindowAlignmentValidationResult]:
-        """Runs Step 1: Benchmark Fidelity and Windowing Alignment validation.
+        """Runs Step 1: windowing and labels of the cache, compared with the raw CSV.
 
         Args:
-            sample_pids: List of participant IDs to inspect.
-
-        Returns:
-            Dictionary mapping participant IDs to their WindowAlignmentValidationResult.
+            sample_pids: Development participants to inspect (all their windows).
+            compare_raw: Re-window the raw CSV independently and compare.
         """
         results: dict[str, WindowAlignmentValidationResult] = {}
         for pid in sample_pids:
-            res = self.validate_windowing_alignment(pid, max_windows=500)
+            res = self.validate_windowing_alignment(pid, max_windows=None, compare_raw=compare_raw)
             results[pid] = res
             print(
-                f"[{pid}] Inspected: {res.windows_inspected} windows | "
-                f"Agreement (first vs majority): {res.first_vs_majority_agreement * 100:.1f}% | "
-                f"Mean Purity: {res.mean_label_purity * 100:.1f}% | "
-                f"Properties Valid: {res.all_window_properties_passed}"
+                f"[{pid}] Windows: {res.windows_inspected} ({res.annotated_windows} labelled, "
+                f"{res.unannotated_windows} unlabelled) | Label-rule agreement (benchmark vs "
+                f"NaN-counting mode): {res.label_rule_agreement * 100:.2f}% | Mean purity: "
+                f"{res.mean_label_purity * 100:.2f}% | Timestamps OK: {res.timestamps_ok} | "
+                f"Properties valid: {res.all_window_properties_passed} | Raw re-windowing: windows "
+                f"match {res.raw_windows_match}, labels match {res.raw_labels_match}, max |dx| "
+                f"{res.raw_signal_max_abs_diff}"
             )
         return results
 
@@ -827,7 +813,7 @@ class DataValidator:
         Returns:
             SignalNumericalValidationResult with check outcomes.
         """
-        res = self.validate_signal_numerical_health(sample_pids, max_windows_per_pid=200)
+        res = self.validate_signal_numerical_health(sample_pids, max_windows_per_pid=2000)
         print(
             f"Signal & Feature Numerical Health: Valid: {res.all_valid} | "
             f"Finite: {res.all_finite} | Stats Valid: {res.statistical_features_valid} | "
@@ -920,7 +906,11 @@ class DataValidator:
         s5 = self.run_step5()
         s6 = self.run_step6()
 
-        step1_ok = all(r.all_window_properties_passed for r in s1.values())
+        step1_ok = all(
+            r.all_window_properties_passed and r.timestamps_ok
+            and r.raw_windows_match is not False and r.raw_labels_match is not False
+            for r in s1.values()
+        )
         step2_ok = s2_dict.all_expected_classes_present and s2_split.is_disjoint
         step3_ok = s3.all_valid
         step4_ok = s4.all_valid

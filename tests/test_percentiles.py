@@ -387,37 +387,67 @@ def test_provenance_fails_for_malformed_meta(validator, saved_percentiles, conte
 
 # --- main.py fits on the training split ------------------------------------- #
 
-def test_main_fits_on_train_split_only(tmp_path, data_dir, split_dir, split, monkeypatch):
+def test_main_fits_on_all_train_windows_only(tmp_path, data_dir, split_dir, split, monkeypatch):
     import main
+    from windowing import WindowSet
 
     shutil.copytree(data_dir, tmp_path / "data" / "capture24")
     shutil.copytree(split_dir, tmp_path / "data" / "splits")
     monkeypatch.chdir(tmp_path)
 
-    loaded_pids = []
+    feature_pids, window_pids = [], []
     rng = np.random.default_rng(1)
 
-    def fake_load(self, pid):
-        loaded_pids.append(pid)
-        return pid
+    def fake_features(pid, processed_dir, *args, **kwargs):
+        feature_pids.append(pid)
+        return random_features(n=3, seed=int(pid[1:]))
 
-    def fake_windows(self, df):
-        from windowing import WindowSet
+    def fake_windows(pid, processed_dir, *args, **kwargs):
+        window_pids.append(pid)
+        y = np.array([2, -1, -1], np.int8)      # 1 labelled, 2 unlabelled
+        return WindowSet(X=rng.normal(size=(3, 300, 3)).astype(np.float32), y=y,
+                         t=np.zeros(3, np.int64), purity=np.ones(3, np.float32), y_annomode=y)
 
-        return WindowSet(
-            X=rng.normal(size=(2, 300, 3)).astype(np.float32), y=np.ones(2, np.int8),
-            t=np.zeros(2, np.int64), purity=np.ones(2, np.float32), y_annomode=np.ones(2, np.int8),
-        )
-
-    monkeypatch.setattr(DataProcessing, "load", fake_load)
-    monkeypatch.setattr(DataProcessing, "extract_windows", fake_windows)
+    monkeypatch.setattr(main.fc, "load_or_compute_features", fake_features)
+    monkeypatch.setattr(main.pc, "load_processed", fake_windows)
     main.main()
 
-    assert loaded_pids == sorted(split["train"])
+    # validation features are cached, but only training people are fitted on
+    assert sorted(feature_pids) == sorted(split["train"] + split["validation"])
+    assert window_pids == sorted(split["train"])
+    assert not set(feature_pids) & set(split["test"])
     meta = json.loads((tmp_path / "data" / "splits" / "feature_percentiles.meta.json").read_text())
     assert meta["participant_ids"] == sorted(split["train"])
-    assert meta["n_windows"] == 160
+    assert meta["n_windows"] == 240
+    assert meta["n_labelled_windows"] == 80 and meta["n_unlabelled_windows"] == 160
+    assert "feature_params_hash" in meta and "window_params_hash" in meta
+    expected = np.percentile(
+        np.concatenate([random_features(n=3, seed=int(p[1:])) for p in sorted(split["train"])])[:, :34],
+        [20, 40, 60, 80], axis=0,
+    )
+    np.testing.assert_allclose(np.load(tmp_path / "data" / "splits" / "feature_percentiles.npy"), expected)
     validator = DataValidator(data_dir="data/capture24", split_dir="data/splits")
     assert validator.validate_percentile_provenance(
         "data/splits/feature_percentiles.npy"
     ).no_val_or_test_leakage
+
+
+def test_collect_features_refuses_test_people(tmp_path):
+    import main
+
+    with pytest.raises(ValueError, match="test participant"):
+        main.collect_features(["P120"], tmp_path)
+
+
+def test_save_percentiles_extra_meta_cannot_override(dp, tmp_path, split):
+    dp.fit_percentiles(random_features(), split["train"])
+    dp.save_percentiles(tmp_path / "p.npy", split_seed=42,
+                        extra_meta={"participant_ids": ["P101"], "n_labelled_windows": 7})
+    meta = json.loads(percentile_meta_path(tmp_path / "p.npy").read_text())
+    assert meta["participant_ids"] == sorted(split["train"]) and meta["n_labelled_windows"] == 7
+
+
+def test_load_split_keeps_method(tmp_path, split):
+    path = tmp_path / "s.json"
+    path.write_text(json.dumps({**split, "method": "stratified", "description": "d"}))
+    assert load_split(path)["method"] == "stratified"

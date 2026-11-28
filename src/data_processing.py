@@ -132,7 +132,8 @@ def load_split(split_path: str | Path) -> dict:
 
     Returns:
         Dictionary with keys 'seed' (int) and 'train', 'validation', 'test'
-        (sorted lists of participant IDs such as 'P001').
+        (sorted lists of participant IDs such as 'P001'), plus 'method' and
+        'description' when the file has them.
 
     Raises:
         FileNotFoundError: If the split file does not exist.
@@ -146,12 +147,16 @@ def load_split(split_path: str | Path) -> dict:
     missing = [key for key in ("seed", "train", "validation", "test") if key not in raw]
     if missing:
         raise KeyError(f"Split file {split_path} is missing keys: {missing}")
-    return {
+    split = {
         "seed": raw["seed"],
         "train": sorted(raw["train"]),
         "validation": sorted(raw["validation"]),
         "test": sorted(raw["test"]),
     }
+    for key in ("method", "description"):
+        if key in raw:
+            split[key] = raw[key]
+    return split
 
 
 def percentile_meta_path(percentiles_path: str | Path) -> Path:
@@ -391,7 +396,9 @@ class DataProcessing:
         self.percentiles_meta = None
         return self.percentiles
 
-    def save_percentiles(self, path: str | Path, split_seed: int) -> Path:
+    def save_percentiles(
+        self, path: str | Path, split_seed: int, extra_meta: dict | None = None
+    ) -> Path:
         """Saves fitted percentiles plus a provenance file next to them.
 
         Writes `path` (.npy, shape (4, 34)) and `<stem>.meta.json` containing the
@@ -402,6 +409,8 @@ class DataProcessing:
         Args:
             path: Destination .npy path.
             split_seed: The 'seed' value of the split file the IDs came from.
+            extra_meta: Additional provenance entries (e.g. labelled/unlabelled
+                window counts); they cannot override the core entries.
 
         Returns:
             Path of the written meta file.
@@ -415,7 +424,8 @@ class DataProcessing:
         path.parent.mkdir(parents=True, exist_ok=True)
         np.save(path, self.percentiles)
 
-        meta = {
+        meta = dict(extra_meta or {})
+        meta.update({
             "participant_ids": list(self.percentiles_participant_ids),
             "n_participants": len(self.percentiles_participant_ids),
             "split_seed": split_seed,
@@ -423,7 +433,7 @@ class DataProcessing:
             "quantiles": list(PERCENTILE_QUANTILES),
             "shape": list(self.percentiles.shape),
             "sha256": file_sha256(path),
-        }
+        })
         meta_path = percentile_meta_path(path)
         with open(meta_path, "w", encoding="utf-8") as file:
             json.dump(meta, file, indent=4)
