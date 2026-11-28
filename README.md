@@ -1,5 +1,3 @@
-Updated checklist with what we’ve completed so far:
-
 # Sensor-Language Model Research Experiments
 
 Project checklist for **Do Sensor-Language Models Learn More Than Their Caption Rules?**
@@ -12,19 +10,21 @@ Project checklist for **Do Sensor-Language Models Learn More Than Their Caption 
 ## 2. Dataset preparation
 - [x] Download and organise CAPTURE-24.
 - [x] Inspect the dataset and annotation files.
-- [x] Create the train, validation and test participant splits.
+- [x] Create the train, validation and test participant splits (validation stratified by class, seed 42).
 - [x] Verify that the splits are participant-disjoint.
 - [x] Save and document the splits.
 
 ## 3. Data processing
 - [x] Implement sensor data loading.
-- [x] Implement 10-second window extraction.
-- [x] Implement the 37 caption features.
-- [ ] Validate the processed data.
+- [x] Implement 10-second window extraction (benchmark convention, timestamp bins, anti-aliased 30 Hz resampling).
+- [x] Cache windows per participant (P001-P100).
+- [x] Implement the 37 caption features with fixed physical thresholds.
+- [x] Validate the processed data (validator steps 1-6; windows re-derived independently for sample people).
+- [ ] Logged reproduction of the benchmark forest on P101-P151 (the only use of test people before the final test).
 
 ## 4. Caption generation
 - [x] Define the caption statements and templates.
-- [x] Implement caption generation.
+- [x] Implement caption generation (levels from percentiles fitted on all training windows).
 - [x] Ensure captions contain no activity names or time-of-day information.
 - [ ] Audit the generated captions.
 
@@ -66,4 +66,34 @@ Project checklist for **Do Sensor-Language Models Learn More Than Their Caption 
 - [ ] Write up the findings.
 - [ ] Clean up and prepare the repository for release.
 
-**Current status**: Sections 1–4 are largely done (except validation/audit). Ready to move to the rule baseline (Section 5) or finish the caption audit.
+**Current status**: Sections 1-4 are done except the logged benchmark reproduction and the caption audit. Next: the caption audit and the rule baseline (Section 5).
+
+## How to run
+
+All commands from the repository root; data lives in `data/` (not tracked).
+
+1. **Preprocess** the development people P001-P100 into `data/processed/<PID>/`
+   (windows, labels, timestamps, purity, `manifest.json`); the test people P101-P151
+   are refused unless `--include-test` is given:
+
+       ./venv/bin/python src/preprocess.py --workers 6
+
+2. **Split**: choose the 20 stratified validation people from the cached class counts
+   (writes `data/splits/capture24_split.{json,csv}` and `split_report.md`):
+
+       ./venv/bin/python src/scripts/splitter.py
+
+3. **Fit percentiles** on all windows of the 80 training people (also caches
+   `features.npy` for training and validation people):
+
+       ./venv/bin/python src/main.py
+
+4. **Validate** (steps 1-6) and, optionally, write the label-free feature report:
+
+       ./venv/bin/python src/data_validation.py
+       ./venv/bin/python src/scripts/feature_report.py
+
+5. **Tests** (fast synthetic tests; tests marked `data` use the real files and skip without them):
+
+       ./venv/bin/python -m pytest -q
+       ./venv/bin/python -m pytest -q -m "not data"
