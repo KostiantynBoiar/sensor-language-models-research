@@ -70,6 +70,15 @@ EVENT_STATEMENTS: tuple[str, ...] = (
 
 assert len(NUMERIC_TEMPLATES) == N_NUMERIC_FEATURES
 
+LEVEL_NAMES: tuple[str, ...] = ("very low", "low", "medium", "high", "very high")
+
+# Full statement vocabulary, computed once: for each numeric template its 5
+# levels ('very low'..'very high'), then the 3 events. Column order of the
+# statement indicators.
+ALL_STATEMENTS: tuple[str, ...] = tuple(
+    template.format(level=level) for template in NUMERIC_TEMPLATES for level in LEVEL_NAMES
+) + EVENT_STATEMENTS
+
 
 def load_split(split_path: str | Path) -> dict:
     """Loads the participant split file written by scripts/splitter.py.
@@ -227,7 +236,7 @@ class DataProcessing:
         "manual-work", "walking", "mixed-activity",
         "vehicle", "sports", "bicycling",
     ]
-    LEVELS = ["very low", "low", "medium", "high", "very high"]
+    LEVELS = list(LEVEL_NAMES)
 
     def __init__(self, data_dir, split_dir):
         self.data_dir = Path(data_dir)
@@ -532,15 +541,10 @@ class DataProcessing:
 
         Order: for each numeric template (feature order), its 5 levels from
         'very low' to 'very high'; then the 3 event statements. This order
-        defines the columns of features_to_indicators().
+        defines the columns of features_to_indicators(). Returns a copy of the
+        precomputed ALL_STATEMENTS.
         """
-        statements = [
-            template.format(level=level)
-            for template in NUMERIC_TEMPLATES
-            for level in cls.LEVELS
-        ]
-        statements.extend(EVENT_STATEMENTS)
-        return statements
+        return list(ALL_STATEMENTS)
 
     def _statement_indices(self, features: np.ndarray) -> list[int]:
         """Returns the all_statements() indices of the statements a window gets."""
@@ -567,8 +571,7 @@ class DataProcessing:
         Levels come from the fitted training percentiles (see _value_to_level());
         raises RuntimeError if percentiles are not fitted or loaded.
         """
-        vocabulary = self.all_statements()
-        return [vocabulary[idx] for idx in self._statement_indices(features)]
+        return [ALL_STATEMENTS[idx] for idx in self._statement_indices(features)]
 
     def features_to_caption(self, features: np.ndarray) -> str:
         """Returns the caption: the window's statements joined by single spaces."""
@@ -584,8 +587,58 @@ class DataProcessing:
             (173,) float32 0/1 vector; entry k is 1 iff all_statements()[k] is in
             the window's caption.
         """
-        indicators = np.zeros(len(self.all_statements()), dtype=np.float32)
+        indicators = np.zeros(len(ALL_STATEMENTS), dtype=np.float32)
         indicators[self._statement_indices(features)] = 1.0
+        return indicators
+
+    def features_to_levels_batch(self, features: np.ndarray) -> np.ndarray:
+        """Vectorised _value_to_level for many windows.
+
+        Args:
+            features: (N, 37) caption features.
+
+        Returns:
+            (N, 34) int64 level indices into LEVELS; same left-closed rule as
+            _value_to_level (number of cut points <= value).
+
+        Raises:
+            RuntimeError: If percentiles are not fitted or loaded.
+            ValueError: If features is not (N, 37) or a numeric feature is NaN.
+        """
+        if self.percentiles is None:
+            raise RuntimeError(
+                "Percentiles are not fitted or loaded; call fit_percentiles() on training "
+                "features or load_percentiles() before writing captions."
+            )
+        features = np.asarray(features)
+        n_features = N_NUMERIC_FEATURES + len(EVENT_STATEMENTS)
+        if features.ndim != 2 or features.shape[1] != n_features:
+            raise ValueError(f"Expected (N, {n_features}) features, got {features.shape}")
+        numeric = features[:, :N_NUMERIC_FEATURES]
+        if np.isnan(numeric).any():
+            raise ValueError("Numeric features contain NaN; cannot assign levels.")
+        # (N, 34, 1) >= (1, 34, 4) -> count the cut points <= value
+        cuts = self.percentiles.T[None, :, :]
+        return (numeric[:, :, None] >= cuts).sum(axis=2).astype(np.int64)
+
+    def features_to_indicators_batch(self, features: np.ndarray) -> np.ndarray:
+        """Vectorised features_to_indicators for many windows.
+
+        Args:
+            features: (N, 37) caption features.
+
+        Returns:
+            (N, 173) uint8 0/1 matrix in ALL_STATEMENTS column order; row n equals
+            features_to_indicators(features[n]).
+        """
+        levels = self.features_to_levels_batch(features)
+        n_windows = levels.shape[0]
+        n_levels = len(LEVEL_NAMES)
+        indicators = np.zeros((n_windows, len(ALL_STATEMENTS)), dtype=np.uint8)
+        columns = np.arange(N_NUMERIC_FEATURES)[None, :] * n_levels + levels
+        indicators[np.arange(n_windows)[:, None], columns] = 1
+        offset = N_NUMERIC_FEATURES * n_levels
+        indicators[:, offset:] = np.asarray(features)[:, N_NUMERIC_FEATURES:] > 0.5
         return indicators
 
     def compute_caption_features(self, window: np.ndarray) -> np.ndarray:

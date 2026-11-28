@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from data_processing import EVENT_STATEMENTS, NUMERIC_TEMPLATES, DataProcessing
+from data_processing import ALL_STATEMENTS, EVENT_STATEMENTS, NUMERIC_TEMPLATES, DataProcessing
 
 LEVELS = DataProcessing.LEVELS
 
@@ -157,3 +157,66 @@ def test_indicators_consistent_with_statements(fitted):
         assert [vocabulary[k] for k in np.flatnonzero(indicators)] == statements
         # exactly one level per numeric feature
         assert np.all(indicators[:170].reshape(34, 5).sum(axis=1) == 1)
+
+
+# --- batch path ------------------------------------------------------------- #
+
+def test_all_statements_is_cached_copy():
+    assert DataProcessing.all_statements() == list(ALL_STATEMENTS)
+    DataProcessing.all_statements().append("mutated")
+    assert len(DataProcessing.all_statements()) == 173
+
+
+def random_batch_at_cuts(dp, n: int, seed: int) -> np.ndarray:
+    """Random windows where ~half the numeric values sit exactly on a cut point."""
+    rng = np.random.default_rng(seed)
+    features = rng.normal(size=(n, 37))
+    on_cut = rng.random((n, 34)) < 0.5
+    which_cut = rng.integers(0, 4, size=(n, 34))
+    cut_values = dp.percentiles[which_cut, np.arange(34)[None, :]]
+    features[:, :34] = np.where(on_cut, cut_values, features[:, :34])
+    features[:, 34:] = rng.integers(0, 2, size=(n, 3))
+    return features
+
+
+@pytest.mark.parametrize("dtype", [np.float64, np.float32])
+def test_batch_matches_row_by_row(dp, dtype):
+    rng = np.random.default_rng(7)
+    train = rng.normal(size=(400, 37))
+    train[:, 30] = np.round(train[:, 30] * 3)   # discrete feature with tied cut points
+    dp.fit_percentiles(train, ["P001"])
+    # cut points as float32 so values exactly at a cut survive the dtype cast
+    dp.percentiles = dp.percentiles.astype(np.float32).astype(np.float64)
+    features = random_batch_at_cuts(dp, 300, seed=8).astype(dtype)
+    features[0, :34] = -1e9
+    features[1, :34] = 1e9
+
+    batch = dp.features_to_indicators_batch(features)
+    assert batch.shape == (300, 173) and batch.dtype == np.uint8
+    rows = np.stack([dp.features_to_indicators(row) for row in features])
+    np.testing.assert_array_equal(batch, rows.astype(np.uint8))
+
+    levels = dp.features_to_levels_batch(features)
+    expected_levels = np.array(
+        [[DataProcessing.LEVELS.index(dp._value_to_level(float(v), i)) for i, v in enumerate(row[:34])]
+         for row in features]
+    )
+    np.testing.assert_array_equal(levels, expected_levels)
+
+
+def test_batch_requires_percentiles(dp):
+    with pytest.raises(RuntimeError):
+        dp.features_to_indicators_batch(np.zeros((2, 37)))
+
+
+def test_batch_rejects_bad_input(fitted):
+    with pytest.raises(ValueError):
+        fitted.features_to_indicators_batch(np.zeros(37))
+    bad = np.zeros((2, 37))
+    bad[1, 3] = np.nan
+    with pytest.raises(ValueError):
+        fitted.features_to_indicators_batch(bad)
+
+
+def test_batch_empty(fitted):
+    assert fitted.features_to_indicators_batch(np.zeros((0, 37))).shape == (0, 173)
