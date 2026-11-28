@@ -241,6 +241,27 @@ def test_full_check_passes_for_train_pids(validator, saved_percentiles):
     assert res.all_valid
 
 
+def test_full_check_reports_tied_cut_points(validator, dp, split, split_dir):
+    features = random_features()
+    features[:, 30] = np.round(features[:, 30])      # discrete, like a peak count
+    features[:, 5] = 0.0                              # constant feature
+    dp.fit_percentiles(features, split["train"])
+    path = split_dir / "feature_percentiles.npy"
+    dp.save_percentiles(path, split_seed=split["seed"])
+    res = validator.validate_percentile_leakage_and_balance(str(path), check_bin_balance=False)
+    assert res.no_val_or_test_leakage
+    assert not res.no_tied_cut_points and not res.all_valid
+    assert sorted(res.tied_features) == [5, 30]
+    assert res.tied_features[30] == "The number of movement peaks is ...."
+
+
+def test_full_check_no_ties(validator, saved_percentiles):
+    res = validator.validate_percentile_leakage_and_balance(
+        str(saved_percentiles), check_bin_balance=False
+    )
+    assert res.no_tied_cut_points and res.tied_features == {}
+
+
 def test_provenance_fails_with_validation_pid(validator, saved_percentiles, split):
     leaked = split["validation"][0]
     write_meta(saved_percentiles, participant_ids=split["train"][1:] + [leaked])

@@ -6,7 +6,12 @@ import pandas as pd
 from tqdm import tqdm
 
 try:
-    from data_processing import DataProcessing, assess_percentile_provenance, load_split
+    from data_processing import (
+        NUMERIC_TEMPLATES,
+        DataProcessing,
+        assess_percentile_provenance,
+        load_split,
+    )
     from caption_leakage import (
         ALLOW_LIST,
         NEAR_MISSES,
@@ -15,7 +20,12 @@ try:
         find_label_word_leaks,
     )
 except ImportError:
-    from src.data_processing import DataProcessing, assess_percentile_provenance, load_split
+    from src.data_processing import (
+        NUMERIC_TEMPLATES,
+        DataProcessing,
+        assess_percentile_provenance,
+        load_split,
+    )
     from src.caption_leakage import (
         ALLOW_LIST,
         NEAR_MISSES,
@@ -127,6 +137,8 @@ class PercentileLeakageValidationResult:
     percentiles_file_exists: bool
     shape_ok: bool
     is_monotonic: bool
+    no_tied_cut_points: bool
+    tied_features: dict[int, str]
     train_participants_count: int
     no_val_or_test_leakage: bool
     provenance: PercentileProvenanceResult
@@ -573,6 +585,18 @@ class DataValidator:
         # Monotonicity check across the 4 cut points for each of the 34 features
         is_monotonic = bool(np.all(np.diff(percentiles, axis=0) >= -1e-7))
 
+        # Tied cut points (np.diff == 0) collapse levels: with the left-closed
+        # rule in DataProcessing._value_to_level the levels between tied cuts are
+        # never used for that feature, so its statements are not 5-level.
+        tied_features: dict[int, str] = {}
+        if shape_ok:
+            tied_mask = np.any(np.diff(percentiles, axis=0) == 0, axis=0)
+            tied_features = {
+                int(idx): NUMERIC_TEMPLATES[idx].format(level="...")
+                for idx in np.flatnonzero(tied_mask)
+            }
+        no_tied_cut_points = shape_ok and not tied_features
+
         split = load_split(self.split_dir / "capture24_split.json")
         train_pids = set(split["train"])
 
@@ -617,6 +641,7 @@ class DataValidator:
         all_valid = (
             shape_ok
             and is_monotonic
+            and no_tied_cut_points
             and provenance.no_val_or_test_leakage
             and bin_balance_acceptable is not False
             and len(train_pids) == self.EXPECTED_SPLIT_COUNTS["train"]
@@ -626,6 +651,8 @@ class DataValidator:
             percentiles_file_exists=True,
             shape_ok=shape_ok,
             is_monotonic=is_monotonic,
+            no_tied_cut_points=no_tied_cut_points,
+            tied_features=tied_features,
             train_participants_count=len(train_pids),
             no_val_or_test_leakage=provenance.no_val_or_test_leakage,
             provenance=provenance,
@@ -816,6 +843,10 @@ class DataValidator:
             f"Monotonic: {res.is_monotonic} | No Val/Test Leakage: {res.no_val_or_test_leakage} | "
             f"Bin Proportions: {res.bin_balance_proportions}"
         )
+        if res.tied_features:
+            print(f"  Tied cut points in {len(res.tied_features)} features:")
+            for idx, name in res.tied_features.items():
+                print(f"    [{idx}] {name}")
         prov = res.provenance
         if not prov.meta_file_exists:
             print(f"  Provenance file missing ({prov.meta_file}): percentiles are of unknown origin; refit with main.py.")
