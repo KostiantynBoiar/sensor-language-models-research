@@ -10,8 +10,18 @@ module builds a forbidden-word set from
         'MET' and compendium codes such as '7030' are dropped), and
     (c) hand-listed synonyms and time words (HAND_LISTED_SYNONYMS),
 
-and compares every word of every statement with it by Porter word stem.
-Unavoidable collisions are allowed only through ALLOW_LIST, where each entry
+and checks every statement in three ways:
+
+    1. stem match: a word whose Porter stem is a forbidden stem
+       ('walked' ~ 'walking');
+    2. substring match: a word that contains a forbidden stem of at least
+       MIN_SUBSTRING_STEM letters, which catches unseparated compounds such as
+       'bedtime', 'workday', 'carride' or 'SleepState';
+    3. numbers: any digit, including clock times such as '11pm' or '10:30'.
+
+Unavoidable stem matches are allowed only through ALLOW_LIST, and documented
+substring near-misses only through NEAR_MISSES; both match exact lower-cased
+words (allowing 'period' does not allow 'periodically') and every entry
 carries a written justification.
 """
 
@@ -44,23 +54,33 @@ STOPWORDS: frozenset[str] = frozenset(
 # (c) Hand-listed synonyms of activity classes plus time-of-day / clock words.
 HAND_LISTED_SYNONYMS: tuple[str, ...] = (
     # vehicle / transport
-    "car", "drive", "driving", "bus", "train", "commute", "commuting", "travel",
-    "bike", "cycle", "cycling",
-    # sleep / rest
-    "nap", "sleep", "asleep", "rest", "resting", "lie", "lying", "bed",
+    "car", "drive", "driving", "drove", "driver", "bus", "train", "commute",
+    "commuting", "travel", "bike", "cycle", "cycling", "cyclist", "ride", "riding", "rode",
+    # sleep / rest (irregular past tenses are not reached by stemming)
+    "nap", "sleep", "asleep", "slept", "sleeper", "sleepy", "rest", "resting",
+    "lie", "lying", "lay", "bed", "bedtime", "sofa", "couch",
     # locomotion and posture
-    "run", "running", "jog", "jogging", "walk", "sit", "seated", "stand",
-    # chores, work, sport
-    "chores", "sport", "exercise", "gym", "swim", "office", "work",
-    "eat", "meal", "lunch", "breakfast", "dinner",
+    "run", "running", "ran", "jog", "jogging", "jogger", "walk", "walker",
+    "sit", "sat", "seated", "stand", "stood",
+    # chores, work, sport, meals
+    "chores", "housework", "sport", "exercise", "workout", "gym", "swim",
+    "office", "work", "worker", "eat", "ate", "meal", "lunch", "breakfast", "dinner",
     # time of day ("no time of day")
-    "morning", "evening", "night", "afternoon", "day", "hour", "time", "clock",
-    "noon", "midnight", "minute", "dawn", "dusk", "today", "tonight", "daily",
-    "weekday", "weekend",
+    "morning", "evening", "night", "nighttime", "afternoon", "day", "daytime",
+    "midday", "lunchtime", "hour", "time", "clock", "noon", "midnight", "minute",
+    "dawn", "dusk", "today", "tonight", "daily", "am", "pm",
+    "weekday", "weekend", "monday", "tuesday", "wednesday", "thursday", "friday",
+    "saturday", "sunday",
 )
 
-# Statement words that collide with a forbidden stem but are kept on purpose.
-# Keys are statement words (matched by stem); values are the justification.
+# Shortest forbidden stem that is searched for inside longer words. Shorter stems
+# ('car', 'bed', 'sit', 'ate', ...) are only matched as whole-word stems, since as
+# substrings they would match ordinary words ('scare', 'rate').
+MIN_SUBSTRING_STEM = 4
+
+# Statement words whose stem collides with a forbidden stem but are kept on purpose.
+# Keys are exact lower-cased words (not stems: 'period' does not allow
+# 'periodically'); values are the justification.
 ALLOW_LIST: dict[str, str] = {
     "low": (
         "Level word required by the proposal's five-level scale ('very low'..'very high'). "
@@ -82,7 +102,23 @@ ALLOW_LIST: dict[str, str] = {
     ),
 }
 
+# Words that contain a forbidden stem as a substring but are kept on purpose.
+# Exact lower-cased words; they are exempt from the substring rule only.
+NEAR_MISSES: dict[str, str] = {
+    "movement": (
+        "Channel name 'overall movement' from the proposal (vector magnitude minus 1 g). "
+        "It contains the stem 'move' of the annotation word 'moving' ('moving away light "
+        "items', 'moving and lifting loads'), but Porter keeps 'movement' as its own stem, "
+        "so the stem test does not match it. It names a signal channel present in every "
+        "caption, not an activity. Renaming it (e.g. 'acceleration magnitude') would remove "
+        "the near-miss if the frozen text encoder places it close to a label prompt."
+    ),
+}
+
 _WORD_RE = re.compile(r"[a-z]+")
+_CAMEL_RE = re.compile(r"([a-z])([A-Z])")
+CLOCK_TIME_RE = re.compile(r"\b\d{1,2}(:\d{2})?\s*(am|pm)\b|\b\d{1,2}:\d{2}\b", re.IGNORECASE)
+_DIGITS_RE = re.compile(r"\d+")
 
 
 # --------------------------------------------------------------------------- #
@@ -223,9 +259,10 @@ def tokenize(text: str) -> list[str]:
 
     Hyphens, '+', '/', ';', digits and punctuation all separate words, so
     'household-chores' -> ['household', 'chores'] and '7030 sleeping;MET 0.95'
-    -> ['sleeping', 'met']. 'child(ren)' is read as 'children'.
+    -> ['sleeping', 'met']. 'child(ren)' is read as 'children', and camelCase
+    is split ('SleepState' -> ['sleep', 'state']).
     """
-    text = text.lower().replace("(ren)", "ren")
+    text = _CAMEL_RE.sub(r"\1 \2", text).lower().replace("(ren)", "ren")
     return _WORD_RE.findall(text)
 
 
@@ -336,9 +373,10 @@ def build_forbidden_words(
         for word in content_words(annotation):
             add(word)
 
-    # (c) hand-listed synonyms and time words
+    # (c) hand-listed synonyms and time words (tokenize, not content_words:
+    # 'am' and 'pm' must not be dropped as stopwords)
     for word in synonyms:
-        for part in content_words(word):
+        for part in tokenize(word):
             add(part)
 
     # (a) class names of all schemes, with compounds split into known parts
@@ -361,24 +399,54 @@ def build_forbidden_words(
 # Leak detection
 # --------------------------------------------------------------------------- #
 
-def _validate_allow_list(allow_list: dict[str, str]) -> dict[str, str]:
-    for word, justification in allow_list.items():
+def _validate_exceptions(name: str, exceptions: dict[str, str]) -> set[str]:
+    for word, justification in exceptions.items():
         if not isinstance(justification, str) or not justification.strip():
-            raise ValueError(f"Allow-list entry '{word}' needs a written justification.")
-    return {porter_stem(word): word for word in allow_list}
+            raise ValueError(f"{name} entry '{word}' needs a written justification.")
+    return {word.lower() for word in exceptions}
+
+
+def _scan(statements: Iterable[str], forbidden: ForbiddenWords) -> list[tuple[str, str, str, str]]:
+    """Returns every hit as (statement, word, matched_forbidden, kind).
+
+    kind is 'stem' (whole-word stem match), 'substring' (word contains a
+    forbidden stem of >= MIN_SUBSTRING_STEM letters), 'clock time' or 'number'.
+    """
+    long_stems = sorted(
+        (stem for stem in forbidden.sources if len(stem) >= MIN_SUBSTRING_STEM),
+        key=lambda stem: (-len(stem), stem),
+    )
+    hits = []
+    for statement in statements:
+        clock_spans = []
+        for match in CLOCK_TIME_RE.finditer(statement):
+            clock_spans.append(match.span())
+            hits.append((statement, match.group(0), "time of day", "clock time"))
+        for match in _DIGITS_RE.finditer(statement):
+            if not any(start <= match.start() < end for start, end in clock_spans):
+                hits.append((statement, match.group(0), "digits", "number"))
+        for word in tokenize(statement):
+            stem = porter_stem(word)
+            # Function words cannot name an activity ('at' shares the stem of 'ate'),
+            # unless the word itself is listed ('am', 'pm').
+            if word in STOPWORDS and word not in forbidden.sources.get(stem, ()):
+                continue
+            if stem in forbidden:
+                hits.append((statement, word, forbidden.matched(stem), "stem"))
+                continue
+            for long_stem in long_stems:
+                if long_stem in word:
+                    matched = f"contains '{long_stem}' ({forbidden.matched(long_stem)})"
+                    hits.append((statement, word, matched, "substring"))
+                    break
+    return hits
 
 
 def find_label_word_hits(
     statements: Iterable[str], forbidden: ForbiddenWords
 ) -> list[tuple[str, str, str]]:
-    """Returns every (statement, word, matched_forbidden) stem collision, ignoring the allow-list."""
-    hits = []
-    for statement in statements:
-        for word in tokenize(statement):
-            stem = porter_stem(word)
-            if stem in forbidden:
-                hits.append((statement, word, forbidden.matched(stem)))
-    return hits
+    """Returns every (statement, word, matched_forbidden) hit, ignoring ALLOW_LIST and NEAR_MISSES."""
+    return [hit[:3] for hit in _scan(statements, forbidden)]
 
 
 def find_label_word_leaks(
@@ -386,28 +454,36 @@ def find_label_word_leaks(
     forbidden: ForbiddenWords | None = None,
     dictionary: str | Path | pd.DataFrame = DEFAULT_DICTIONARY_PATH,
     allow_list: dict[str, str] | None = None,
+    near_misses: dict[str, str] | None = None,
 ) -> list[tuple[str, str, str]]:
-    """Finds statement words whose stem matches a forbidden label word.
+    """Finds statement words that match a forbidden label word, and any numbers.
 
     Args:
         statements: Statements, headings, prompts or whole captions to check.
         forbidden: Precomputed forbidden set; built from `dictionary` if None.
         dictionary: Annotation dictionary used when `forbidden` is None.
-        allow_list: Statement word -> justification; defaults to ALLOW_LIST.
-            Pass {} to disable all exceptions.
+        allow_list: Exact word -> justification, exempting whole-word stem
+            matches; defaults to ALLOW_LIST. Pass {} to disable.
+        near_misses: Exact word -> justification, exempting substring matches;
+            defaults to NEAR_MISSES. Pass {} to disable.
 
     Returns:
-        List of (statement, word, matched_forbidden) tuples, where
-        matched_forbidden lists the forbidden source words ('/'-joined).
-        Empty if no leaks.
+        List of (statement, word, matched_forbidden) tuples. For numbers,
+        matched_forbidden is 'time of day' (clock times) or 'digits'. Empty if
+        no leaks.
 
     Raises:
-        ValueError: If an allow-list entry has an empty justification.
+        ValueError: If an allow-list or near-miss entry has an empty justification.
     """
     if forbidden is None:
         forbidden = build_forbidden_words(dictionary)
-    allowed_stems = _validate_allow_list(ALLOW_LIST if allow_list is None else allow_list)
-    return [
-        hit for hit in find_label_word_hits(statements, forbidden)
-        if porter_stem(hit[1]) not in allowed_stems
-    ]
+    allowed = _validate_exceptions("Allow-list", ALLOW_LIST if allow_list is None else allow_list)
+    near = _validate_exceptions("Near-miss", NEAR_MISSES if near_misses is None else near_misses)
+    leaks = []
+    for statement, word, matched, kind in _scan(statements, forbidden):
+        if kind == "stem" and word in allowed:
+            continue
+        if kind == "substring" and word in near:
+            continue
+        leaks.append((statement, word, matched))
+    return leaks

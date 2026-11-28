@@ -50,6 +50,10 @@ SYNTHETIC_DICTIONARY_ROWS = [
         "leisure;miscellaneous;21016 sitting child care only active periods;MET 2.0",
         "sitting", "sitting", "sedentary-non-screen", "sit-stand", "sedentary", "sedentary",
     ),
+    (
+        "home activity;miscellaneous;walking;5121 walking with moving and lifting loads such as bikes and furniture;MET 4.0",
+        "walking", "walking+activity", "walking", "walking", "walking", "moderate-vigorous",
+    ),
     ("sports/gym;MET 3.0", "sports", "gym", "sports-continuous", "mixed", "moderate", "moderate-vigorous"),
     ("bicycling;MET 6.8", "bicycling", "bicycling", "bicycling", "bicycling", "moderate", "moderate-vigorous"),
 ]

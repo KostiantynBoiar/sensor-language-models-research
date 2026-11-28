@@ -9,6 +9,7 @@ try:
     from data_processing import DataProcessing, assess_percentile_provenance, load_split
     from caption_leakage import (
         ALLOW_LIST,
+        NEAR_MISSES,
         build_forbidden_words,
         find_label_word_hits,
         find_label_word_leaks,
@@ -17,6 +18,7 @@ except ImportError:
     from src.data_processing import DataProcessing, assess_percentile_provenance, load_split
     from src.caption_leakage import (
         ALLOW_LIST,
+        NEAR_MISSES,
         build_forbidden_words,
         find_label_word_hits,
         find_label_word_leaks,
@@ -152,6 +154,7 @@ class CaptionLabelWordValidationResult:
     n_forbidden_stems: int
     leaks: list[tuple[str, str, str]] = field(default_factory=list)
     allow_listed_words: dict[str, str] = field(default_factory=dict)
+    near_miss_words: dict[str, str] = field(default_factory=dict)
     passed: bool = False
 
 
@@ -723,11 +726,15 @@ class DataValidator:
         allowed_used = {
             word: justification for word, justification in ALLOW_LIST.items() if word in hit_words
         }
+        near_used = {
+            word: justification for word, justification in NEAR_MISSES.items() if word in hit_words
+        }
         return CaptionLabelWordValidationResult(
             n_statements=len(texts),
             n_forbidden_stems=len(forbidden),
             leaks=leaks,
             allow_listed_words=allowed_used,
+            near_miss_words=near_used,
             passed=len(leaks) == 0,
         )
 
@@ -840,7 +847,8 @@ class DataValidator:
         print(
             f"Caption Label Words: Passed: {res.passed} | Statements: {res.n_statements} | "
             f"Forbidden stems: {res.n_forbidden_stems} | "
-            f"Allow-listed: {sorted(res.allow_listed_words)}"
+            f"Allow-listed: {sorted(res.allow_listed_words)} | "
+            f"Near-misses: {sorted(res.near_miss_words)}"
         )
         for statement, word, matched in res.leaks:
             print(f"  Leak: '{word}' in \"{statement}\" matches {matched}")
