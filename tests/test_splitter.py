@@ -125,3 +125,12 @@ def test_split_report_table():
     new = {"seed": 42, "method": "stratified", "train": DEV_PIDS[:80], "validation": DEV_PIDS[80:]}
     report = split_report(DEV_PIDS, counts, old, new)
     assert report.count("\n| ") == 11      # header + 10 classes
+
+
+@pytest.mark.data
+def test_real_split_is_stratified(real_split_file):
+    split = json.loads(real_split_file.read_text())
+    if split.get("method") != "stratified":
+        pytest.skip("Real split is not the stratified one yet")
+    assert len(split["validation"]) == 20 and split["seed"] == 42
+    assert set(split["validation"]) <= set(DEV_PIDS)

@@ -151,3 +151,17 @@ def test_feature_cache_no_write(raw_dir, tmp_path):
     run(raw_dir, processed, "--pids", "P002")
     fc.load_or_compute_features("P002", processed, write=False)
     assert not (processed / "P002" / "features.npy").exists()
+
+
+@pytest.mark.data
+def test_real_cache_has_no_test_people():
+    from conftest import ROOT
+
+    processed = ROOT / "data" / "processed"
+    if not (processed / pc.MANIFEST_NAME).exists():
+        pytest.skip("No processed cache")
+    folders = [p.name for p in processed.glob("P[0-9][0-9][0-9]")]
+    assert folders and not any(pc.is_test_pid(pid) for pid in folders)
+    manifest = pc.load_manifest(processed)
+    assert not any(pc.is_test_pid(pid) for pid in manifest["participants"])
+    assert manifest["params_hash"] == pc.params_hash()
