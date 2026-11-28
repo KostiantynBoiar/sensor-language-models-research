@@ -10,7 +10,9 @@ try:
         ACTIVITY_CLASSES, WindowSet, annotation_class_lookup, read_recording,
         resample_windows, windows_from_dataframe,
     )
+    from processed_cache import load_processed
 except ImportError:
+    from src.processed_cache import load_processed
     from src.windowing import (
         ACTIVITY_CLASSES, WindowSet, annotation_class_lookup, read_recording,
         resample_windows, windows_from_dataframe,
@@ -244,9 +246,13 @@ class DataProcessing:
     ACTIVITY_CLASSES = list(ACTIVITY_CLASSES)
     LEVELS = list(LEVEL_NAMES)
 
-    def __init__(self, data_dir, split_dir):
+    def __init__(self, data_dir, split_dir, processed_dir=None):
         self.data_dir = Path(data_dir)
         self.split_dir = Path(split_dir)
+        # default: data/capture24 -> data/processed
+        self.processed_dir = (
+            Path(processed_dir) if processed_dir is not None else self.data_dir.parent / "processed"
+        )
         self.ann_dict = self._load_annotation_dict()
         self.class_lookup = annotation_class_lookup(self.ann_dict)
         # (4, 34) cut points; None until fit_percentiles() or load_percentiles().
@@ -271,6 +277,11 @@ class DataProcessing:
     def load(self, participant_id: str) -> pd.DataFrame:
         """Reads the raw CSV of one participant (time, x, y, z, annotation)."""
         return read_recording(self.data_dir / f"{participant_id}.csv.gz")
+
+    def load_processed(self, participant_id: str, mmap: bool = True) -> WindowSet:
+        """Loads a participant's cached windows (written by preprocess.py),
+        memory-mapped by default. See processed_cache.load_processed."""
+        return load_processed(participant_id, self.processed_dir, mmap=mmap)
 
     def resample_window(self, xyz_100hz: np.ndarray) -> np.ndarray:
         """Resamples one (1000, 3) 100 Hz window to (300, 3) float32 at 30 Hz

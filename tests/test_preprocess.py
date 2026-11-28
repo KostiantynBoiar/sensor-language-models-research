@@ -1,0 +1,125 @@
+"""preprocess.py CLI and the processed-window cache."""
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import processed_cache as pc
+import preprocess
+
+SLEEP = "7030 sleeping;MET 0.95"
+WALK = "transportation;walking;17161 walking not as the single means of transports;MET 2.5"
+
+
+def write_recording(path, annotations):
+    n = len(annotations)
+    times = pd.date_range("2016-11-13 02:18:00", periods=n, freq="10ms")
+    rng = np.random.default_rng(0)
+    df = pd.DataFrame({
+        "time": times.strftime("%Y-%m-%d %H:%M:%S.%f"),
+        "x": rng.normal(0, 0.01, n), "y": rng.normal(0, 0.01, n), "z": 1.0 + rng.normal(0, 0.01, n),
+        "annotation": annotations,
+    })
+    df.to_csv(path, index=False, compression="gzip")
+
+
+@pytest.fixture
+def raw_dir(data_dir):
+    write_recording(data_dir / "P001.csv.gz", [SLEEP] * 3000 + [None] * 1000 + ["unknown;MET 1"] * 1000)
+    write_recording(data_dir / "P002.csv.gz", [WALK] * 2500)
+    return data_dir
+
+
+def run(raw_dir, processed, *extra):
+    return preprocess.main(["--data-dir", str(raw_dir), "--processed-dir", str(processed),
+                            "--workers", "1", *extra])
+
+
+def test_preprocess_writes_cache(raw_dir, tmp_path):
+    processed = tmp_path / "processed"
+    assert run(raw_dir, processed, "--pids", "P001", "P002") == 0
+    ws = pc.load_processed("P001", processed)
+    assert isinstance(ws.X, np.memmap)
+    assert ws.X.shape == (5, 300, 3) and ws.X.dtype == np.float32
+    assert ws.y.dtype == np.int8 and list(ws.y) == [0, 0, 0, -1, -1]
+    assert ws.t.dtype == np.int64 and np.all(np.diff(ws.t) == 10_000_000_000)
+    assert ws.purity.dtype == np.float32
+
+    manifest = pc.load_manifest(processed)
+    assert manifest["params_hash"] == pc.params_hash()
+    assert manifest["params"]["fs_target"] == 30
+    assert set(manifest["participants"]) == {"P001", "P002"}
+    p1 = manifest["participants"]["P001"]
+    assert p1["n_windows"] == 5 and p1["n_labelled"] == 3 and p1["n_unlabelled"] == 2
+    assert p1["class_counts"]["sleep"] == 3
+    assert p1["unmapped_annotations"] == ["unknown;MET 1"]
+    assert manifest["totals"]["class_counts"]["walking"] == 2
+    assert manifest["totals"]["n_windows"] == 7
+
+
+def test_preprocess_is_idempotent(raw_dir, tmp_path, capsys):
+    processed = tmp_path / "processed"
+    run(raw_dir, processed, "--pids", "P002")
+    mtime = (processed / "P002" / "X.npy").stat().st_mtime_ns
+    capsys.readouterr()
+    run(raw_dir, processed, "--pids", "P002")
+    assert "P002: skipped" in capsys.readouterr().out
+    assert (processed / "P002" / "X.npy").stat().st_mtime_ns == mtime
+    run(raw_dir, processed, "--pids", "P002", "--force")
+    assert "P002: processed" in capsys.readouterr().out
+
+
+def test_stale_params_are_redone(raw_dir, tmp_path, capsys):
+    processed = tmp_path / "processed"
+    run(raw_dir, processed, "--pids", "P002")
+    meta_path = processed / "P002" / "meta.json"
+    meta = json.loads(meta_path.read_text())
+    meta["params_hash"] = "old"
+    meta_path.write_text(json.dumps(meta))
+    with pytest.raises(ValueError):
+        pc.load_processed("P002", processed)
+    capsys.readouterr()
+    run(raw_dir, processed, "--pids", "P002")
+    assert "P002: processed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("pids", [["P101"], ["P001", "P151"]])
+def test_refuses_test_people(raw_dir, tmp_path, pids):
+    with pytest.raises(preprocess.TestParticipantError):
+        run(raw_dir, tmp_path / "processed", "--pids", *pids)
+    assert not (tmp_path / "processed" / "P001").exists()
+
+
+def test_default_pids_are_dev_only():
+    assert preprocess.DEV_PIDS == [f"P{i:03d}" for i in range(1, 101)]
+    assert not any(pc.is_test_pid(pid) for pid in preprocess.DEV_PIDS)
+    assert pc.is_test_pid("P101") and pc.is_test_pid("P151") and not pc.is_test_pid("P100")
+
+
+def test_include_test_flag_allows(raw_dir, tmp_path):
+    assert preprocess.check_pids(["P101"], include_test=True) == ["P101"]
+
+
+def test_missing_cache_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        pc.load_processed("P001", tmp_path)
+
+
+def test_dataprocessing_load_processed(raw_dir, tmp_path, split_dir):
+    from data_processing import DataProcessing
+
+    processed = tmp_path / "processed"
+    run(raw_dir, processed, "--pids", "P002")
+    dp = DataProcessing(raw_dir, split_dir, processed_dir=processed)
+    assert len(dp.load_processed("P002")) == 2
+    assert DataProcessing(raw_dir, split_dir).processed_dir == raw_dir.parent / "processed"
+
+
+def test_class_count_matrix(raw_dir, tmp_path):
+    processed = tmp_path / "processed"
+    run(raw_dir, processed, "--pids", "P001", "P002")
+    counts = pc.class_count_matrix(["P002", "P001"], processed)
+    assert counts.shape == (2, 10)
+    assert counts[0, 5] == 2 and counts[1, 0] == 3

@@ -1,0 +1,207 @@
+"""Per-participant cache of preprocessed windows (written by preprocess.py).
+
+Layout::
+
+    data/processed/<PID>/X.npy          (n, 300, 3) float32, 30 Hz, g
+    data/processed/<PID>/y.npy          (n,) int8 class index (ACTIVITY_CLASSES order), -1 unlabelled
+    data/processed/<PID>/y_annomode.npy (n,) int8 NaN-counting raw-annotation mode label
+    data/processed/<PID>/t.npy          (n,) int64 window start, ns since epoch
+    data/processed/<PID>/purity.npy     (n,) float32 fraction of samples with the mode annotation
+    data/processed/<PID>/meta.json      counts + params hash
+    data/processed/<PID>/features.npy   (n, 37) float32 caption features (written by main.py)
+    data/processed/manifest.json        all PIDs + parameters + params hash + git commit
+
+Everything downstream reads windows through load_processed() (memory-mapped).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+try:
+    import windowing as W
+except ImportError:
+    from src import windowing as W
+
+DEFAULT_PROCESSED_DIR = Path("data/processed")
+WINDOW_FILES = ("X", "y", "y_annomode", "t", "purity")
+MANIFEST_NAME = "manifest.json"
+TEST_PID_RANGE = (101, 151)
+
+PREPROCESS_PARAMS: dict = {
+    "version": 1,
+    "window_sec": W.WINDOW_SEC,
+    "fs_raw": W.FS_RAW,
+    "fs_target": W.FS_TARGET,
+    "window_rule": "non-overlapping timestamp bins from the first sample; exactly 1000 samples; no NaN in x,y,z",
+    "resample": f"scipy.signal.resample_poly(up={W.RESAMPLE_UP}, down={W.RESAMPLE_DOWN}, padtype='{W.RESAMPLE_PADTYPE}')",
+    "label_scheme": W.LABEL_SCHEME,
+    "label_rule": "benchmark: mode of mapped per-sample classes over annotated samples; -1 if none",
+    "label_rule_annomode": "mode of raw annotation counting unannotated as a value, then mapped",
+    "tie_rule": "annotated beats unannotated; otherwise alphabetically first",
+    "classes": list(W.ACTIVITY_CLASSES),
+}
+
+
+def params_hash(params: dict = PREPROCESS_PARAMS) -> str:
+    """Short SHA-256 of the canonical JSON of the preprocessing parameters."""
+    blob = json.dumps(params, sort_keys=True).encode()
+    return hashlib.sha256(blob).hexdigest()[:16]
+
+
+def pid_number(pid: str) -> int:
+    match = re.fullmatch(r"P(\d{3})", pid)
+    if not match:
+        raise ValueError(f"Not a participant ID: {pid!r}")
+    return int(match.group(1))
+
+
+def is_test_pid(pid: str) -> bool:
+    """True for the held-out test people P101-P151."""
+    low, high = TEST_PID_RANGE
+    return low <= pid_number(pid) <= high
+
+
+def git_commit(repo_dir: Path | None = None) -> str | None:
+    """HEAD commit (with '-dirty' if tracked files are modified), or None."""
+    cwd = repo_dir or Path(__file__).resolve().parents[1]
+    try:
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=cwd, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=cwd, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return head + ("-dirty" if dirty else "")
+
+
+def window_summary(ws: W.WindowSet) -> dict:
+    """Window, class and unlabelled counts of one participant."""
+    labelled = ws.y[ws.y >= 0].astype(np.int64)
+    counts = np.bincount(labelled, minlength=len(W.ACTIVITY_CLASSES))
+    return {
+        "n_windows": len(ws),
+        "n_labelled": int(labelled.size),
+        "n_unlabelled": int((ws.y < 0).sum()),
+        "class_counts": {name: int(c) for name, c in zip(W.ACTIVITY_CLASSES, counts)},
+        "n_label_rule_disagreements": int((ws.y != ws.y_annomode).sum()),
+        "mean_purity": float(ws.purity.mean()) if len(ws) else None,
+    }
+
+
+def pid_dir(pid: str, processed_dir: str | Path = DEFAULT_PROCESSED_DIR) -> Path:
+    return Path(processed_dir) / pid
+
+
+def save_processed(pid: str, ws: W.WindowSet, processed_dir: str | Path = DEFAULT_PROCESSED_DIR,
+                   extra_meta: dict | None = None) -> dict:
+    """Writes the window arrays and meta.json of one participant (meta last,
+    so a crash leaves no meta and the PID is redone)."""
+    out = pid_dir(pid, processed_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    meta_path = out / "meta.json"
+    if meta_path.exists():
+        meta_path.unlink()
+    for name in WINDOW_FILES:
+        tmp = out / f"{name}.tmp.npy"
+        np.save(tmp, getattr(ws, name))
+        tmp.replace(out / f"{name}.npy")
+    meta = {"pid": pid, "params_hash": params_hash(), **window_summary(ws), **(extra_meta or {})}
+    with open(meta_path, "w", encoding="utf-8") as file:
+        json.dump(meta, file, indent=2)
+    return meta
+
+
+def read_pid_meta(pid: str, processed_dir: str | Path = DEFAULT_PROCESSED_DIR) -> dict | None:
+    path = pid_dir(pid, processed_dir) / "meta.json"
+    try:
+        with open(path, "r", encoding="utf-8") as file:
+            return json.load(file)
+    except (OSError, ValueError):
+        return None
+
+
+def is_up_to_date(pid: str, processed_dir: str | Path = DEFAULT_PROCESSED_DIR) -> bool:
+    """True if the participant's cache exists and was written with the current params."""
+    meta = read_pid_meta(pid, processed_dir)
+    if not meta or meta.get("params_hash") != params_hash():
+        return False
+    return all((pid_dir(pid, processed_dir) / f"{name}.npy").exists() for name in WINDOW_FILES)
+
+
+def load_processed(pid: str, processed_dir: str | Path = DEFAULT_PROCESSED_DIR,
+                   mmap: bool = True, check_params: bool = True) -> W.WindowSet:
+    """Loads one participant's cached windows (memory-mapped by default).
+
+    Raises:
+        FileNotFoundError: If the cache for pid is missing or incomplete.
+        ValueError: If check_params and the cache was written with other parameters.
+    """
+    folder = pid_dir(pid, processed_dir)
+    meta = read_pid_meta(pid, processed_dir)
+    if meta is None:
+        raise FileNotFoundError(f"No processed cache for {pid} in {folder}; run src/preprocess.py")
+    if check_params and meta.get("params_hash") != params_hash():
+        raise ValueError(
+            f"Cache for {pid} has params hash {meta.get('params_hash')}, expected {params_hash()}; "
+            "re-run src/preprocess.py"
+        )
+    mode = "r" if mmap else None
+    arrays = {name: np.load(folder / f"{name}.npy", mmap_mode=mode) for name in WINDOW_FILES}
+    return W.WindowSet(**arrays)
+
+
+def load_manifest(processed_dir: str | Path = DEFAULT_PROCESSED_DIR) -> dict:
+    with open(Path(processed_dir) / MANIFEST_NAME, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def write_manifest(processed_dir: str | Path = DEFAULT_PROCESSED_DIR) -> dict:
+    """Rebuilds manifest.json from the per-PID meta files that match the current params."""
+    processed_dir = Path(processed_dir)
+    participants = {}
+    for folder in sorted(p for p in processed_dir.glob("P[0-9][0-9][0-9]") if p.is_dir()):
+        meta = read_pid_meta(folder.name, processed_dir)
+        if meta and meta.get("params_hash") == params_hash():
+            participants[folder.name] = {k: v for k, v in meta.items() if k not in ("pid", "params_hash")}
+    totals = {
+        "n_participants": len(participants),
+        "n_windows": sum(m["n_windows"] for m in participants.values()),
+        "n_labelled": sum(m["n_labelled"] for m in participants.values()),
+        "n_unlabelled": sum(m["n_unlabelled"] for m in participants.values()),
+        "class_counts": {
+            name: sum(m["class_counts"][name] for m in participants.values())
+            for name in W.ACTIVITY_CLASSES
+        },
+    }
+    manifest = {
+        "params": PREPROCESS_PARAMS,
+        "params_hash": params_hash(),
+        "git_commit": git_commit(),
+        "totals": totals,
+        "participants": participants,
+    }
+    processed_dir.mkdir(parents=True, exist_ok=True)
+    with open(processed_dir / MANIFEST_NAME, "w", encoding="utf-8") as file:
+        json.dump(manifest, file, indent=2)
+    return manifest
+
+
+def class_count_matrix(pids: list[str], processed_dir: str | Path = DEFAULT_PROCESSED_DIR) -> np.ndarray:
+    """(len(pids), 10) labelled-window class counts from the per-PID meta files."""
+    rows = []
+    for pid in pids:
+        meta = read_pid_meta(pid, processed_dir)
+        if meta is None:
+            raise FileNotFoundError(f"No processed cache for {pid}")
+        rows.append([meta["class_counts"][name] for name in W.ACTIVITY_CLASSES])
+    return np.asarray(rows, dtype=np.int64)
