@@ -372,7 +372,12 @@ def test_main_fits_on_train_split_only(tmp_path, data_dir, split_dir, split, mon
         return pid
 
     def fake_windows(self, df):
-        return [(rng.normal(size=(300, 3)).astype(np.float32), "sitting") for _ in range(2)]
+        from windowing import WindowSet
+
+        return WindowSet(
+            X=rng.normal(size=(2, 300, 3)).astype(np.float32), y=np.ones(2, np.int8),
+            t=np.zeros(2, np.int64), purity=np.ones(2, np.float32), y_annomode=np.ones(2, np.int8),
+        )
 
     monkeypatch.setattr(DataProcessing, "load", fake_load)
     monkeypatch.setattr(DataProcessing, "extract_windows", fake_windows)

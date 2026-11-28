@@ -4,7 +4,17 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 from scipy import signal
-from tqdm import tqdm
+
+try:
+    from windowing import (
+        ACTIVITY_CLASSES, WindowSet, annotation_class_lookup, read_recording,
+        resample_windows, windows_from_dataframe,
+    )
+except ImportError:
+    from src.windowing import (
+        ACTIVITY_CLASSES, WindowSet, annotation_class_lookup, read_recording,
+        resample_windows, windows_from_dataframe,
+    )
 
 SPLIT_FILENAME = "capture24_split.json"
 PERCENTILE_QUANTILES = (20, 40, 60, 80)
@@ -231,17 +241,14 @@ def assess_percentile_provenance(percentiles_path: str | Path, split: dict) -> d
 
 
 class DataProcessing:
-    ACTIVITY_CLASSES = [
-        "sleep", "sitting", "standing", "household-chores",
-        "manual-work", "walking", "mixed-activity",
-        "vehicle", "sports", "bicycling",
-    ]
+    ACTIVITY_CLASSES = list(ACTIVITY_CLASSES)
     LEVELS = list(LEVEL_NAMES)
 
     def __init__(self, data_dir, split_dir):
         self.data_dir = Path(data_dir)
         self.split_dir = Path(split_dir)
         self.ann_dict = self._load_annotation_dict()
+        self.class_lookup = annotation_class_lookup(self.ann_dict)
         # (4, 34) cut points; None until fit_percentiles() or load_percentiles().
         self.percentiles: np.ndarray | None = None
         self.percentiles_n_windows: int | None = None
@@ -256,42 +263,44 @@ class DataProcessing:
         """
         return load_split(self.split_dir / SPLIT_FILENAME)
 
-    def _load_annotation_dict(self):
+    def _load_annotation_dict(self) -> pd.DataFrame:
         path = self.data_dir / "annotation-label-dictionary.csv"
         df = pd.read_csv(path)
         return df.set_index("annotation")
 
-    def load(self, participant_id: str):
-        path = self.data_dir / f"{participant_id}.csv.gz"
-        df = pd.read_csv(
-            path,
-            compression="gzip",
-            dtype={"annotation": "str"},   # fixes the warning
-            low_memory=False,
-        )
-        return df
+    def load(self, participant_id: str) -> pd.DataFrame:
+        """Reads the raw CSV of one participant (time, x, y, z, annotation)."""
+        return read_recording(self.data_dir / f"{participant_id}.csv.gz")
 
     def resample_window(self, xyz_100hz: np.ndarray) -> np.ndarray:
-            """
-            Resample one window from 100 Hz → 30 Hz.
-            Input:  (1000, 3)
-            Output: (300, 3)
-            """
-            # Simple anti-alias + resample
-            target_len = 300
-            xyz_30hz = signal.resample(xyz_100hz, target_len, axis=0)
-            return xyz_30hz.astype(np.float32)
+        """Resamples one (1000, 3) 100 Hz window to (300, 3) float32 at 30 Hz
+        (polyphase, anti-aliased; see windowing.resample_windows)."""
+        return resample_windows(xyz_100hz)
 
-    def map_label(self, raw_annotation: str):
-        """Turn a raw annotation string into one of the 10 classes (or None)."""
-        try:
-            # You may need to adjust the column name after inspecting the file once
-            mapped = self.ann_dict.loc[raw_annotation].iloc[0]
-            if mapped in self.ACTIVITY_CLASSES:
-                return mapped
-        except KeyError:
-            pass
-        return None
+    def map_label(self, raw_annotation) -> str | None:
+        """Maps a raw annotation string to one of the 10 classes.
+
+        Looks up the 'label:WillettsSpecific2018' column by name. Returns None
+        for NaN/None, unknown annotations and labels outside ACTIVITY_CLASSES.
+        Duplicate dictionary rows resolve to the first occurrence.
+        """
+        if not isinstance(raw_annotation, str):
+            return None
+        idx = self.class_lookup.get(raw_annotation)
+        return None if idx is None else self.ACTIVITY_CLASSES[idx]
+
+    def extract_windows(self, df: pd.DataFrame) -> WindowSet:
+        """Cuts a raw recording into benchmark 10-s windows (see windowing.py).
+
+        Vectorised: the time column is parsed once, window ids come from the
+        timestamps, and full windows are reshaped and resampled in one go.
+        Unlabelled windows are kept with label -1.
+
+        Returns:
+            WindowSet with X (n, 300, 3) float32, y (n,) int8, t (n,) int64 ns,
+            purity (n,) float32 and y_annomode (n,) int8.
+        """
+        return windows_from_dataframe(df, self.class_lookup)
 
     def _statistical_features(self, channels) -> list:
         """24 features: mean, std, min, max of each of the 6 channels."""
@@ -659,25 +668,3 @@ class DataProcessing:
         features += self._event_features(magnitude, pitch)
 
         return np.array(features, dtype=np.float32)
-
-    def extract_windows(self, df, window_sec=10, fs=100):
-        """
-        Very simple window extractor.
-        Returns list of (window_array, label) pairs.
-        """
-        window_len = window_sec * fs
-        n_windows = (len(df) - window_len) // window_len + 1
-        windows = []
-
-        for start in tqdm(range(0, len(df) - window_len + 1, window_len), total=n_windows, desc="Extracting windows"):
-            chunk = df.iloc[start:start + window_len]
-            label = self.map_label(chunk["annotation"].iloc[0])  # majority later if needed
-            if label is None:
-                continue
-            xyz_100hz = chunk[["x", "y", "z"]].values.astype(np.float32)
-            xyz_30hz = self.resample_window(xyz_100hz=xyz_100hz)
-            
-            windows.append((xyz_30hz, label))
-
-            
-        return windows

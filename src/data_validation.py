@@ -387,14 +387,13 @@ class DataValidator:
 
         for pid in tqdm(participant_ids, desc="Checking class distributions"):
             df = self.dp.load(pid)
-            windows = self.dp.extract_windows(df)
+            labels = self.dp.extract_windows(df).y
             if max_windows_per_pid is not None:
-                windows = windows[:max_windows_per_pid]
+                labels = labels[:max_windows_per_pid]
 
-            for _, label in windows:
-                if label in class_counts:
-                    class_counts[label] += 1
-                    total_annotated_windows += 1
+            for label in labels[labels >= 0]:
+                class_counts[self.dp.ACTIVITY_CLASSES[int(label)]] += 1
+                total_annotated_windows += 1
 
         proportions = {}
         if total_annotated_windows > 0:
@@ -440,10 +439,10 @@ class DataValidator:
 
         for pid in participant_ids:
             df = self.dp.load(pid)
-            windows = self.dp.extract_windows(df)
+            windows = self.dp.extract_windows(df).X
             sample_windows = windows[:max_windows_per_pid] if max_windows_per_pid else windows
 
-            for window, _ in sample_windows:
+            for window in sample_windows:
                 total_checked += 1
                 if not np.all(np.isfinite(window)):
                     all_finite = False
@@ -618,8 +617,8 @@ class DataValidator:
 
             for pid in eval_pids:
                 df = self.dp.load(pid)
-                windows = self.dp.extract_windows(df)
-                for window, _ in windows[:max_windows_per_pid]:
+                windows = self.dp.extract_windows(df).X
+                for window in windows[:max_windows_per_pid]:
                     feats = self.dp.compute_caption_features(window)
                     numeric_feats = feats[:34]
                     for feat_idx, val in enumerate(numeric_feats):

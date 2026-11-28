@@ -22,7 +22,7 @@ def main() -> None:
         print(f"Processing {pid}...")
         df = dp.load(pid)
         windows = dp.extract_windows(df)
-        for window, _ in windows:
+        for window in windows.X:
             feats = dp.compute_caption_features(window)
             all_features.append(feats)
 
