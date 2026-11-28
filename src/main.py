@@ -29,10 +29,10 @@ def main() -> None:
     train_features = np.stack(all_features)
     print(f"Collected {train_features.shape[0]} windows from {len(train_pids)} training participants")
 
-    dp.fit_percentiles(train_features)
+    dp.fit_percentiles(train_features, train_pids)
 
     # Save so you don't have to recompute every time (plus provenance meta file)
-    meta_path = dp.save_percentiles(PERCENTILES_PATH, train_pids, split_seed=split["seed"])
+    meta_path = dp.save_percentiles(PERCENTILES_PATH, split_seed=split["seed"])
     print(f"Saved percentiles to {PERCENTILES_PATH} (provenance: {meta_path})")
 
 

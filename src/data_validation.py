@@ -6,7 +6,7 @@ import pandas as pd
 from tqdm import tqdm
 
 try:
-    from data_processing import DataProcessing, load_split, percentile_meta_path
+    from data_processing import DataProcessing, assess_percentile_provenance, load_split
     from caption_leakage import (
         ALLOW_LIST,
         build_forbidden_words,
@@ -14,7 +14,7 @@ try:
         find_label_word_leaks,
     )
 except ImportError:
-    from src.data_processing import DataProcessing, load_split, percentile_meta_path
+    from src.data_processing import DataProcessing, assess_percentile_provenance, load_split
     from src.caption_leakage import (
         ALLOW_LIST,
         build_forbidden_words,
@@ -106,11 +106,15 @@ class PercentileProvenanceResult:
     meta_file_exists: bool
     split_seed_matches: bool
     pids_match_train_exactly: bool
+    sha256_matches: bool = False
+    meta_error: str | None = None
     missing_train_pids: list[str] = field(default_factory=list)
     extra_pids: list[str] = field(default_factory=list)
+    duplicate_pids: list[str] = field(default_factory=list)
     leaked_validation_pids: list[str] = field(default_factory=list)
     leaked_test_pids: list[str] = field(default_factory=list)
     n_windows: int | None = None
+    problems: list[str] = field(default_factory=list)
     no_val_or_test_leakage: bool = False
 
 
@@ -500,10 +504,11 @@ class DataValidator:
 
         Reads the provenance file written by DataProcessing.save_percentiles()
         (`<stem>.meta.json` next to the .npy). The check passes only if the meta
-        file exists, its participant IDs equal the split file's 'train' list
-        exactly, none of them is a validation or test participant, and its split
-        seed equals the split file's seed. A missing meta file fails the check,
-        because the provenance of the percentiles is then unknown.
+        file exists and is well formed, its sha256 matches the .npy bytes, its
+        participant IDs equal the split file's 'train' list exactly (no
+        duplicates, no validation or test people) and its split seed equals the
+        split file's seed. A missing or malformed meta file fails the check
+        (it never raises), because the provenance is then unknown.
 
         Args:
             percentiles_path: Path to the saved feature_percentiles.npy file.
@@ -514,48 +519,23 @@ class DataValidator:
         Raises:
             FileNotFoundError: If the split file does not exist.
         """
-        meta_path = percentile_meta_path(percentiles_path)
         split = load_split(self.split_dir / "capture24_split.json")
-        train_set = set(split["train"])
-        val_set = set(split["validation"])
-        test_set = set(split["test"])
-
-        if not meta_path.exists():
-            return PercentileProvenanceResult(
-                meta_file=str(meta_path),
-                meta_file_exists=False,
-                split_seed_matches=False,
-                pids_match_train_exactly=False,
-                missing_train_pids=sorted(train_set),
-                no_val_or_test_leakage=False,
-            )
-
-        with open(meta_path, "r", encoding="utf-8") as file:
-            meta = json.load(file)
-        used_list = list(meta.get("participant_ids", []))
-        used = set(used_list)
-
-        leaked_val = sorted(used & val_set)
-        leaked_test = sorted(used & test_set)
-        missing = sorted(train_set - used)
-        extra = sorted(used - train_set)
-        no_duplicates = len(used_list) == len(used)
-        pids_match = used == train_set and no_duplicates and len(used) > 0
-        seed_matches = meta.get("split_seed") == split["seed"]
-
+        a = assess_percentile_provenance(percentiles_path, split)
         return PercentileProvenanceResult(
-            meta_file=str(meta_path),
-            meta_file_exists=True,
-            split_seed_matches=seed_matches,
-            pids_match_train_exactly=pids_match,
-            missing_train_pids=missing,
-            extra_pids=extra,
-            leaked_validation_pids=leaked_val,
-            leaked_test_pids=leaked_test,
-            n_windows=meta.get("n_windows"),
-            no_val_or_test_leakage=(
-                pids_match and seed_matches and not leaked_val and not leaked_test
-            ),
+            meta_file=a["meta_file"],
+            meta_file_exists=a["meta_file_exists"],
+            split_seed_matches=a["split_seed_matches"],
+            pids_match_train_exactly=a["pids_match_train_exactly"],
+            sha256_matches=a["sha256_matches"],
+            meta_error=a["meta_error"],
+            missing_train_pids=a["missing_train_pids"],
+            extra_pids=a["extra_pids"],
+            duplicate_pids=a["duplicate_pids"],
+            leaked_validation_pids=a["leaked_validation_pids"],
+            leaked_test_pids=a["leaked_test_pids"],
+            n_windows=a["n_windows"],
+            problems=a["problems"],
+            no_val_or_test_leakage=a["ok"],
         )
 
     def validate_percentile_leakage_and_balance(
@@ -833,11 +813,7 @@ class DataValidator:
         if not prov.meta_file_exists:
             print(f"  Provenance file missing ({prov.meta_file}): percentiles are of unknown origin; refit with main.py.")
         elif not prov.no_val_or_test_leakage:
-            print(
-                f"  Provenance mismatch: leaked validation {prov.leaked_validation_pids}, "
-                f"leaked test {prov.leaked_test_pids}, missing train {prov.missing_train_pids}, "
-                f"extra {prov.extra_pids}, seed matches {prov.split_seed_matches}"
-            )
+            print("  Provenance problems: " + "; ".join(prov.problems))
         return res
 
     def run_step5(self) -> FeatureUnitTestResult:

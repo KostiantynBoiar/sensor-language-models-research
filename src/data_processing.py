@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import pandas as pd
@@ -109,6 +110,117 @@ def percentile_meta_path(percentiles_path: str | Path) -> Path:
     return percentiles_path.with_name(percentiles_path.stem + ".meta.json")
 
 
+class PercentileProvenanceError(ValueError):
+    """Raised when saved percentiles cannot be traced to exactly the training split."""
+
+
+def file_sha256(path: str | Path) -> str:
+    """Hex SHA-256 of a file's bytes."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def assess_percentile_provenance(percentiles_path: str | Path, split: dict) -> dict:
+    """Compares a percentiles file's provenance meta with the participant split.
+
+    Never raises on a missing or malformed meta file; problems are reported instead.
+
+    Args:
+        percentiles_path: Path to the .npy written by DataProcessing.save_percentiles().
+        split: Output of load_split().
+
+    Returns:
+        Dictionary with keys
+            meta_file (str), meta_file_exists (bool), meta_error (str | None),
+            meta (dict | None), sha256_matches (bool), split_seed_matches (bool),
+            pids_match_train_exactly (bool), missing_train_pids, extra_pids,
+            duplicate_pids, leaked_validation_pids, leaked_test_pids (sorted lists),
+            n_windows (int | None), problems (list[str]) and ok (bool).
+        ok is True iff the meta file exists and is well formed, its sha256 equals
+        the .npy's, its seed equals the split seed and its participant IDs equal
+        split['train'] exactly (order-insensitive, without duplicates).
+    """
+    percentiles_path = Path(percentiles_path)
+    meta_path = percentile_meta_path(percentiles_path)
+    train_set = set(split["train"])
+    result = {
+        "meta_file": str(meta_path),
+        "meta_file_exists": meta_path.exists(),
+        "meta_error": None,
+        "meta": None,
+        "sha256_matches": False,
+        "split_seed_matches": False,
+        "pids_match_train_exactly": False,
+        "missing_train_pids": sorted(train_set),
+        "extra_pids": [],
+        "duplicate_pids": [],
+        "leaked_validation_pids": [],
+        "leaked_test_pids": [],
+        "n_windows": None,
+        "problems": [],
+        "ok": False,
+    }
+    problems = result["problems"]
+
+    if not meta_path.exists():
+        problems.append(f"provenance file {meta_path} is missing (percentiles of unknown origin)")
+        return result
+    try:
+        with open(meta_path, "r", encoding="utf-8") as file:
+            meta = json.load(file)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        result["meta_error"] = f"cannot read {meta_path}: {error}"
+        problems.append(result["meta_error"])
+        return result
+    if not isinstance(meta, dict):
+        result["meta_error"] = f"{meta_path} does not contain a JSON object"
+        problems.append(result["meta_error"])
+        return result
+    result["meta"] = meta
+
+    pids = meta.get("participant_ids")
+    if not isinstance(pids, list) or not all(isinstance(pid, str) for pid in pids):
+        result["meta_error"] = "'participant_ids' must be a list of participant ID strings"
+        problems.append(result["meta_error"])
+        pids = []
+
+    used = set(pids)
+    result["duplicate_pids"] = sorted({pid for pid in pids if pids.count(pid) > 1})
+    result["missing_train_pids"] = sorted(train_set - used)
+    result["extra_pids"] = sorted(used - train_set)
+    result["leaked_validation_pids"] = sorted(used & set(split["validation"]))
+    result["leaked_test_pids"] = sorted(used & set(split["test"]))
+    result["pids_match_train_exactly"] = (
+        result["meta_error"] is None
+        and used == train_set
+        and not result["duplicate_pids"]
+        and len(used) > 0
+    )
+    result["split_seed_matches"] = meta.get("split_seed") == split["seed"]
+    n_windows = meta.get("n_windows")
+    result["n_windows"] = n_windows if isinstance(n_windows, int) else None
+
+    recorded_hash = meta.get("sha256")
+    actual_hash = file_sha256(percentiles_path) if percentiles_path.exists() else None
+    result["sha256_matches"] = isinstance(recorded_hash, str) and recorded_hash == actual_hash
+
+    if result["leaked_validation_pids"]:
+        problems.append(f"validation participants used: {result['leaked_validation_pids']}")
+    if result["leaked_test_pids"]:
+        problems.append(f"test participants used: {result['leaked_test_pids']}")
+    if result["meta_error"] is None and not result["pids_match_train_exactly"]:
+        problems.append(
+            f"participant IDs differ from the train split (missing {result['missing_train_pids']}, "
+            f"extra {result['extra_pids']}, duplicated {result['duplicate_pids']})"
+        )
+    if not result["split_seed_matches"]:
+        problems.append(f"split seed {meta.get('split_seed')!r} != split file seed {split['seed']!r}")
+    if not result["sha256_matches"]:
+        problems.append("sha256 in the provenance file does not match the .npy file")
+
+    result["ok"] = not problems
+    return result
+
+
 class DataProcessing:
     ACTIVITY_CLASSES = [
         "sleep", "sitting", "standing", "household-chores",
@@ -124,6 +236,7 @@ class DataProcessing:
         # (4, 34) cut points; None until fit_percentiles() or load_percentiles().
         self.percentiles: np.ndarray | None = None
         self.percentiles_n_windows: int | None = None
+        self.percentiles_participant_ids: list[str] | None = None
         self.percentiles_meta: dict | None = None
 
     def load_split(self) -> dict:
@@ -232,15 +345,20 @@ class DataProcessing:
 
         return [still, angle_change, rhythmic]
 
-    def fit_percentiles(self, train_features: np.ndarray) -> np.ndarray:
+    def fit_percentiles(
+        self, train_features: np.ndarray, participant_ids: list[str]
+    ) -> np.ndarray:
         """Fits the level cut points on training-people windows.
 
         Must only be called with windows from the training split (see
         load_split()['train']); validation and test people must not be included.
+        The participant IDs are recorded here so that save_percentiles() writes
+        the list that was actually used.
 
         Args:
             train_features: (N, 37) caption features (only the first 34 numeric
                 columns are used).
+            participant_ids: IDs of the people whose windows make up train_features.
 
         Returns:
             (4, 34) array of the 20th, 40th, 60th and 80th percentiles; also
@@ -248,7 +366,8 @@ class DataProcessing:
 
         Raises:
             ValueError: If train_features is not 2-D with at least 34 columns, is
-                empty, or contains non-finite values.
+                empty, or contains non-finite values, or if participant_ids is
+                empty, not a list of strings, or has duplicates.
         """
         train_features = np.asarray(train_features)
         if train_features.ndim != 2 or train_features.shape[1] < N_NUMERIC_FEATURES:
@@ -260,45 +379,50 @@ class DataProcessing:
         numeric = train_features[:, :N_NUMERIC_FEATURES].astype(np.float64)
         if not np.all(np.isfinite(numeric)):
             raise ValueError("Training features contain non-finite values.")
+        participant_ids = list(participant_ids)
+        if not participant_ids or not all(isinstance(pid, str) for pid in participant_ids):
+            raise ValueError("participant_ids must be a non-empty list of ID strings.")
+        if len(set(participant_ids)) != len(participant_ids):
+            raise ValueError("participant_ids contains duplicates.")
 
         self.percentiles = np.percentile(numeric, PERCENTILE_QUANTILES, axis=0)
         self.percentiles_n_windows = int(train_features.shape[0])
+        self.percentiles_participant_ids = sorted(participant_ids)
         self.percentiles_meta = None
         return self.percentiles
 
-    def save_percentiles(
-        self, path: str | Path, participant_ids: list[str], split_seed: int
-    ) -> Path:
+    def save_percentiles(self, path: str | Path, split_seed: int) -> Path:
         """Saves fitted percentiles plus a provenance file next to them.
 
         Writes `path` (.npy, shape (4, 34)) and `<stem>.meta.json` containing the
-        exact participant IDs whose windows were used, the split seed and the
-        number of windows. DataValidator uses the meta file to check for leakage.
+        participant IDs recorded by fit_percentiles(), the split seed, the number
+        of windows and the sha256 of the written .npy. load_percentiles() and
+        DataValidator use the meta file to check for leakage and staleness.
 
         Args:
             path: Destination .npy path.
-            participant_ids: Participant IDs whose windows were passed to fit_percentiles().
             split_seed: The 'seed' value of the split file the IDs came from.
 
         Returns:
             Path of the written meta file.
 
         Raises:
-            RuntimeError: If percentiles have not been fitted.
+            RuntimeError: If percentiles have not been fitted in this object.
         """
-        if self.percentiles is None:
+        if self.percentiles is None or self.percentiles_participant_ids is None:
             raise RuntimeError("Percentiles are not fitted; call fit_percentiles() first.")
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         np.save(path, self.percentiles)
 
         meta = {
-            "participant_ids": sorted(participant_ids),
-            "n_participants": len(set(participant_ids)),
+            "participant_ids": list(self.percentiles_participant_ids),
+            "n_participants": len(self.percentiles_participant_ids),
             "split_seed": split_seed,
             "n_windows": self.percentiles_n_windows,
             "quantiles": list(PERCENTILE_QUANTILES),
             "shape": list(self.percentiles.shape),
+            "sha256": file_sha256(path),
         }
         meta_path = percentile_meta_path(path)
         with open(meta_path, "w", encoding="utf-8") as file:
@@ -306,20 +430,26 @@ class DataProcessing:
         self.percentiles_meta = meta
         return meta_path
 
-    def load_percentiles(self, path: str | Path) -> np.ndarray:
-        """Loads saved percentiles (and their provenance file, if present).
+    def load_percentiles(self, path: str | Path, require_provenance: bool = True) -> np.ndarray:
+        """Loads saved percentiles and checks their provenance.
 
         Args:
             path: Path to a .npy file written by save_percentiles().
+            require_provenance: If True (default), the meta file must exist, its
+                sha256 must match the .npy, its seed must match the split file and
+                its participant IDs must equal load_split()['train'] exactly. Pass
+                False only in tests or for debugging.
 
         Returns:
             (4, 34) percentile array; also stored in self.percentiles. The meta
-            file contents (or None if it is missing) are stored in
+            file contents (or None if missing/unreadable) are stored in
             self.percentiles_meta.
 
         Raises:
-            FileNotFoundError: If the .npy file does not exist.
+            FileNotFoundError: If the .npy file (or, with provenance required, the
+                split file) does not exist.
             ValueError: If the array is not (4, 34) or its rows are not non-decreasing.
+            PercentileProvenanceError: If provenance is required and any check fails.
         """
         path = Path(path)
         if not path.exists():
@@ -331,15 +461,29 @@ class DataProcessing:
         if not np.all(np.diff(percentiles, axis=0) >= -1e-9):
             raise ValueError("Percentile cut points are not non-decreasing.")
 
-        meta_path = percentile_meta_path(path)
-        meta = None
-        if meta_path.exists():
-            with open(meta_path, "r", encoding="utf-8") as file:
-                meta = json.load(file)
+        if require_provenance:
+            assessment = assess_percentile_provenance(path, self.load_split())
+            if not assessment["ok"]:
+                raise PercentileProvenanceError(
+                    f"Refusing to load {path}: " + "; ".join(assessment["problems"])
+                )
+            meta = assessment["meta"]
+        else:
+            meta = None
+            meta_path = percentile_meta_path(path)
+            try:
+                with open(meta_path, "r", encoding="utf-8") as file:
+                    meta = json.load(file)
+            except (OSError, ValueError):
+                meta = None
+            if not isinstance(meta, dict):
+                meta = None
 
         self.percentiles = percentiles
         self.percentiles_meta = meta
         self.percentiles_n_windows = meta.get("n_windows") if meta else None
+        pids = meta.get("participant_ids") if meta else None
+        self.percentiles_participant_ids = list(pids) if isinstance(pids, list) else None
         return percentiles
 
     def _value_to_level(self, value: float, feature_idx: int) -> str:

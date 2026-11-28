@@ -6,7 +6,13 @@ import shutil
 import numpy as np
 import pytest
 
-from data_processing import DataProcessing, load_split, percentile_meta_path
+from data_processing import (
+    DataProcessing,
+    PercentileProvenanceError,
+    file_sha256,
+    load_split,
+    percentile_meta_path,
+)
 from data_validation import DataValidator
 
 
@@ -28,9 +34,9 @@ def write_meta(percentiles_path, **overrides) -> None:
 @pytest.fixture
 def saved_percentiles(dp, split, split_dir):
     """Percentiles fitted and saved with the correct (train-only) provenance."""
-    dp.fit_percentiles(random_features())
+    dp.fit_percentiles(random_features(), split["train"])
     path = split_dir / "feature_percentiles.npy"
-    dp.save_percentiles(path, split["train"], split_seed=split["seed"])
+    dp.save_percentiles(path, split_seed=split["seed"])
     return path
 
 
@@ -81,17 +87,18 @@ def test_percentiles_unset_before_fit(dp):
 
 
 def test_fit_percentiles_shape_and_monotonic(dp, capsys):
-    result = dp.fit_percentiles(random_features())
+    result = dp.fit_percentiles(random_features(), ["P001", "P002"])
     assert result is dp.percentiles
     assert dp.percentiles.shape == (4, 34)
     assert np.all(np.diff(dp.percentiles, axis=0) >= 0)
     assert dp.percentiles_n_windows == 500
+    assert dp.percentiles_participant_ids == ["P001", "P002"]
     assert capsys.readouterr().out == ""
 
 
 def test_fit_percentiles_values_match_numpy(dp):
     features = random_features()
-    dp.fit_percentiles(features)
+    dp.fit_percentiles(features, ["P001"])
     expected = np.percentile(features[:, :34].astype(np.float64), [20, 40, 60, 80], axis=0)
     np.testing.assert_allclose(dp.percentiles, expected)
 
@@ -99,14 +106,20 @@ def test_fit_percentiles_values_match_numpy(dp):
 @pytest.mark.parametrize("bad", [np.zeros((10, 20)), np.zeros(37), np.zeros((0, 37))])
 def test_fit_percentiles_rejects_bad_input(dp, bad):
     with pytest.raises(ValueError):
-        dp.fit_percentiles(bad)
+        dp.fit_percentiles(bad, ["P001"])
 
 
 def test_fit_percentiles_rejects_nan(dp):
     features = random_features()
     features[3, 5] = np.nan
     with pytest.raises(ValueError):
-        dp.fit_percentiles(features)
+        dp.fit_percentiles(features, ["P001"])
+
+
+@pytest.mark.parametrize("pids", [[], ["P001", "P001"], [1, 2], None])
+def test_fit_percentiles_rejects_bad_participant_ids(dp, pids):
+    with pytest.raises((ValueError, TypeError)):
+        dp.fit_percentiles(random_features(), pids)
 
 
 # --- saving / loading ------------------------------------------------------- #
@@ -119,11 +132,19 @@ def test_save_writes_meta_with_exact_pids(saved_percentiles, split):
     assert meta["n_participants"] == 80
     assert meta["split_seed"] == split["seed"]
     assert meta["n_windows"] == 500
+    assert meta["sha256"] == file_sha256(saved_percentiles)
+
+
+def test_save_uses_ids_recorded_at_fit(dp, tmp_path):
+    dp.fit_percentiles(random_features(), ["P003", "P001"])
+    dp.save_percentiles(tmp_path / "p.npy", split_seed=0)
+    meta = json.loads(percentile_meta_path(tmp_path / "p.npy").read_text())
+    assert meta["participant_ids"] == ["P001", "P003"]
 
 
 def test_save_before_fit_raises(dp, tmp_path):
     with pytest.raises(RuntimeError):
-        dp.save_percentiles(tmp_path / "p.npy", ["P001"], split_seed=0)
+        dp.save_percentiles(tmp_path / "p.npy", split_seed=0)
 
 
 def test_load_percentiles_roundtrip(saved_percentiles, data_dir, split_dir, split):
@@ -134,11 +155,48 @@ def test_load_percentiles_roundtrip(saved_percentiles, data_dir, split_dir, spli
     assert fresh.percentiles_n_windows == 500
 
 
-def test_load_percentiles_without_meta(saved_percentiles, dp):
+def test_load_percentiles_without_meta_raises(saved_percentiles, data_dir, split_dir):
+    fresh = DataProcessing(data_dir=data_dir, split_dir=split_dir)
     percentile_meta_path(saved_percentiles).unlink()
-    dp.load_percentiles(saved_percentiles)
+    with pytest.raises(PercentileProvenanceError, match="missing"):
+        fresh.load_percentiles(saved_percentiles)
+    assert fresh.percentiles is None
+
+
+def test_load_percentiles_without_meta_debug(saved_percentiles, dp):
+    percentile_meta_path(saved_percentiles).unlink()
+    dp.load_percentiles(saved_percentiles, require_provenance=False)
     assert dp.percentiles.shape == (4, 34)
     assert dp.percentiles_meta is None
+
+
+def test_load_percentiles_rejects_tampered_npy(saved_percentiles, dp):
+    np.save(saved_percentiles, np.load(saved_percentiles) + 1.0)
+    with pytest.raises(PercentileProvenanceError, match="sha256"):
+        dp.load_percentiles(saved_percentiles)
+
+
+def test_load_percentiles_rejects_non_train_pids(saved_percentiles, dp, split):
+    write_meta(saved_percentiles, participant_ids=split["train"][1:] + [split["validation"][0]])
+    with pytest.raises(PercentileProvenanceError, match="validation"):
+        dp.load_percentiles(saved_percentiles)
+
+
+def test_load_percentiles_rejects_duplicate_pids(saved_percentiles, dp, split):
+    write_meta(saved_percentiles, participant_ids=split["train"] + [split["train"][0]])
+    with pytest.raises(PercentileProvenanceError, match="duplicated"):
+        dp.load_percentiles(saved_percentiles)
+
+
+def test_load_percentiles_accepts_unsorted_pids(saved_percentiles, dp, split):
+    write_meta(saved_percentiles, participant_ids=list(reversed(split["train"])))
+    dp.load_percentiles(saved_percentiles)
+
+
+def test_load_percentiles_rejects_wrong_seed(saved_percentiles, dp, split):
+    write_meta(saved_percentiles, split_seed=split["seed"] + 1)
+    with pytest.raises(PercentileProvenanceError, match="seed"):
+        dp.load_percentiles(saved_percentiles)
 
 
 def test_load_percentiles_rejects_bad_shape(dp, tmp_path):
@@ -169,6 +227,7 @@ def validator(data_dir, split_dir):
 def test_provenance_passes_for_train_pids(validator, saved_percentiles):
     res = validator.validate_percentile_provenance(str(saved_percentiles))
     assert res.meta_file_exists and res.pids_match_train_exactly and res.split_seed_matches
+    assert res.sha256_matches and res.problems == []
     assert res.no_val_or_test_leakage
     assert res.n_windows == 500
 
@@ -234,6 +293,45 @@ def test_provenance_fails_when_meta_missing(validator, saved_percentiles):
         str(saved_percentiles), check_bin_balance=False
     )
     assert not full.no_val_or_test_leakage and not full.all_valid
+
+
+def test_provenance_fails_for_duplicated_train_pid(validator, saved_percentiles, split):
+    write_meta(saved_percentiles, participant_ids=split["train"] + [split["train"][5]])
+    res = validator.validate_percentile_provenance(str(saved_percentiles))
+    assert res.duplicate_pids == [split["train"][5]]
+    assert res.missing_train_pids == [] and res.extra_pids == []
+    assert not res.pids_match_train_exactly and not res.no_val_or_test_leakage
+
+
+def test_provenance_fails_when_npy_changed(validator, saved_percentiles):
+    np.save(saved_percentiles, np.load(saved_percentiles) * 2.0)
+    res = validator.validate_percentile_provenance(str(saved_percentiles))
+    assert res.pids_match_train_exactly and not res.sha256_matches
+    assert not res.no_val_or_test_leakage
+
+
+def test_provenance_fails_when_sha_missing(validator, saved_percentiles):
+    write_meta(saved_percentiles, sha256=None)
+    assert not validator.validate_percentile_provenance(str(saved_percentiles)).no_val_or_test_leakage
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{not json",
+        "[1, 2, 3]",
+        json.dumps({"participant_ids": None, "split_seed": 42}),
+        json.dumps({"participant_ids": "P001", "split_seed": 42}),
+        json.dumps({"participant_ids": [1, 2], "split_seed": 42}),
+        json.dumps({"split_seed": 42}),
+    ],
+)
+def test_provenance_fails_for_malformed_meta(validator, saved_percentiles, content):
+    percentile_meta_path(saved_percentiles).write_text(content)
+    res = validator.validate_percentile_provenance(str(saved_percentiles))
+    assert res.meta_file_exists
+    assert res.meta_error is not None
+    assert not res.no_val_or_test_leakage
 
 
 # --- main.py fits on the training split ------------------------------------- #

@@ -108,7 +108,7 @@ def test_statements_follow_fitted_not_placeholder_binning(dp):
 def test_statements_after_fit(dp):
     rng = np.random.default_rng(0)
     train = rng.normal(size=(1000, 37))
-    dp.fit_percentiles(train)
+    dp.fit_percentiles(train, ["P001"])
     median_window = np.median(train, axis=0)
     median_window[34:] = 0
     statements = dp.features_to_statements(median_window)
