@@ -1,8 +1,53 @@
+import json
 from pathlib import Path
 import pandas as pd
 import numpy as np
 from scipy import signal
 from tqdm import tqdm
+
+SPLIT_FILENAME = "capture24_split.json"
+PERCENTILE_QUANTILES = (20, 40, 60, 80)
+N_NUMERIC_FEATURES = 34
+
+
+def load_split(split_path: str | Path) -> dict:
+    """Loads the participant split file written by scripts/splitter.py.
+
+    Args:
+        split_path: Path to capture24_split.json.
+
+    Returns:
+        Dictionary with keys 'seed' (int) and 'train', 'validation', 'test'
+        (sorted lists of participant IDs such as 'P001').
+
+    Raises:
+        FileNotFoundError: If the split file does not exist.
+        KeyError: If one of the required keys is missing.
+    """
+    split_path = Path(split_path)
+    if not split_path.exists():
+        raise FileNotFoundError(f"Split file not found at {split_path}")
+    with open(split_path, "r", encoding="utf-8") as file:
+        raw = json.load(file)
+    missing = [key for key in ("seed", "train", "validation", "test") if key not in raw]
+    if missing:
+        raise KeyError(f"Split file {split_path} is missing keys: {missing}")
+    return {
+        "seed": raw["seed"],
+        "train": sorted(raw["train"]),
+        "validation": sorted(raw["validation"]),
+        "test": sorted(raw["test"]),
+    }
+
+
+def percentile_meta_path(percentiles_path: str | Path) -> Path:
+    """Returns the provenance file that accompanies a percentiles .npy file.
+
+    'feature_percentiles.npy' -> 'feature_percentiles.meta.json' (same folder).
+    """
+    percentiles_path = Path(percentiles_path)
+    return percentiles_path.with_name(percentiles_path.stem + ".meta.json")
+
 
 class DataProcessing:
     ACTIVITY_CLASSES = [
@@ -16,6 +61,18 @@ class DataProcessing:
         self.data_dir = Path(data_dir)
         self.split_dir = Path(split_dir)
         self.ann_dict = self._load_annotation_dict()
+        # (4, 34) cut points; None until fit_percentiles() or load_percentiles().
+        self.percentiles: np.ndarray | None = None
+        self.percentiles_n_windows: int | None = None
+        self.percentiles_meta: dict | None = None
+
+    def load_split(self) -> dict:
+        """Loads train/validation/test participant lists from split_dir.
+
+        Returns:
+            Dictionary with 'seed', 'train', 'validation' and 'test' (see load_split()).
+        """
+        return load_split(self.split_dir / SPLIT_FILENAME)
 
     def _load_annotation_dict(self):
         path = self.data_dir / "annotation-label-dictionary.csv"
@@ -115,15 +172,115 @@ class DataProcessing:
 
         return [still, angle_change, rhythmic]
 
-    def fit_percentiles(self, train_features: np.ndarray):
+    def fit_percentiles(self, train_features: np.ndarray) -> np.ndarray:
+        """Fits the level cut points on training-people windows.
+
+        Must only be called with windows from the training split (see
+        load_split()['train']); validation and test people must not be included.
+
+        Args:
+            train_features: (N, 37) caption features (only the first 34 numeric
+                columns are used).
+
+        Returns:
+            (4, 34) array of the 20th, 40th, 60th and 80th percentiles; also
+            stored in self.percentiles.
+
+        Raises:
+            ValueError: If train_features is not 2-D with at least 34 columns, is
+                empty, or contains non-finite values.
         """
-        train_features: (N, 37) computed on training participants
-        Stores the 4 cut points for each of the 34 numeric features.
+        train_features = np.asarray(train_features)
+        if train_features.ndim != 2 or train_features.shape[1] < N_NUMERIC_FEATURES:
+            raise ValueError(
+                f"Expected (N, >= {N_NUMERIC_FEATURES}) features, got {train_features.shape}"
+            )
+        if train_features.shape[0] == 0:
+            raise ValueError("Cannot fit percentiles on zero windows.")
+        numeric = train_features[:, :N_NUMERIC_FEATURES].astype(np.float64)
+        if not np.all(np.isfinite(numeric)):
+            raise ValueError("Training features contain non-finite values.")
+
+        self.percentiles = np.percentile(numeric, PERCENTILE_QUANTILES, axis=0)
+        self.percentiles_n_windows = int(train_features.shape[0])
+        self.percentiles_meta = None
+        return self.percentiles
+
+    def save_percentiles(
+        self, path: str | Path, participant_ids: list[str], split_seed: int
+    ) -> Path:
+        """Saves fitted percentiles plus a provenance file next to them.
+
+        Writes `path` (.npy, shape (4, 34)) and `<stem>.meta.json` containing the
+        exact participant IDs whose windows were used, the split seed and the
+        number of windows. DataValidator uses the meta file to check for leakage.
+
+        Args:
+            path: Destination .npy path.
+            participant_ids: Participant IDs whose windows were passed to fit_percentiles().
+            split_seed: The 'seed' value of the split file the IDs came from.
+
+        Returns:
+            Path of the written meta file.
+
+        Raises:
+            RuntimeError: If percentiles have not been fitted.
         """
-        numeric = train_features[:, :34]
-        # 20, 40, 60, 80 percentiles
-        self.percentiles = np.percentile(numeric, [20, 40, 60, 80], axis=0)
-        print("Percentiles fitted.")
+        if self.percentiles is None:
+            raise RuntimeError("Percentiles are not fitted; call fit_percentiles() first.")
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        np.save(path, self.percentiles)
+
+        meta = {
+            "participant_ids": sorted(participant_ids),
+            "n_participants": len(set(participant_ids)),
+            "split_seed": split_seed,
+            "n_windows": self.percentiles_n_windows,
+            "quantiles": list(PERCENTILE_QUANTILES),
+            "shape": list(self.percentiles.shape),
+        }
+        meta_path = percentile_meta_path(path)
+        with open(meta_path, "w", encoding="utf-8") as file:
+            json.dump(meta, file, indent=4)
+        self.percentiles_meta = meta
+        return meta_path
+
+    def load_percentiles(self, path: str | Path) -> np.ndarray:
+        """Loads saved percentiles (and their provenance file, if present).
+
+        Args:
+            path: Path to a .npy file written by save_percentiles().
+
+        Returns:
+            (4, 34) percentile array; also stored in self.percentiles. The meta
+            file contents (or None if it is missing) are stored in
+            self.percentiles_meta.
+
+        Raises:
+            FileNotFoundError: If the .npy file does not exist.
+            ValueError: If the array is not (4, 34) or its rows are not non-decreasing.
+        """
+        path = Path(path)
+        if not path.exists():
+            raise FileNotFoundError(f"Percentiles file not found at {path}")
+        percentiles = np.load(path)
+        expected_shape = (len(PERCENTILE_QUANTILES), N_NUMERIC_FEATURES)
+        if percentiles.shape != expected_shape:
+            raise ValueError(f"Expected percentiles of shape {expected_shape}, got {percentiles.shape}")
+        if not np.all(np.diff(percentiles, axis=0) >= -1e-9):
+            raise ValueError("Percentile cut points are not non-decreasing.")
+
+        meta_path = percentile_meta_path(path)
+        meta = None
+        if meta_path.exists():
+            with open(meta_path, "r", encoding="utf-8") as file:
+                meta = json.load(file)
+
+        self.percentiles = percentiles
+        self.percentiles_meta = meta
+        self.percentiles_n_windows = meta.get("n_windows") if meta else None
+        return percentiles
 
     def _value_to_level(self, value: float, feature_idx: int) -> str:
         cuts = self.percentiles[:, feature_idx]   # shape (4,)

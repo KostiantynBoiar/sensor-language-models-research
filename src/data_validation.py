@@ -6,9 +6,9 @@ import pandas as pd
 from tqdm import tqdm
 
 try:
-    from data_processing import DataProcessing
+    from data_processing import DataProcessing, load_split, percentile_meta_path
 except ImportError:
-    from src.data_processing import DataProcessing
+    from src.data_processing import DataProcessing, load_split, percentile_meta_path
 
 
 @dataclass
@@ -87,6 +87,22 @@ class SignalNumericalValidationResult:
 
 
 @dataclass
+class PercentileProvenanceResult:
+    """Stores the provenance check of fitted percentiles against the participant split."""
+
+    meta_file: str
+    meta_file_exists: bool
+    split_seed_matches: bool
+    pids_match_train_exactly: bool
+    missing_train_pids: list[str] = field(default_factory=list)
+    extra_pids: list[str] = field(default_factory=list)
+    leaked_validation_pids: list[str] = field(default_factory=list)
+    leaked_test_pids: list[str] = field(default_factory=list)
+    n_windows: int | None = None
+    no_val_or_test_leakage: bool = False
+
+
+@dataclass
 class PercentileLeakageValidationResult:
     """Stores verification metrics for feature percentiles and participant leakage."""
 
@@ -95,8 +111,9 @@ class PercentileLeakageValidationResult:
     is_monotonic: bool
     train_participants_count: int
     no_val_or_test_leakage: bool
+    provenance: PercentileProvenanceResult
     bin_balance_proportions: dict[str, float]
-    bin_balance_acceptable: bool
+    bin_balance_acceptable: bool | None
     all_valid: bool
 
 
@@ -453,11 +470,77 @@ class DataValidator:
             all_valid=all_valid,
         )
 
+    def validate_percentile_provenance(
+        self, percentiles_path: str = "data/splits/feature_percentiles.npy"
+    ) -> PercentileProvenanceResult:
+        """Checks that percentiles were fitted on exactly the training participants.
+
+        Reads the provenance file written by DataProcessing.save_percentiles()
+        (`<stem>.meta.json` next to the .npy). The check passes only if the meta
+        file exists, its participant IDs equal the split file's 'train' list
+        exactly, none of them is a validation or test participant, and its split
+        seed equals the split file's seed. A missing meta file fails the check,
+        because the provenance of the percentiles is then unknown.
+
+        Args:
+            percentiles_path: Path to the saved feature_percentiles.npy file.
+
+        Returns:
+            PercentileProvenanceResult describing any mismatch or leakage.
+
+        Raises:
+            FileNotFoundError: If the split file does not exist.
+        """
+        meta_path = percentile_meta_path(percentiles_path)
+        split = load_split(self.split_dir / "capture24_split.json")
+        train_set = set(split["train"])
+        val_set = set(split["validation"])
+        test_set = set(split["test"])
+
+        if not meta_path.exists():
+            return PercentileProvenanceResult(
+                meta_file=str(meta_path),
+                meta_file_exists=False,
+                split_seed_matches=False,
+                pids_match_train_exactly=False,
+                missing_train_pids=sorted(train_set),
+                no_val_or_test_leakage=False,
+            )
+
+        with open(meta_path, "r", encoding="utf-8") as file:
+            meta = json.load(file)
+        used_list = list(meta.get("participant_ids", []))
+        used = set(used_list)
+
+        leaked_val = sorted(used & val_set)
+        leaked_test = sorted(used & test_set)
+        missing = sorted(train_set - used)
+        extra = sorted(used - train_set)
+        no_duplicates = len(used_list) == len(used)
+        pids_match = used == train_set and no_duplicates and len(used) > 0
+        seed_matches = meta.get("split_seed") == split["seed"]
+
+        return PercentileProvenanceResult(
+            meta_file=str(meta_path),
+            meta_file_exists=True,
+            split_seed_matches=seed_matches,
+            pids_match_train_exactly=pids_match,
+            missing_train_pids=missing,
+            extra_pids=extra,
+            leaked_validation_pids=leaked_val,
+            leaked_test_pids=leaked_test,
+            n_windows=meta.get("n_windows"),
+            no_val_or_test_leakage=(
+                pids_match and seed_matches and not leaked_val and not leaked_test
+            ),
+        )
+
     def validate_percentile_leakage_and_balance(
         self,
         percentiles_path: str = "data/splits/feature_percentiles.npy",
         sample_train_pids: list[str] | None = None,
         max_windows_per_pid: int = 100,
+        check_bin_balance: bool = True,
     ) -> PercentileLeakageValidationResult:
         """Validates feature percentiles for shape, monotonicity, leakage, and bin balance.
 
@@ -465,6 +548,8 @@ class DataValidator:
             percentiles_path: Path to the saved feature_percentiles.npy file.
             sample_train_pids: Optional subset of train participants for bin balance check.
             max_windows_per_pid: Maximum windows per participant for balance evaluation.
+            check_bin_balance: If False, skip the (data-reading) bin balance check;
+                bin_balance_acceptable is then None and does not affect all_valid.
 
         Returns:
             PercentileLeakageValidationResult with leakage and distribution status.
@@ -482,45 +567,53 @@ class DataValidator:
         # Monotonicity check across the 4 cut points for each of the 34 features
         is_monotonic = bool(np.all(np.diff(percentiles, axis=0) >= -1e-7))
 
-        split_res = self.validate_splits()
-        train_pids = set(json.load(open(self.split_dir / "capture24_split.json"))["train"])
+        split = load_split(self.split_dir / "capture24_split.json")
+        train_pids = set(split["train"])
 
-        # Check training list integrity
-        eval_pids = sample_train_pids or sorted(list(train_pids))[:10]
-        no_val_or_test_leakage = all(pid in train_pids for pid in eval_pids)
+        # Leakage: the provenance file must list exactly the training people
+        provenance = self.validate_percentile_provenance(percentiles_path)
 
-        # Evaluate bin balance across the 34 numeric features
-        self.dp.percentiles = percentiles
-        bin_counts = {level: 0 for level in self.dp.LEVELS}
-        total_evaluations = 0
+        bin_proportions: dict[str, float] = {}
+        bin_balance_acceptable: bool | None = None
+        if check_bin_balance and shape_ok and is_monotonic:
+            eval_pids = sample_train_pids or sorted(train_pids)[:10]
+            stray = sorted(set(eval_pids) - train_pids)
+            if stray:
+                raise ValueError(f"Bin balance must use training participants only, got {stray}")
 
-        for pid in eval_pids:
-            df = self.dp.load(pid)
-            windows = self.dp.extract_windows(df)
-            for window, _ in windows[:max_windows_per_pid]:
-                feats = self.dp.compute_caption_features(window)
-                numeric_feats = feats[:34]
-                for feat_idx, val in enumerate(numeric_feats):
-                    level = self.dp._value_to_level(val, feat_idx)
-                    bin_counts[level] += 1
-                    total_evaluations += 1
+            # Evaluate bin balance across the 34 numeric features
+            self.dp.percentiles = percentiles
+            bin_counts = {level: 0 for level in self.dp.LEVELS}
+            total_evaluations = 0
 
-        bin_proportions = {}
-        bin_balance_acceptable = True
-        if total_evaluations > 0:
-            for level, count in bin_counts.items():
-                prop = round((count / total_evaluations) * 100, 2)
-                bin_proportions[level] = prop
-                # Acceptable balance is roughly 20% (10% to 30% tolerance due to ties/zeros)
-                if not (10.0 <= prop <= 30.0):
-                    bin_balance_acceptable = False
+            for pid in eval_pids:
+                df = self.dp.load(pid)
+                windows = self.dp.extract_windows(df)
+                for window, _ in windows[:max_windows_per_pid]:
+                    feats = self.dp.compute_caption_features(window)
+                    numeric_feats = feats[:34]
+                    for feat_idx, val in enumerate(numeric_feats):
+                        level = self.dp._value_to_level(val, feat_idx)
+                        bin_counts[level] += 1
+                        total_evaluations += 1
+
+            bin_balance_acceptable = total_evaluations > 0
+            if total_evaluations > 0:
+                for level, count in bin_counts.items():
+                    prop = round((count / total_evaluations) * 100, 2)
+                    bin_proportions[level] = prop
+                    # Acceptable balance is roughly 20% (10% to 30% tolerance due to ties/zeros)
+                    if not (10.0 <= prop <= 30.0):
+                        bin_balance_acceptable = False
+        elif check_bin_balance:
+            bin_balance_acceptable = False
 
         all_valid = (
             shape_ok
             and is_monotonic
-            and no_val_or_test_leakage
-            and bin_balance_acceptable
-            and len(train_pids) == 80
+            and provenance.no_val_or_test_leakage
+            and bin_balance_acceptable is not False
+            and len(train_pids) == self.EXPECTED_SPLIT_COUNTS["train"]
         )
 
         return PercentileLeakageValidationResult(
@@ -528,7 +621,8 @@ class DataValidator:
             shape_ok=shape_ok,
             is_monotonic=is_monotonic,
             train_participants_count=len(train_pids),
-            no_val_or_test_leakage=no_val_or_test_leakage,
+            no_val_or_test_leakage=provenance.no_val_or_test_leakage,
+            provenance=provenance,
             bin_balance_proportions=bin_proportions,
             bin_balance_acceptable=bin_balance_acceptable,
             all_valid=all_valid,
@@ -677,6 +771,15 @@ class DataValidator:
             f"Monotonic: {res.is_monotonic} | No Val/Test Leakage: {res.no_val_or_test_leakage} | "
             f"Bin Proportions: {res.bin_balance_proportions}"
         )
+        prov = res.provenance
+        if not prov.meta_file_exists:
+            print(f"  Provenance file missing ({prov.meta_file}): percentiles are of unknown origin; refit with main.py.")
+        elif not prov.no_val_or_test_leakage:
+            print(
+                f"  Provenance mismatch: leaked validation {prov.leaked_validation_pids}, "
+                f"leaked test {prov.leaked_test_pids}, missing train {prov.missing_train_pids}, "
+                f"extra {prov.extra_pids}, seed matches {prov.split_seed_matches}"
+            )
         return res
 
     def run_step5(self) -> FeatureUnitTestResult:

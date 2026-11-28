@@ -1,17 +1,21 @@
-# scripts/fit_percentiles.py
+# Fits the caption-level percentiles on the training participants only.
 from pathlib import Path
 import numpy as np
 from data_processing import DataProcessing
 
-def main():
+PERCENTILES_PATH = Path("data/splits/feature_percentiles.npy")
+
+
+def main() -> None:
     dp = DataProcessing(
         data_dir="data/capture24",
         split_dir="data/splits",
     )
 
-    # Use your actual training participant list
-    # (or load it from the split file)
-    train_pids = [f"P{i:03d}" for i in range(1, 81)]   # example: first 80
+    # Training people come from the split file; P001-P100 also contains the
+    # 20 validation people, which must not influence the cut points.
+    split = dp.load_split()
+    train_pids = split["train"]
 
     all_features = []
     for pid in train_pids:
@@ -23,13 +27,14 @@ def main():
             all_features.append(feats)
 
     train_features = np.stack(all_features)
-    print(f"Collected {train_features.shape[0]} windows")
+    print(f"Collected {train_features.shape[0]} windows from {len(train_pids)} training participants")
 
     dp.fit_percentiles(train_features)
 
-    # Save so you don't have to recompute every time
-    np.save("data/splits/feature_percentiles.npy", dp.percentiles)
-    print("Saved percentiles to data/splits/feature_percentiles.npy")
+    # Save so you don't have to recompute every time (plus provenance meta file)
+    meta_path = dp.save_percentiles(PERCENTILES_PATH, train_pids, split_seed=split["seed"])
+    print(f"Saved percentiles to {PERCENTILES_PATH} (provenance: {meta_path})")
+
 
 if __name__ == "__main__":
     main()
