@@ -108,8 +108,13 @@ def test_splitter_run_writes_split_backup_and_report(tmp_path, monkeypatch):
     report = (out / "split_report.md").read_text()
     assert "bicycling" in report and "P125" not in report
 
-    # re-running keeps the backup and reproduces the split
-    splitter.run()
+    # re-running refuses to overwrite the stratified split ...
+    import scripts.splitter as splitter_module
+    with pytest.raises(splitter_module.SplitExistsError):
+        splitter.run()
+    assert json.loads((out / "capture24_split.json").read_text()) == new
+    # ... unless forced; then it keeps the backup and reproduces the split
+    splitter.run(force=True)
     assert json.loads((out / "capture24_split.json").read_text()) == new
     assert json.loads((out / RANDOM_BACKUP_NAME).read_text())["validation"] == old["validation"]
 
@@ -134,3 +139,37 @@ def test_real_split_is_stratified(real_split_file):
         pytest.skip("Real split is not the stratified one yet")
     assert len(split["validation"]) == 20 and split["seed"] == 42
     assert set(split["validation"]) <= set(DEV_PIDS)
+
+
+def test_save_refuses_to_overwrite_stratified_split(tmp_path):
+    import scripts.splitter as splitter_module
+
+    out = tmp_path / "splits"
+    splitter = Capture24Splitter(tmp_path / "capture24", out, seed=42)
+    first = splitter.create_split(synthetic_counts())
+    splitter.save(first)
+    other = dict(first, seed=7)
+    with pytest.raises(splitter_module.SplitExistsError):
+        splitter.save(other)
+    assert json.loads((out / "capture24_split.json").read_text())["seed"] == 42
+    splitter.save(other, force=True)
+    assert json.loads((out / "capture24_split.json").read_text())["seed"] == 7
+
+
+def test_cli_refuses_without_force(tmp_path, monkeypatch, capsys):
+    import scripts.splitter as splitter_module
+
+    calls = []
+
+    class Fake(Capture24Splitter):
+        def run(self, force=False):
+            calls.append(force)
+            if not force:
+                raise splitter_module.SplitExistsError("exists")
+
+    monkeypatch.setattr(splitter_module, "Capture24Splitter", Fake)
+    assert splitter_module.main([]) == 1 and "exists" in capsys.readouterr().err
+    assert splitter_module.main(["--force"]) == 0
+    assert calls == [False, True]
+    with pytest.raises(SystemExit):
+        splitter_module.main(["--for"])      # no abbreviations

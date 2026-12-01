@@ -26,6 +26,7 @@ the lowest cost (first one on ties). Same inputs + same seed -> same split.
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import random
@@ -184,6 +185,10 @@ def split_report(pids: list[str], counts: np.ndarray, old: dict, new: dict) -> s
     return "\n".join(lines)
 
 
+class SplitExistsError(RuntimeError):
+    """Raised when a stratified split file exists and overwriting was not forced."""
+
+
 class Capture24Splitter:
     def __init__(self, data_dir, output_dir, seed=42, processed_dir=None):
         self.data_dir = Path(data_dir)
@@ -242,7 +247,32 @@ class Capture24Splitter:
             "test": list(TEST_PIDS),
         }
 
-    def save(self, splits):
+    def check_overwrite(self, force: bool = False) -> None:
+        """Refuses to replace an existing stratified split unless force.
+
+        The stratified split is drawn once (pre-registration); percentiles,
+        caches and every result depend on it, so silently redrawing it (e.g.
+        after the cache's class counts changed) must not happen.
+
+        Raises:
+            SplitExistsError: If capture24_split.json exists with method
+                "stratified" (or is unreadable) and force is False.
+        """
+        json_path = self.output_dir / f"{SPLIT_NAME}.json"
+        if force or not json_path.exists():
+            return
+        try:
+            method = json.loads(json_path.read_text(encoding="utf-8")).get("method", "random")
+        except (OSError, ValueError, AttributeError):
+            method = "unreadable"
+        if method != "random":
+            raise SplitExistsError(
+                f"{json_path} already holds a {method} split; refusing to overwrite it "
+                "(pass --force to redraw it deliberately)."
+            )
+
+    def save(self, splits, force: bool = False):
+        self.check_overwrite(force)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         json_path = self.output_dir / f"{SPLIT_NAME}.json"
         backup = self.output_dir / RANDOM_BACKUP_NAME
@@ -261,14 +291,15 @@ class Capture24Splitter:
                 for participant in splits[split_name]:
                     writer.writerow([participant, split_name])
 
-    def run(self):
+    def run(self, force: bool = False):
+        self.check_overwrite(force)
         participants = self.get_participants()
         if len(participants) != 151:
             raise ValueError(f"Expected 151 participants, found {len(participants)}.")
 
         counts = self.dev_class_counts()
         splits = self.create_split(counts)
-        self.save(splits)
+        self.save(splits, force=force)
 
         backup = self.output_dir / RANDOM_BACKUP_NAME
         old = json.loads(backup.read_text()) if backup.exists() else self.create_random_split()
@@ -282,12 +313,25 @@ class Capture24Splitter:
         print(f"Saved to:   {self.output_dir}")
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--force", action="store_true",
+                        help="overwrite an existing stratified capture24_split.json")
+    args = parser.parse_args(argv)
     project_root = Path(__file__).resolve().parents[2]
     splitter = Capture24Splitter(
         data_dir=project_root / "data" / "capture24",
         output_dir=project_root / "data" / "splits",
         seed=42,
     )
-    splitter.run()
-    sys.exit(0)
+    try:
+        splitter.run(force=args.force)
+    except SplitExistsError as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
