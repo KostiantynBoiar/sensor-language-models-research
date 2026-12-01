@@ -71,6 +71,7 @@ SEED = 42
 OUT_DIR = Path("results/benchmark_reproduction")
 FINAL_NAME = "metrics.json"
 DRY_NAME = "dry_run_metrics.json"
+DRY_ANNOMODE_NAME = "dry_run_annomode_metrics.json"
 DEV_FEATURE_CACHE = Path("data/benchmark_reproduction/dev_features")
 PACKAGES = ("numpy", "pandas", "scipy", "scikit-learn", "imbalanced-learn", "statsmodels", "joblib")
 
@@ -116,6 +117,7 @@ def benchmark_inputs(pid: str, data_dir: str, include_test: bool = False) -> dic
     ws = W.windows_from_dataframe(df, lookup, W.intensity_class_lookup(ann_dict))
     labelled = ws.y >= 0
     t, y, walmsley = ws.t[labelled], ws.y[labelled], ws.y_walmsley[labelled]
+    y_annomode = ws.y_annomode[labelled]
 
     time_ns = W.parse_time_ns(df["time"])
     if not np.all(np.diff(time_ns) >= 0):
@@ -133,7 +135,7 @@ def benchmark_inputs(pid: str, data_dir: str, include_test: bool = False) -> dic
     rows = [_OFFICIAL.features.extract_features(x, sample_rate=W.FS_RAW) for x in X]
     feats = pd.DataFrame(rows)
     return {
-        "pid": pid, "t": t, "y": y, "features": feats.to_numpy(np.float64),
+        "pid": pid, "t": t, "y": y, "y_annomode": y_annomode, "features": feats.to_numpy(np.float64),
         "feature_names": list(feats.columns), "n_windows_all": int(n_all),
         "walmsley": walmsley, "walmsley_names": list(W.INTENSITY_CLASSES),
     }
@@ -151,7 +153,9 @@ def load_dev_cached(pid: str, cache_dir: Path, official_commit: str | None) -> d
         meta = json.loads(str(z["meta"]))
         if meta.get("params_hash") != pc.params_hash() or meta.get("official_commit") != official_commit:
             return None
-        out = {k: z[k] for k in ("t", "y", "features", "walmsley")}
+        if "y_annomode" not in z.files:
+            return None
+        out = {k: z[k] for k in ("t", "y", "y_annomode", "features", "walmsley")}
     return {**out, **{k: meta[k] for k in ("pid", "feature_names", "n_windows_all", "walmsley_names")}}
 
 
@@ -162,7 +166,8 @@ def save_dev_cached(res: dict, cache_dir: Path, official_commit: str | None) -> 
     meta = {k: res[k] for k in ("pid", "feature_names", "n_windows_all", "walmsley_names")}
     meta.update(params_hash=pc.params_hash(), official_commit=official_commit)
     tmp = cache_dir / f"{res['pid']}.tmp.npz"
-    np.savez(tmp, t=res["t"], y=res["y"], features=res["features"], walmsley=res["walmsley"], meta=json.dumps(meta))
+    np.savez(tmp, t=res["t"], y=res["y"], y_annomode=res["y_annomode"], features=res["features"],
+             walmsley=res["walmsley"], meta=json.dumps(meta))
     tmp.replace(_cache_path(cache_dir, res["pid"]))
 
 
@@ -193,6 +198,24 @@ def gather(pids: list[str], data_dir: str, third_party_dir: str, workers: int, c
     return [results[pid] for pid in pids]
 
 
+def apply_label_rule(parts: list[dict], rule: str) -> list[dict]:
+    """'benchmark': windows/labels of the current official prepare_data.py (y).
+    'annomode' (development investigation only): the pre-July-2023 official rule
+    - label = mapped mode of the raw annotation with 'unannotated' counted as a
+    value; windows whose mode is 'unannotated' are dropped (our y_annomode)."""
+    if rule == "benchmark":
+        return parts
+    if rule != "annomode":
+        raise ValueError(rule)
+    out = []
+    for p in parts:
+        keep = np.asarray(p["y_annomode"]) >= 0
+        q = {k: (v[keep] if isinstance(v, np.ndarray) and v.shape[:1] == keep.shape else v) for k, v in p.items()}
+        q["y"] = np.asarray(p["y_annomode"])[keep]
+        out.append(q)
+    return out
+
+
 def stack(parts: list[dict]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     X = np.concatenate([p["features"] for p in parts])
     y = np.asarray(W.ACTIVITY_CLASSES, dtype=object)[np.concatenate([p["y"] for p in parts]).astype(np.int64)]
@@ -219,9 +242,9 @@ def count_summary(parts: list[dict]) -> dict:
     }
 
 
-def forest_params(official: ob.OfficialCode, n_jobs: int) -> dict:
+def forest_params(official: ob.OfficialCode, n_jobs: int, seed: int = SEED) -> dict:
     params = dict(official.rf_default_attributes)
-    params.update(oob_score=True, random_state=SEED)      # classifier.py: Classifier('rf', seed=42)
+    params.update(oob_score=True, random_state=seed)      # classifier.py: Classifier('rf', seed=42)
     params["bootstrap"] = True                            # imbalanced-learn 0.12.4 default ('warn' -> True)
     params["n_jobs"] = n_jobs
     return params
@@ -258,8 +281,9 @@ def run(train_pids: list[str], test_pids: list[str], args, official: ob.Official
     started = dt.datetime.now(dt.timezone.utc)
     cache_dir = Path(args.dev_feature_cache)
     train = gather(train_pids, args.data_dir, args.third_party_dir, args.workers, cache_dir, official.commit)
+    train = apply_label_rule(train, args.label_rule)
     X_train, y_train, _ = stack(train)
-    params = forest_params(official, args.n_jobs)
+    params = forest_params(official, args.n_jobs, args.seed)
     print(f"Fitting BalancedRandomForestClassifier on {len(y_train)} windows: {params}", flush=True)
     t0 = time.time()
     model = BalancedRandomForestClassifier(**params)
@@ -273,6 +297,7 @@ def run(train_pids: list[str], test_pids: list[str], args, official: ob.Official
                   include_test=args.include_test)
     if test[0]["feature_names"] != feature_names:
         raise ValueError("test feature names differ from training")
+    test = apply_label_rule(test, args.label_rule)
     X_test, y_test, _ = stack(test)
     y_pred = model.predict(X_test)
     result = {
@@ -323,9 +348,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dev-feature-cache", default=str(DEV_FEATURE_CACHE))
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--n-jobs", type=int, default=os.cpu_count() or 1)
+    parser.add_argument("--seed", type=int, default=SEED, help="forest seed (dry runs only; final uses 42)")
+    parser.add_argument("--label-rule", choices=("benchmark", "annomode"), default="benchmark",
+                        help="annomode: dry-run investigation of the pre-2023 official window rule")
     args = parser.parse_args(argv)
 
     out_dir = Path(args.out_dir)
+    if args.mode == "final" and (args.label_rule != "benchmark" or args.seed != SEED):
+        print("--label-rule annomode and --seed are development-people investigations; not allowed with --mode final.")
+        return 2
     if args.mode == "final":
         if (out_dir / FINAL_NAME).exists() and not args.force:
             print(f"{out_dir / FINAL_NAME} exists: the benchmark reproduction on P101-P151 has already "
@@ -341,7 +372,9 @@ def main(argv: list[str] | None = None) -> int:
         split = load_split(args.split_file)
         train_pids = check_pids(split["train"], include_test=False)
         test_pids = check_pids(split["validation"], include_test=False)
-        out_name = DRY_NAME
+        out_name = DRY_NAME if args.label_rule == "benchmark" else DRY_ANNOMODE_NAME
+        if args.seed != SEED:
+            out_name = out_name.replace(".json", f"_seed{args.seed}.json")
 
     official = ob.load_official(args.third_party_dir)
     print(f"Mode {args.mode}: {len(train_pids)} train, {len(test_pids)} test participants; "
@@ -362,7 +395,8 @@ def main(argv: list[str] | None = None) -> int:
         "official_commit": official.commit,
         "official_file_sha256": official.file_sha256,
         "package_versions": versions(),
-        "seed": SEED,
+        "seed": args.seed,
+        "label_rule": args.label_rule,
         **result,
     }
     if args.mode == "final":
