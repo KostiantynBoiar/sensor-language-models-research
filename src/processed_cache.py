@@ -7,6 +7,7 @@ Layout::
     data/processed/<PID>/y_annomode.npy (n,) int8 NaN-counting raw-annotation mode label
     data/processed/<PID>/t.npy          (n,) int64 window start, ns since epoch
     data/processed/<PID>/purity.npy     (n,) float32 fraction of samples with the mode annotation
+    data/processed/<PID>/y_walmsley.npy (n,) int8 intensity class (Walmsley2020, INTENSITY_CLASSES order), -1 unlabelled
     data/processed/<PID>/meta.json      counts + params hash
     data/processed/<PID>/features.npy   (n, 37) float32 caption features (written by main.py)
     data/processed/manifest.json        all PIDs + parameters + params hash + git commit
@@ -30,7 +31,7 @@ except ImportError:
     from src import windowing as W
 
 DEFAULT_PROCESSED_DIR = Path("data/processed")
-WINDOW_FILES = ("X", "y", "y_annomode", "t", "purity")
+WINDOW_FILES = ("X", "y", "y_annomode", "t", "purity", "y_walmsley")
 MANIFEST_NAME = "manifest.json"
 TEST_PID_RANGE = W.TEST_PID_RANGE
 
@@ -43,7 +44,7 @@ def source_sha256(path: str | Path) -> str:
 WINDOWING_SOURCE_SHA256 = source_sha256(W.__file__)
 
 PREPROCESS_PARAMS: dict = {
-    "version": 1,
+    "version": 2,
     "windowing_source_sha256": WINDOWING_SOURCE_SHA256,
     "window_sec": W.WINDOW_SEC,
     "fs_raw": W.FS_RAW,
@@ -55,6 +56,9 @@ PREPROCESS_PARAMS: dict = {
     "label_rule_annomode": "mode of raw annotation counting unannotated as a value, then mapped",
     "tie_rule": "annotated beats unannotated; otherwise alphabetically first",
     "classes": list(W.ACTIVITY_CLASSES),
+    "intensity_scheme": W.INTENSITY_SCHEME,
+    "intensity_classes": list(W.INTENSITY_CLASSES),
+    "intensity_rule": "same as label_rule, on the intensity scheme",
 }
 
 
@@ -104,6 +108,12 @@ def window_summary(ws: W.WindowSet) -> dict:
         "n_unlabelled": int((ws.y < 0).sum()),
         "class_counts": {name: int(c) for name, c in zip(W.ACTIVITY_CLASSES, counts)},
         "n_label_rule_disagreements": int((ws.y != ws.y_annomode).sum()),
+        "intensity_counts": {
+            name: int(c) for name, c in zip(
+                W.INTENSITY_CLASSES,
+                np.bincount(ws.y_walmsley[ws.y_walmsley >= 0].astype(np.int64), minlength=len(W.INTENSITY_CLASSES)),
+            )
+        },
         "mean_purity": float(ws.purity.mean()) if len(ws) else None,
     }
 

@@ -20,6 +20,11 @@ github.com/OxWearables/capture24, re-implemented here, not copied):
 * ``purity``: fraction of the 1000 samples carrying the window's raw mode
   annotation ("unannotated" counted as a value), i.e. 1.0 for a window inside
   one annotation block.
+* ``y_walmsley``: the window's intensity class (Walmsley2020 scheme: sleep,
+  sedentary, light, moderate-vigorous), by the same rule as ``y`` (mode of
+  the per-sample intensity classes over annotated samples; -1 if none). It is
+  computed separately because a WillettsSpecific2018 class can span several
+  intensity classes (e.g. walking is light or moderate-vigorous).
 
 Ties in a mode: an annotated value beats "unannotated"; between annotations or
 classes the alphabetically first wins (as pandas' sorted ``Series.mode()``).
@@ -52,6 +57,9 @@ ACTIVITY_CLASSES: tuple[str, ...] = (
     "vehicle", "sports", "bicycling",
 )
 
+INTENSITY_SCHEME = "label:Walmsley2020"
+INTENSITY_CLASSES: tuple[str, ...] = ("sleep", "sedentary", "light", "moderate-vigorous")
+
 
 @dataclass
 class WindowSet:
@@ -59,7 +67,8 @@ class WindowSet:
 
     X: (n, 300, 3) float32 at 30 Hz; y, y_annomode: (n,) int8 class index in
     ACTIVITY_CLASSES order or -1; t: (n,) int64 window start (ns since epoch);
-    purity: (n,) float32.
+    purity: (n,) float32; y_walmsley: (n,) int8 index in INTENSITY_CLASSES or
+    -1 (all -1 if no intensity lookup was given).
     """
 
     X: np.ndarray
@@ -67,6 +76,11 @@ class WindowSet:
     t: np.ndarray
     purity: np.ndarray
     y_annomode: np.ndarray
+    y_walmsley: np.ndarray | None = None
+
+    def __post_init__(self) -> None:
+        if self.y_walmsley is None:
+            self.y_walmsley = np.full(np.shape(self.y), UNLABELLED, dtype=np.int8)
 
     def __len__(self) -> int:
         return int(self.y.shape[0])
@@ -89,23 +103,31 @@ def resample_windows(xyz_100hz: np.ndarray) -> np.ndarray:
     return out.astype(np.float32)
 
 
-def annotation_class_lookup(ann_dict: pd.DataFrame) -> dict[str, int]:
-    """Maps raw annotation strings to class indices via the scheme column (by name).
+def annotation_class_lookup(ann_dict: pd.DataFrame, scheme: str = LABEL_SCHEME,
+                            classes: tuple[str, ...] = ACTIVITY_CLASSES) -> dict[str, int]:
+    """Maps raw annotation strings to class indices via a scheme column (by name).
 
     Args:
         ann_dict: annotation-label-dictionary.csv as a DataFrame (column
             'annotation' or index named 'annotation').
+        scheme: label column (default WillettsSpecific2018).
+        classes: class names of that scheme, in index order.
 
     Returns:
         {annotation: class index}; annotations whose scheme label is missing or
-        not one of ACTIVITY_CLASSES are left out (they map to -1).
+        not one of classes are left out (they map to -1).
     """
     df = ann_dict.reset_index() if "annotation" not in ann_dict.columns else ann_dict
     lookup: dict[str, int] = {}
-    for annotation, label in zip(df["annotation"], df[LABEL_SCHEME]):
-        if isinstance(label, str) and label in ACTIVITY_CLASSES and annotation not in lookup:
-            lookup[annotation] = ACTIVITY_CLASSES.index(label)
+    for annotation, label in zip(df["annotation"], df[scheme]):
+        if isinstance(label, str) and label in classes and annotation not in lookup:
+            lookup[annotation] = classes.index(label)
     return lookup
+
+
+def intensity_class_lookup(ann_dict: pd.DataFrame) -> dict[str, int]:
+    """annotation_class_lookup() for the Walmsley2020 intensity scheme."""
+    return annotation_class_lookup(ann_dict, INTENSITY_SCHEME, INTENSITY_CLASSES)
 
 
 def _row_mode(codes: np.ndarray, n_values: int, nan_code: int | None) -> tuple[np.ndarray, np.ndarray]:
@@ -133,6 +155,7 @@ def make_windows(
     xyz: np.ndarray,
     annotation: pd.Series | np.ndarray,
     class_lookup: dict[str, int],
+    intensity_lookup: dict[str, int] | None = None,
 ) -> WindowSet:
     """Cuts one recording into benchmark windows (see module docstring).
 
@@ -141,6 +164,8 @@ def make_windows(
         xyz: (n, 3) accelerometer samples in g at 100 Hz.
         annotation: (n,) raw annotation strings, NaN/None where unannotated.
         class_lookup: output of annotation_class_lookup().
+        intensity_lookup: output of intensity_class_lookup(); if None,
+            y_walmsley is all -1.
 
     Returns:
         WindowSet sorted by window start.
@@ -159,6 +184,7 @@ def make_windows(
     empty = WindowSet(
         X=np.zeros((0, SAMPLES_TARGET, 3), np.float32), y=np.zeros(0, np.int8),
         t=np.zeros(0, np.int64), purity=np.zeros(0, np.float32), y_annomode=np.zeros(0, np.int8),
+        y_walmsley=np.zeros(0, np.int8),
     )
     if time_ns.size == 0:
         return empty
@@ -179,15 +205,12 @@ def make_windows(
 
     # benchmark label: mode of mapped per-sample classes, unannotated ignored;
     # class ties -> alphabetically first class name (pandas' sorted mode)
-    code_to_class = np.full(n_cats + 1, UNLABELLED, dtype=np.int64)
-    for i, name in enumerate(cat.categories):
-        code_to_class[i] = class_lookup.get(name, UNLABELLED)
-    sample_class = code_to_class[codes]                   # codes == -1 -> last entry (-1)
-    alpha_rank = np.argsort(np.argsort(ACTIVITY_CLASSES))  # class index -> alphabetical rank
-    rank_to_class = np.argsort(alpha_rank)
-    ranked = np.where(sample_class >= 0, alpha_rank[np.maximum(sample_class, 0)], -1)
-    mode_rank, _ = _row_mode(ranked, len(ACTIVITY_CLASSES), nan_code=None)
-    y = np.where(mode_rank >= 0, rank_to_class[np.maximum(mode_rank, 0)], UNLABELLED)
+    code_to_class = _code_to_class(cat.categories, class_lookup)
+    y = _mapped_mode(code_to_class[codes], ACTIVITY_CLASSES)   # codes == -1 -> last entry (-1)
+    if intensity_lookup is None:
+        y_walmsley = np.full(len(codes), UNLABELLED)
+    else:
+        y_walmsley = _mapped_mode(_code_to_class(cat.categories, intensity_lookup)[codes], INTENSITY_CLASSES)
 
     # raw-annotation mode with "unannotated" as its own value (code n_cats)
     raw = np.where(codes >= 0, codes, n_cats)
@@ -201,7 +224,25 @@ def make_windows(
         t=(t0 + win_ids * WINDOW_NS).astype(np.int64),
         purity=purity.astype(np.float32),
         y_annomode=y_annomode.astype(np.int8),
+        y_walmsley=y_walmsley.astype(np.int8),
     )
+
+
+def _code_to_class(categories, lookup: dict[str, int]) -> np.ndarray:
+    """Category code -> class index (-1 unmapped); one extra -1 entry for code -1."""
+    out = np.full(len(categories) + 1, UNLABELLED, dtype=np.int64)
+    for i, name in enumerate(categories):
+        out[i] = lookup.get(name, UNLABELLED)
+    return out
+
+
+def _mapped_mode(sample_class: np.ndarray, classes: tuple[str, ...]) -> np.ndarray:
+    """Per-row mode of class indices >= 0 (ties: alphabetically first name); -1 if none."""
+    alpha_rank = np.argsort(np.argsort(classes))           # class index -> alphabetical rank
+    rank_to_class = np.argsort(alpha_rank)
+    ranked = np.where(sample_class >= 0, alpha_rank[np.maximum(sample_class, 0)], -1)
+    mode_rank, _ = _row_mode(ranked, len(classes), nan_code=None)
+    return np.where(mode_rank >= 0, rank_to_class[np.maximum(mode_rank, 0)], UNLABELLED)
 
 
 TEST_PID_RANGE = (101, 151)
@@ -233,7 +274,9 @@ def parse_time_ns(time: pd.Series) -> np.ndarray:
     return parsed.to_numpy().astype("datetime64[ns]").astype(np.int64)
 
 
-def windows_from_dataframe(df: pd.DataFrame, class_lookup: dict[str, int]) -> WindowSet:
+def windows_from_dataframe(df: pd.DataFrame, class_lookup: dict[str, int],
+                           intensity_lookup: dict[str, int] | None = None) -> WindowSet:
     """make_windows() for a DataFrame with columns time, x, y, z, annotation."""
     time_ns = parse_time_ns(df["time"])
-    return make_windows(time_ns, df[["x", "y", "z"]].to_numpy(np.float64), df["annotation"], class_lookup)
+    return make_windows(time_ns, df[["x", "y", "z"]].to_numpy(np.float64), df["annotation"],
+                        class_lookup, intensity_lookup)

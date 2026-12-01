@@ -59,12 +59,13 @@ def process_one(pid: str, data_dir: str, processed_dir: str, force: bool,
     if not force and pc.is_up_to_date(pid, processed_dir):
         return pid, "skipped", time.time() - start, pc.read_pid_meta(pid, processed_dir)
     data_dir = Path(data_dir)
-    lookup = W.annotation_class_lookup(pd.read_csv(data_dir / "annotation-label-dictionary.csv"))
+    ann_dict = pd.read_csv(data_dir / "annotation-label-dictionary.csv")
+    lookup = W.annotation_class_lookup(ann_dict)
     df = W.read_recording(data_dir / f"{pid}.csv.gz")
     n_samples = len(df)
     raw_ann = df["annotation"]
     unknown = sorted(set(raw_ann.dropna().astype(str).unique()) - set(lookup))
-    ws = W.windows_from_dataframe(df, lookup)
+    ws = W.windows_from_dataframe(df, lookup, W.intensity_class_lookup(ann_dict))
     del df
     meta = pc.save_processed(
         pid, ws, processed_dir,

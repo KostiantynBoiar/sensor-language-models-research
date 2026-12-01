@@ -219,3 +219,51 @@ def dp_real(real_dictionary, tmp_path):
     if not (REAL_DATA_DIR / "P001.csv.gz").exists():
         pytest.skip("P001.csv.gz not found")
     return DataProcessing(data_dir=REAL_DATA_DIR, split_dir=tmp_path)
+
+
+# --- intensity label (Walmsley2020) ------------------------------------------ #
+
+from windowing import INTENSITY_CLASSES, intensity_class_lookup  # noqa: E402
+
+HOUSE = ("home activity;household chores;house cleaning;miscellaneous;"
+         "5100 making bed/changing linens;MET 3.3")       # household-chores, light
+VEHICLE = ("transportation;private transportation;16010 driving automobile or light truck "
+           "(not a semi);MET 2.5")                         # vehicle, sedentary
+
+
+def test_intensity_lookup_uses_walmsley_column(synthetic_dictionary):
+    lookup = intensity_class_lookup(synthetic_dictionary)
+    assert lookup[SLEEP] == INTENSITY_CLASSES.index("sleep")
+    assert lookup[SIT] == INTENSITY_CLASSES.index("sedentary")
+    assert lookup[VEHICLE] == INTENSITY_CLASSES.index("sedentary")
+    assert lookup[HOUSE] == INTENSITY_CLASSES.index("light")
+    assert lookup[WALK] == INTENSITY_CLASSES.index("moderate-vigorous")
+
+
+def test_y_walmsley_window_label(lookup, synthetic_dictionary):
+    ilookup = intensity_class_lookup(synthetic_dictionary)
+    # window 0: sitting 600 + vehicle 400 -> y sitting, intensity sedentary;
+    # window 1: walking 700 + house 300 -> y walking, intensity moderate-vigorous;
+    # window 2: unannotated -> -1 for both
+    t, xyz, ann = recording([SIT] * 600 + [VEHICLE] * 400 + [WALK] * 700 + [HOUSE] * 300, n_extra=1000)
+    ws = make_windows(t, xyz, ann, lookup, ilookup)
+    assert list(ws.y) == [cls("sitting"), cls("walking"), -1]
+    sed, mv = INTENSITY_CLASSES.index("sedentary"), INTENSITY_CLASSES.index("moderate-vigorous")
+    assert list(ws.y_walmsley) == [sed, mv, -1] and ws.y_walmsley.dtype == np.int8
+
+
+def test_y_walmsley_mode_can_differ_from_class(lookup, synthetic_dictionary):
+    # 450 house (light) + 300 walking + 250 walking-with-loads (both mod-vig):
+    # class mode = walking (550), intensity mode = moderate-vigorous (550).
+    walk_loads = ("home activity;miscellaneous;walking;5121 walking with moving and lifting loads "
+                  "such as bikes and furniture;MET 4.0")
+    t, xyz, ann = recording([HOUSE] * 450 + [WALK] * 300 + [walk_loads] * 250)
+    ws = make_windows(t, xyz, ann, lookup, intensity_class_lookup(synthetic_dictionary))
+    assert ws.y[0] == cls("walking")
+    assert ws.y_walmsley[0] == INTENSITY_CLASSES.index("moderate-vigorous")
+
+
+def test_y_walmsley_defaults_to_unlabelled_without_lookup(lookup):
+    t, xyz, ann = recording([SLEEP] * 2000)
+    ws = make_windows(t, xyz, ann, lookup)
+    assert list(ws.y_walmsley) == [-1, -1]

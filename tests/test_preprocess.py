@@ -46,6 +46,8 @@ def test_preprocess_writes_cache(raw_dir, tmp_path):
     assert ws.y.dtype == np.int8 and list(ws.y) == [0, 0, 0, -1, -1]
     assert ws.t.dtype == np.int64 and np.all(np.diff(ws.t) == 10_000_000_000)
     assert ws.purity.dtype == np.float32
+    assert ws.y_walmsley.dtype == np.int8 and list(ws.y_walmsley) == [0, 0, 0, -1, -1]   # sleep
+    assert list(pc.load_processed("P002", processed).y_walmsley) == [3, 3]          # moderate-vigorous
 
     manifest = pc.load_manifest(processed)
     assert manifest["params_hash"] == pc.params_hash()
@@ -54,6 +56,7 @@ def test_preprocess_writes_cache(raw_dir, tmp_path):
     p1 = manifest["participants"]["P001"]
     assert p1["n_windows"] == 5 and p1["n_labelled"] == 3 and p1["n_unlabelled"] == 2
     assert p1["class_counts"]["sleep"] == 3
+    assert p1["intensity_counts"] == {"sleep": 3, "sedentary": 0, "light": 0, "moderate-vigorous": 0}
     assert p1["unmapped_annotations"] == ["unknown;MET 1"]
     assert manifest["totals"]["class_counts"]["walking"] == 2
     assert manifest["totals"]["n_windows"] == 7

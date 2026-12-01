@@ -7,7 +7,7 @@ import numpy as np
 try:
     from windowing import (
         ACTIVITY_CLASSES, TestParticipantError, WindowSet, annotation_class_lookup,
-        read_recording, resample_windows, windows_from_dataframe,
+        intensity_class_lookup, read_recording, resample_windows, windows_from_dataframe,
     )
     from processed_cache import is_test_pid, load_processed, params_hash as window_params_hash
     from caption_features import compute_features, compute_features_batch
@@ -18,7 +18,7 @@ except ImportError:
     from src.processed_cache import is_test_pid, load_processed, params_hash as window_params_hash
     from src.windowing import (
         ACTIVITY_CLASSES, TestParticipantError, WindowSet, annotation_class_lookup,
-        read_recording, resample_windows, windows_from_dataframe,
+        intensity_class_lookup, read_recording, resample_windows, windows_from_dataframe,
     )
 
 SPLIT_FILENAME = "capture24_split.json"
@@ -310,6 +310,7 @@ class DataProcessing:
         )
         self.ann_dict = self._load_annotation_dict()
         self.class_lookup = annotation_class_lookup(self.ann_dict)
+        self.intensity_lookup = intensity_class_lookup(self.ann_dict)
         # (4, 34) cut points; None until fit_percentiles() or load_percentiles().
         self.percentiles: np.ndarray | None = None
         self.percentiles_n_windows: int | None = None
@@ -373,9 +374,10 @@ class DataProcessing:
 
         Returns:
             WindowSet with X (n, 300, 3) float32, y (n,) int8, t (n,) int64 ns,
-            purity (n,) float32 and y_annomode (n,) int8.
+            purity (n,) float32, y_annomode (n,) int8 and y_walmsley (n,) int8
+            (Walmsley2020 intensity class).
         """
-        return windows_from_dataframe(df, self.class_lookup)
+        return windows_from_dataframe(df, self.class_lookup, self.intensity_lookup)
 
     def fit_percentiles(
         self, train_features: np.ndarray, participant_ids: list[str]
