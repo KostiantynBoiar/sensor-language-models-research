@@ -47,6 +47,7 @@ from preprocess import check_pids
 DEFAULT_PIDS = ("P003", "P077", "P027")
 X_TOLERANCE = 1e-5   # official samples are float32, our cache was resampled from float64
 OFFICIAL_SCHEME = W.LABEL_SCHEME.removeprefix("label:")
+OFFICIAL_INTENSITY = W.INTENSITY_SCHEME.removeprefix("label:")
 
 
 def official_windows(pid: str, data_dir: str | Path, official: ob.OfficialCode) -> dict:
@@ -60,10 +61,15 @@ def official_windows(pid: str, data_dir: str | Path, official: ob.OfficialCode) 
     anno_df = pd.read_csv(data_dir / "annotation-label-dictionary.csv", index_col="annotation", dtype=str)
     data = official.prepare_data.load_data(data_dir / f"{pid}.csv.gz")
     X, _y_anno, y_cols, T = official.prepare_data.make_windows(
-        data, anno_df, [OFFICIAL_SCHEME], winsec=W.WINDOW_SEC, sample_rate=W.FS_RAW
+        data, anno_df, [OFFICIAL_SCHEME, OFFICIAL_INTENSITY], winsec=W.WINDOW_SEC, sample_rate=W.FS_RAW
     )
     t_ns = np.asarray(T).astype("datetime64[ns]").astype(np.int64)
-    return {"t": t_ns, "label": np.asarray(y_cols[OFFICIAL_SCHEME], dtype=object), "X": X}
+    return {
+        "t": t_ns,
+        "label": np.asarray(y_cols[OFFICIAL_SCHEME], dtype=object),
+        "intensity": np.asarray(y_cols[OFFICIAL_INTENSITY], dtype=object),
+        "X": X,
+    }
 
 
 def compare_participant(pid: str, data_dir: str | Path, processed_dir: str | Path,
@@ -94,6 +100,7 @@ def compare_participant(pid: str, data_dir: str | Path, processed_dir: str | Pat
         "n_start_times_only_ours": int(only_ours.size),
         "start_times_identical": same_times,
         "n_label_mismatches": None,
+        "n_walmsley_label_mismatches": None,
         "labels_identical": False,
         "max_abs_diff_X_30hz": None,
         "seconds": None,
@@ -102,6 +109,11 @@ def compare_participant(pid: str, data_dir: str | Path, processed_dir: str | Pat
         mismatch = off["label"] != our_label
         result["n_label_mismatches"] = int(mismatch.sum())
         result["labels_identical"] = not bool(mismatch.any())
+        if getattr(ours, "y_walmsley", None) is not None:
+            our_int = np.asarray(W.INTENSITY_CLASSES + ("<unlabelled>",), dtype=object)[
+                np.asarray(ours.y_walmsley)[labelled].astype(np.int64)
+            ]
+            result["n_walmsley_label_mismatches"] = int((off["intensity"] != our_int).sum())
         if mismatch.any():
             idx = np.flatnonzero(mismatch)[:5]
             result["first_label_mismatches"] = [
@@ -114,7 +126,7 @@ def compare_participant(pid: str, data_dir: str | Path, processed_dir: str | Pat
         ]
         result["max_abs_diff_X_30hz"] = max(diffs) if diffs else 0.0
     result["exact_agreement"] = bool(
-        same_times and result["labels_identical"]
+        same_times and result["labels_identical"] and result["n_walmsley_label_mismatches"] in (0, None)
         and result["max_abs_diff_X_30hz"] is not None and result["max_abs_diff_X_30hz"] <= X_TOLERANCE
     )
     result["seconds"] = round(time.time() - start, 1)
@@ -144,7 +156,8 @@ def main(argv: list[str] | None = None) -> int:
             f"{pid}: official {res['n_official_windows']} windows, ours {res['n_our_labelled_windows']} labelled "
             f"(+{res['n_our_unlabelled_windows_not_checkable']} unlabelled); start times identical: "
             f"{res['start_times_identical']} (only official {res['n_start_times_only_official']}, only ours "
-            f"{res['n_start_times_only_ours']}); label mismatches: {res['n_label_mismatches']}; "
+            f"{res['n_start_times_only_ours']}); label mismatches: {res['n_label_mismatches']} "
+            f"(Walmsley2020: {res['n_walmsley_label_mismatches']}); "
             f"max |dX| at 30 Hz: {res['max_abs_diff_X_30hz']}; exact agreement: {res['exact_agreement']} "
             f"[{res['seconds']} s]",
             flush=True,
@@ -162,7 +175,8 @@ def main(argv: list[str] | None = None) -> int:
             "official_file_sha256": official.file_sha256,
             "our_git_commit": pc.git_commit(),
             "our_params_hash": pc.params_hash(),
-            "settings": {"winsec": W.WINDOW_SEC, "sample_rate": W.FS_RAW, "scheme": OFFICIAL_SCHEME},
+            "settings": {"winsec": W.WINDOW_SEC, "sample_rate": W.FS_RAW,
+                         "schemes": [OFFICIAL_SCHEME, OFFICIAL_INTENSITY]},
             "x_tolerance": X_TOLERANCE,
             "all_exact": all_ok,
             "participants": results,
