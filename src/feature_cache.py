@@ -25,8 +25,18 @@ FEATURE_FILE = "features.npy"
 FEATURE_META = "features.meta.json"
 
 
+CAPTION_FEATURES_SOURCE_SHA256 = pc.source_sha256(cf.__file__)
+
+
 def feature_params_hash() -> str:
-    blob = json.dumps(cf.FEATURE_PARAMS, sort_keys=True).encode()
+    """Short SHA-256 of FEATURE_PARAMS plus the SHA-256 of caption_features.py's
+    source, so that any change to the feature code invalidates features.npy
+    and the percentiles fitted on it. (Changes to windowing.py are covered by
+    the window-parameter hash, pc.params_hash(), checked alongside.)"""
+    blob = json.dumps(
+        {"params": cf.FEATURE_PARAMS, "caption_features_source_sha256": CAPTION_FEATURES_SOURCE_SHA256},
+        sort_keys=True,
+    ).encode()
     return hashlib.sha256(blob).hexdigest()[:16]
 
 

@@ -9,11 +9,13 @@ try:
         ACTIVITY_CLASSES, WindowSet, annotation_class_lookup, read_recording,
         resample_windows, windows_from_dataframe,
     )
-    from processed_cache import load_processed
+    from processed_cache import is_test_pid, load_processed, params_hash as window_params_hash
     from caption_features import compute_features, compute_features_batch
+    from feature_cache import feature_params_hash
 except ImportError:
     from src.caption_features import compute_features, compute_features_batch
-    from src.processed_cache import load_processed
+    from src.feature_cache import feature_params_hash
+    from src.processed_cache import is_test_pid, load_processed, params_hash as window_params_hash
     from src.windowing import (
         ACTIVITY_CLASSES, WindowSet, annotation_class_lookup, read_recording,
         resample_windows, windows_from_dataframe,
@@ -192,10 +194,14 @@ def assess_percentile_provenance(percentiles_path: str | Path, split: dict) -> d
             meta (dict | None), sha256_matches (bool), split_seed_matches (bool),
             pids_match_train_exactly (bool), missing_train_pids, extra_pids,
             duplicate_pids, leaked_validation_pids, leaked_test_pids (sorted lists),
-            n_windows (int | None), problems (list[str]) and ok (bool).
+            n_windows (int | None), feature_params_hash_matches,
+            window_params_hash_matches (bool), problems (list[str]) and ok (bool).
         ok is True iff the meta file exists and is well formed, its sha256 equals
-        the .npy's, its seed equals the split seed and its participant IDs equal
-        split['train'] exactly (order-insensitive, without duplicates).
+        the .npy's, its seed equals the split seed, its participant IDs equal
+        split['train'] exactly (order-insensitive, without duplicates), and its
+        feature_params_hash and window_params_hash equal the current ones (which
+        include the source of caption_features.py and windowing.py), i.e. the
+        percentiles are not stale.
     """
     percentiles_path = Path(percentiles_path)
     meta_path = percentile_meta_path(percentiles_path)
@@ -214,6 +220,8 @@ def assess_percentile_provenance(percentiles_path: str | Path, split: dict) -> d
         "leaked_validation_pids": [],
         "leaked_test_pids": [],
         "n_windows": None,
+        "feature_params_hash_matches": False,
+        "window_params_hash_matches": False,
         "problems": [],
         "ok": False,
     }
@@ -274,6 +282,16 @@ def assess_percentile_provenance(percentiles_path: str | Path, split: dict) -> d
         problems.append(f"split seed {meta.get('split_seed')!r} != split file seed {split['seed']!r}")
     if not result["sha256_matches"]:
         problems.append("sha256 in the provenance file does not match the .npy file")
+
+    current = {"feature_params_hash": feature_params_hash(), "window_params_hash": window_params_hash()}
+    for key, value in current.items():
+        matches = meta.get(key) == value
+        result[f"{key}_matches"] = matches
+        if not matches:
+            problems.append(
+                f"stale percentiles: {key} {meta.get(key)!r} != current {value!r} "
+                "(feature or windowing code/parameters changed; re-run src/main.py)"
+            )
 
     result["ok"] = not problems
     return result
@@ -426,6 +444,8 @@ class DataProcessing:
 
         meta = dict(extra_meta or {})
         meta.update({
+            "feature_params_hash": feature_params_hash(),
+            "window_params_hash": window_params_hash(),
             "participant_ids": list(self.percentiles_participant_ids),
             "n_participants": len(self.percentiles_participant_ids),
             "split_seed": split_seed,

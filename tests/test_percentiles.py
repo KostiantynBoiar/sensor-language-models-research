@@ -451,3 +451,57 @@ def test_load_split_keeps_method(tmp_path, split):
     path = tmp_path / "s.json"
     path.write_text(json.dumps({**split, "method": "stratified", "description": "d"}))
     assert load_split(path)["method"] == "stratified"
+
+
+# --- staleness: parameter hashes include the feature and windowing source --- #
+
+def test_save_records_current_param_hashes(saved_percentiles):
+    import feature_cache as fc
+    import processed_cache as pc
+
+    meta = json.loads(percentile_meta_path(saved_percentiles).read_text())
+    assert meta["feature_params_hash"] == fc.feature_params_hash()
+    assert meta["window_params_hash"] == pc.params_hash()
+
+
+@pytest.mark.parametrize("key", ["feature_params_hash", "window_params_hash"])
+def test_provenance_fails_for_stale_or_missing_hash(validator, saved_percentiles, key):
+    write_meta(saved_percentiles, **{key: "0000000000000000"})
+    res = validator.validate_percentile_provenance(str(saved_percentiles))
+    assert not res.no_val_or_test_leakage
+    assert any("stale" in p and key in p for p in res.problems)
+
+    meta = json.loads(percentile_meta_path(saved_percentiles).read_text())
+    del meta[key]
+    percentile_meta_path(saved_percentiles).write_text(json.dumps(meta))
+    assert not validator.validate_percentile_provenance(str(saved_percentiles)).no_val_or_test_leakage
+
+
+def test_feature_source_change_makes_percentiles_stale(saved_percentiles, dp, monkeypatch):
+    import feature_cache as fc
+
+    before = fc.feature_params_hash()
+    monkeypatch.setattr(fc, "CAPTION_FEATURES_SOURCE_SHA256", "edited-source")
+    assert fc.feature_params_hash() != before
+    with pytest.raises(PercentileProvenanceError, match="feature_params_hash"):
+        dp.load_percentiles(saved_percentiles)
+
+
+def test_windowing_source_change_makes_percentiles_stale(saved_percentiles, dp, monkeypatch):
+    import processed_cache as pc
+
+    before = pc.params_hash()
+    monkeypatch.setitem(pc.PREPROCESS_PARAMS, "windowing_source_sha256", "edited-source")
+    assert pc.params_hash() != before
+    with pytest.raises(PercentileProvenanceError, match="window_params_hash"):
+        dp.load_percentiles(saved_percentiles)
+
+
+def test_source_hashes_track_the_files():
+    import caption_features as cf
+    import feature_cache as fc
+    import processed_cache as pc
+    import windowing as W
+
+    assert fc.CAPTION_FEATURES_SOURCE_SHA256 == file_sha256(cf.__file__)
+    assert pc.PREPROCESS_PARAMS["windowing_source_sha256"] == file_sha256(W.__file__)

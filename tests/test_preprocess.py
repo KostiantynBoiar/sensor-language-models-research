@@ -165,3 +165,22 @@ def test_real_cache_has_no_test_people():
     manifest = pc.load_manifest(processed)
     assert not any(pc.is_test_pid(pid) for pid in manifest["participants"])
     assert manifest["params_hash"] == pc.params_hash()
+
+
+def test_feature_cache_stale_after_feature_source_change(raw_dir, tmp_path, monkeypatch):
+    import feature_cache as fc
+
+    processed = tmp_path / "processed"
+    run(raw_dir, processed, "--pids", "P001")
+    fc.load_or_compute_features("P001", processed)
+    assert fc.features_up_to_date("P001", processed)
+    monkeypatch.setattr(fc, "CAPTION_FEATURES_SOURCE_SHA256", "edited-source")
+    assert not fc.features_up_to_date("P001", processed)
+
+
+def test_window_cache_stale_after_windowing_source_change(raw_dir, tmp_path, monkeypatch):
+    processed = tmp_path / "processed"
+    run(raw_dir, processed, "--pids", "P001")
+    assert pc.is_up_to_date("P001", processed)
+    monkeypatch.setitem(pc.PREPROCESS_PARAMS, "windowing_source_sha256", "edited-source")
+    assert not pc.is_up_to_date("P001", processed)

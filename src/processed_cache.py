@@ -34,8 +34,17 @@ WINDOW_FILES = ("X", "y", "y_annomode", "t", "purity")
 MANIFEST_NAME = "manifest.json"
 TEST_PID_RANGE = (101, 151)
 
+def source_sha256(path: str | Path) -> str:
+    """SHA-256 of a source file's bytes (part of the parameter hashes, so that any
+    code change invalidates the caches and percentiles built with the old code)."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+WINDOWING_SOURCE_SHA256 = source_sha256(W.__file__)
+
 PREPROCESS_PARAMS: dict = {
     "version": 1,
+    "windowing_source_sha256": WINDOWING_SOURCE_SHA256,
     "window_sec": W.WINDOW_SEC,
     "fs_raw": W.FS_RAW,
     "fs_target": W.FS_TARGET,
@@ -50,7 +59,8 @@ PREPROCESS_PARAMS: dict = {
 
 
 def params_hash(params: dict = PREPROCESS_PARAMS) -> str:
-    """Short SHA-256 of the canonical JSON of the preprocessing parameters."""
+    """Short SHA-256 of the canonical JSON of the preprocessing parameters
+    (which include the SHA-256 of windowing.py's source)."""
     blob = json.dumps(params, sort_keys=True).encode()
     return hashlib.sha256(blob).hexdigest()[:16]
 
