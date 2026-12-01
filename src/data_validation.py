@@ -6,7 +6,7 @@ import pandas as pd
 from scipy import signal
 
 try:
-    from caption_features import FREQ_BAND_HZ, gravity, pitch_roll_deg
+    from caption_features import FREQ_BAND_HZ, ROLL_MEAN_BRANCH_DEG, gravity, pitch_roll_deg
     from processed_cache import is_test_pid
     from data_processing import (
         NUMERIC_TEMPLATES,
@@ -24,7 +24,7 @@ try:
         find_label_word_leaks,
     )
 except ImportError:
-    from src.caption_features import FREQ_BAND_HZ, gravity, pitch_roll_deg
+    from src.caption_features import FREQ_BAND_HZ, ROLL_MEAN_BRANCH_DEG, gravity, pitch_roll_deg
     from src.processed_cache import is_test_pid
     from src.data_processing import (
         NUMERIC_TEMPLATES,
@@ -446,8 +446,11 @@ class DataValidator:
         - All resampled window values and features are finite.
         - Six derived channels (x, y, z, movement, pitch, roll) have shape (300,).
         - Gravity pitch (degrees) lies within [-90, 90].
-        - Unwrapped gravity roll (degrees) has its window mean in [-180, 180).
-        - 24 statistical features satisfy min <= mean <= max and std >= 0.
+        - Gravity roll (degrees) lies within [-180, 180]; the roll mean feature lies in
+          [ROLL_MEAN_BRANCH_DEG, ROLL_MEAN_BRANCH_DEG + 360) and the roll min/max
+          features (deviations from the circular mean) satisfy -180 <= min <= 0 <= max < 180.
+        - The 20 linear statistical features (x, y, z, movement, pitch) satisfy
+          min <= mean <= max and std >= 0; roll std >= 0.
         - Dominant frequency is 0 or within the search band; power share in [0, 1];
           peak/drop counts are non-negative integers.
         - 3 event features are strictly binary (0.0 or 1.0).
@@ -474,14 +477,20 @@ class DataValidator:
                 channel_shapes_ok = False
             if np.any(pitch < -90.0) or np.any(pitch > 90.0):
                 pitch_bounds_ok = False
-            roll_mean = roll.mean(axis=1)
-            if np.any(roll_mean < -180.0) or np.any(roll_mean >= 180.0):
+            tol = 1e-3
+            r_mean, r_std, r_min, r_max = feats[:, 20], feats[:, 21], feats[:, 22], feats[:, 23]
+            if (
+                np.any(roll < -180.0) or np.any(roll > 180.0)
+                or np.any(r_mean < ROLL_MEAN_BRANCH_DEG - tol)
+                or np.any(r_mean >= ROLL_MEAN_BRANCH_DEG + 360.0 + tol)
+                or np.any(r_min < -180.0 - tol) or np.any(r_min > tol)
+                or np.any(r_max < -tol) or np.any(r_max >= 180.0 + tol)
+            ):
                 roll_bounds_ok = False
 
-            stats = feats[:, :24].reshape(-1, 6, 4)
+            stats = feats[:, :20].reshape(-1, 5, 4)
             mean, std, low, high = stats[..., 0], stats[..., 1], stats[..., 2], stats[..., 3]
-            tol = 1e-3
-            if np.any(std < 0) or np.any(low > mean + tol) or np.any(mean > high + tol):
+            if np.any(std < 0) or np.any(r_std < 0) or np.any(low > mean + tol) or np.any(mean > high + tol):
                 statistical_ok = False
             counts = feats[:, 30:32]
             freq, share = feats[:, 32], feats[:, 33]

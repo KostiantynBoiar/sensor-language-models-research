@@ -57,9 +57,12 @@ def test_shape_dtype_finite(dp):
 def test_statistical_feature_consistency(dp):
     rng = np.random.default_rng(1)
     features = dp.compute_caption_features(rng.normal(0, 0.3, size=SHAPE).astype(np.float32))
-    for ch in range(6):
+    for ch in range(5):
         mean, std, low, high = features[ch * 4: ch * 4 + 4]
         assert std >= 0 and low <= mean + 1e-5 and mean <= high + 1e-5
+    mean, std, low, high = features[20:24]                   # roll: circular, deviations
+    assert std >= 0 and low <= 0 <= high and -180 <= low and high < 180
+    assert cf.ROLL_MEAN_BRANCH_DEG <= mean < cf.ROLL_MEAN_BRANCH_DEG + 360
     assert set(features[34:]) <= {0.0, 1.0}
 
 
@@ -243,3 +246,120 @@ def test_batch_chunks_and_empty():
     assert cf.compute_features_batch(np.zeros((0, 300, 3), np.float32)).shape == (0, 37)
     with pytest.raises(ValueError):
         cf.compute_features_batch(np.zeros((300, 3)))
+
+
+# --- circular roll (features 20-23, 29) and quiet-window spectrum ----------- #
+
+def roll_window(roll_deg: np.ndarray, pitch_deg: float | np.ndarray = 0.0) -> np.ndarray:
+    """Gravity-only window with the given roll (and pitch) per sample, in degrees."""
+    r = np.radians(np.broadcast_to(roll_deg, (300,)))
+    p = np.radians(np.broadcast_to(pitch_deg, (300,)))
+    return np.stack([-np.sin(r) * np.cos(p), np.sin(p), np.cos(r) * np.cos(p)], axis=1).astype(np.float32)
+
+
+def test_roll_constant_matches_angle(dp):
+    features = dp.compute_caption_features(roll_window(np.full(300, 30.0)))
+    assert features[20] == pytest.approx(30.0, abs=0.05)
+    assert features[21] < 0.05 and abs(features[22]) < 0.05 and abs(features[23]) < 0.05
+    assert features[29] == pytest.approx(0.0, abs=1e-3)
+
+
+def test_roll_is_circular_across_180(dp):
+    # Palm up, roll alternating between about +178 and -178: one posture, not
+    # 'very low' and 'very high' and not a 356-degree spread.
+    rng = np.random.default_rng(5)
+    features = dp.compute_caption_features(roll_window(180.0 + rng.normal(0, 1.0, 300)))
+    assert cf.ROLL_MEAN_BRANCH_DEG <= features[20] < cf.ROLL_MEAN_BRANCH_DEG + 360
+    assert features[20] == pytest.approx(180.0, abs=1.0)
+    assert features[21] < 2.0
+    assert features[22] > -5.0 and features[23] < 5.0
+    assert features[35] == 0.0
+
+
+def test_roll_mean_reported_in_branch_range():
+    for angle in (-170.0, -150.0, 0.0, 150.0, 179.0):
+        pitch, roll = cf.pitch_roll_deg(cf.gravity(roll_window(np.full(300, angle)).astype(np.float64)))
+        mean = cf.roll_statistics(pitch, roll)["mean"]
+        assert cf.ROLL_MEAN_BRANCH_DEG <= mean < cf.ROLL_MEAN_BRANCH_DEG + 360
+        assert cf.wrap180(mean - angle) == pytest.approx(0.0, abs=0.05)
+
+
+@pytest.mark.parametrize("start", [0.0, 160.0])
+def test_roll_rotation_deviation_and_trend(dp, start):
+    # 60-degree rotation about the forearm over 10 s, also across +-180.
+    features = dp.compute_caption_features(roll_window(start + 6.0 * T))
+    assert cf.wrap180(features[20] - (start + 30.0)) == pytest.approx(0.0, abs=1.0)
+    assert features[22] == pytest.approx(-30.0, abs=3.0)      # min deviation from the mean
+    assert features[23] == pytest.approx(30.0, abs=3.0)       # max deviation
+    assert features[22] <= 0.0 <= features[23]
+    assert features[29] == pytest.approx(6.0, rel=0.05)       # degrees per second
+    assert features[35] == 1.0                                # 60-degree circular range
+
+
+def test_roll_undefined_when_forearm_vertical(dp):
+    # Forearm pointing down (pitch -80): roll is meaningless and swings wildly
+    # with small x/z noise; all roll features take the documented fill value.
+    rng = np.random.default_rng(6)
+    window = roll_window(rng.uniform(-180, 180, 300), pitch_deg=-80.0)
+    features = dp.compute_caption_features(window)
+    np.testing.assert_array_equal(features[[20, 21, 22, 23, 29]], cf.ROLL_UNDEFINED_VALUE)
+    assert features[35] == 0.0                                # no pitch change, roll ignored
+
+
+def test_roll_uses_only_defined_samples(dp):
+    # First half vertical (roll undefined), second half level with roll 40:
+    # statistics come from the defined half only.
+    pitch = np.where(np.arange(300) < 150, 85.0, 0.0)
+    window = roll_window(np.where(np.arange(300) < 150, -120.0, 40.0), pitch_deg=pitch)
+    pitch_deg, roll_deg = cf.pitch_roll_deg(cf.gravity(window.astype(np.float64)))
+    defined = cf.roll_defined(pitch_deg)
+    assert 0 < defined.sum() < 300
+    features = dp.compute_caption_features(window)
+    assert features[20] == pytest.approx(np.degrees(np.angle(np.exp(1j * np.radians(roll_deg[defined])).mean())), abs=0.01)
+
+
+def test_roll_trend_pooled_within_runs():
+    # Two defined runs separated by an undefined stretch, each rotating at
+    # +3 degrees/s but offset by 100 degrees: the pooled slope is +3, not the
+    # slope through the jump.
+    t = np.arange(300) / FS
+    roll = np.where(t < 5, 3.0 * t, 3.0 * t + 100.0)
+    pitch = np.where((t >= 4.5) & (t < 5.5), 80.0, 0.0)
+    trend = cf.roll_statistics(pitch, cf.wrap180(roll))["trend"]
+    assert trend == pytest.approx(3.0, rel=1e-6)
+
+
+def test_circular_range_handles_wrap():
+    roll = cf.wrap180(np.linspace(170.0, 200.0, 300))         # 170 .. -160
+    stats = cf.roll_statistics(np.zeros(300), roll)
+    assert stats["range"] == pytest.approx(30.0, abs=1e-6)
+    assert stats["std"] < 10.0
+
+
+@pytest.mark.parametrize("std_g", [0.002, 0.008])
+def test_quiet_window_has_no_dominant_frequency(dp, std_g):
+    # Movement std below STILL_STD_G: frequency and share are 0, not the
+    # arg-max of noise.
+    rng = np.random.default_rng(7)
+    features = dp.compute_caption_features(movement_window(rng.normal(0, std_g, 300)))
+    assert features[32] == 0.0 and features[33] == 0.0
+
+
+def test_moving_window_keeps_dominant_frequency(dp):
+    features = dp.compute_caption_features(movement_window(0.02 * np.sin(2 * np.pi * 1.0 * T)))
+    assert features[32] == pytest.approx(1.0) and features[33] > 0.9
+
+
+def test_batch_equals_single_for_roll_edge_cases(dp):
+    rng = np.random.default_rng(8)
+    windows = [
+        roll_window(180.0 + rng.normal(0, 1.0, 300)),
+        roll_window(160.0 + 6.0 * T),
+        roll_window(rng.uniform(-180, 180, 300), pitch_deg=-80.0),
+        roll_window(np.where(np.arange(300) < 150, -120.0, 40.0),
+                    pitch_deg=np.where(np.arange(300) < 150, 85.0, 0.0)),
+        roll_window(30.0 * np.sin(2 * np.pi * 0.2 * T), pitch_deg=55.0 + 10 * np.sin(2 * np.pi * 0.1 * T)),
+    ]
+    batch = np.stack(windows)
+    expected = np.stack([dp.compute_caption_features(w) for w in batch])
+    np.testing.assert_allclose(dp.compute_caption_features_batch(batch), expected, rtol=1e-4, atol=1e-3)

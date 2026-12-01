@@ -9,7 +9,20 @@ Feature order (unchanged):
 
 Channels: x, y, z in g; overall movement = |a| - 1 g on the raw (resampled)
 signal; pitch and roll in degrees from the GRAVITY component (low-pass of
-x, y, z). All detector thresholds below are fixed physical values (g,
+x, y, z).
+
+Roll is an angle on a circle and is undefined when the forearm points up or
+down, so its features (20-23 and trend 29) are circular statistics over the
+samples where roll is defined (|pitch| <= ROLL_MAX_PITCH_DEG), see
+roll_statistics():
+    20  circular mean, reported in [ROLL_MEAN_BRANCH_DEG, ROLL_MEAN_BRANCH_DEG + 360)
+    21  circular standard deviation sqrt(-2 ln R) in degrees (R: mean resultant length)
+    22  minimum and 23 maximum of the deviation from the circular mean,
+        wrapped to [-180, 180) (so 22 <= 0 <= 23; 23 - 22 is the spread)
+    29  pooled least-squares slope of roll unwrapped within each run of
+        consecutive defined samples (degrees per second)
+A window without any defined roll sample gets ROLL_UNDEFINED_VALUE (0) for all
+five. The other channels keep linear statistics (mean, std, min, max). All detector thresholds below are fixed physical values (g,
 degrees, Hz, s), chosen from physical reasoning and sanity-checked for
 prevalence on training people only, without labels (proposal: "fixed
 physical thresholds ... set on the training people's signal").
@@ -52,8 +65,27 @@ the edge; mirroring only flattens a steady rotation slightly near the edges."""
 ROLL_MAX_PITCH_DEG = 60.0
 """Roll (rotation about the forearm) is undefined when the forearm points
 straight up or down (|pitch| near 90 degrees, gimbal lock), where tiny
-movements swing it by up to 180 degrees. The angle-shift detector ignores roll
-at samples with |pitch| above 60 degrees."""
+movements swing it by up to 180 degrees. Roll features and the angle-shift
+detector use only samples with |pitch| <= 60 degrees."""
+
+ROLL_UNDEFINED_VALUE = 0.0
+"""Value of the five roll features (mean, std, min, max, trend) in a window
+with no sample where roll is defined (forearm near vertical throughout)."""
+
+ROLL_MEAN_BRANCH_DEG = -156.0
+"""Branch cut of the reported circular mean of roll: the mean is given in
+[-156, 204) degrees. A circular mean must be cut somewhere to be ranked into
+levels (otherwise the same posture just either side of +-180 would be 'very
+low' or 'very high'); the cut is placed where window means are rarest. Rule
+(label-free): circular mean roll of every 5th window of the 80 training people
+(labelled and unlabelled; labels not read; 148,959 windows, of which 4.5% have
+no defined roll), 1-degree bins, centre of the 30-degree arc holding the fewest
+windows: -156 degrees (3.4% of windows in that arc; the density is lowest
+between about +150 and -150, i.e. near palm-up)."""
+
+ROLL_MIN_RESULTANT = 1e-12
+"""Floor of the mean resultant length R in the circular std sqrt(-2 ln R),
+so that perfectly opposed samples (R = 0) give a large finite std."""
 
 PEAK_PROMINENCE_G = 0.1
 """Minimum prominence of a movement peak (and of a drop, on -movement), in g.
@@ -72,16 +104,19 @@ fewer than 3 cycles (and posture drift dominates); above 12 Hz there is little
 voluntary movement and the 30 Hz resampling filter rolls off towards the 15 Hz
 Nyquist."""
 
-SPECTRUM_MIN_STD_G = 1e-3
-"""If overall movement varies by less than 1 mg (std, below the ~4 mg
-resolution of the recording device) the window is treated as flat: dominant
-frequency 0 Hz and power share 0 instead of the arg-max of pure noise."""
-
 STILL_STD_G = 0.01
 """A 1-s stretch is still if the std of overall movement within it is below
 0.01 g: a few times the sensor noise, but below the ~0.02-0.1 g of typing,
 fidgeting or gesturing. Using the std (not |movement|) makes the detector
 insensitive to small calibration offsets of |a|."""
+
+SPECTRUM_MIN_STD_G = STILL_STD_G
+"""If overall movement over the whole window varies by less than STILL_STD_G
+(0.01 g std, the stillness threshold), the window has no movement whose
+frequency could be named: dominant frequency 0 Hz and power share 0 instead
+of the arg-max of the noise spectrum (in such windows the arg-max is spread
+over the whole band, so half of all windows would otherwise get a random,
+mostly 'high', dominant frequency)."""
 
 STILL_SEGMENT_S = 1.0
 """Length of the stretches whose std is checked for stillness."""
@@ -91,8 +126,9 @@ STILL_MIN_S = 5.0
 it is still."""
 
 ANGLE_SHIFT_DEG = 45.0
-"""A large shift in wrist angle: the range (max - min) of gravity pitch, or of
-roll where defined, within the window is at least 45 degrees, i.e. a clear
+"""A large shift in wrist angle: the range (max - min) of gravity pitch, or the
+circular range of roll over its defined samples (the shortest arc holding
+them all), within the window is at least 45 degrees, i.e. a clear
 re-orientation of the wrist (turning the hand over, raising the forearm), not
 the few-degree wobble of a resting arm."""
 
@@ -143,14 +179,100 @@ def pitch_roll_deg(grav: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Pitch and roll (degrees) of gravity (..., T, 3).
 
     pitch = atan2(y, sqrt(x^2 + z^2)) in [-90, 90];
-    roll = atan2(-x, z), unwrapped along time (no +-180 jumps) and shifted by a
-    multiple of 360 so that its window mean lies in [-180, 180).
+    roll = atan2(-x, z) in [-180, 180] (not unwrapped: it is circular and is
+    only meaningful where |pitch| <= ROLL_MAX_PITCH_DEG, see roll_statistics()).
     """
     gx, gy, gz = grav[..., 0], grav[..., 1], grav[..., 2]
     pitch = np.degrees(np.arctan2(gy, np.sqrt(gx ** 2 + gz ** 2)))
-    roll = np.unwrap(np.degrees(np.arctan2(-gx, gz)), period=360.0, axis=-1)
-    roll = roll - 360.0 * np.round(roll.mean(axis=-1, keepdims=True) / 360.0)
+    roll = np.degrees(np.arctan2(-gx, gz))
     return pitch, roll
+
+
+def wrap180(angle: np.ndarray) -> np.ndarray:
+    """Angle(s) in degrees wrapped to [-180, 180)."""
+    return (np.asarray(angle, dtype=np.float64) + 180.0) % 360.0 - 180.0
+
+
+def roll_defined(pitch: np.ndarray) -> np.ndarray:
+    """Samples where roll is defined: |pitch| <= ROLL_MAX_PITCH_DEG."""
+    return np.abs(pitch) <= ROLL_MAX_PITCH_DEG
+
+
+def roll_statistics(pitch: np.ndarray, roll: np.ndarray) -> dict[str, np.ndarray]:
+    """Circular roll statistics over the defined samples (see module docstring).
+
+    Args:
+        pitch, roll: (..., T) degrees (roll as from pitch_roll_deg()).
+
+    Returns:
+        {"mean", "std", "min", "max", "trend", "range"}, each (...,) float64.
+        "range" is the circular range (shortest arc holding all defined samples),
+        used by the angle-shift event. Windows with no defined sample get
+        ROLL_UNDEFINED_VALUE for the five features and range 0.
+    """
+    pitch = np.asarray(pitch, dtype=np.float64)
+    roll = np.asarray(roll, dtype=np.float64)
+    defined = roll_defined(pitch)
+    n = defined.sum(axis=-1)
+    has = n > 0
+    rad = np.radians(roll)
+    c = np.where(defined, np.cos(rad), 0.0).sum(axis=-1) / np.maximum(n, 1)
+    s = np.where(defined, np.sin(rad), 0.0).sum(axis=-1) / np.maximum(n, 1)
+    resultant = np.clip(np.hypot(c, s), ROLL_MIN_RESULTANT, 1.0)
+    centre = np.degrees(np.arctan2(s, c))
+    mean = ROLL_MEAN_BRANCH_DEG + np.mod(centre - ROLL_MEAN_BRANCH_DEG, 360.0)
+    std = np.degrees(np.sqrt(-2.0 * np.log(resultant)))
+    dev = wrap180(roll - centre[..., None])
+    low = np.where(defined, dev, np.inf).min(axis=-1)
+    high = np.where(defined, dev, -np.inf).max(axis=-1)
+
+    # circular range = 360 - largest gap between neighbouring defined angles
+    ordered = np.sort(np.where(defined, roll, np.nan), axis=-1)       # NaN last
+    gaps = np.diff(ordered, axis=-1)
+    inner = np.where(np.isnan(gaps), -np.inf, gaps).max(axis=-1, initial=-np.inf)
+    last = np.take_along_axis(ordered, np.maximum(n - 1, 0)[..., None], axis=-1)[..., 0]
+    wrap_gap = ordered[..., 0] + 360.0 - last
+    circ_range = np.where(has, 360.0 - np.maximum(inner, wrap_gap), 0.0)
+
+    trend = _roll_trend(roll, defined)
+    fill = ROLL_UNDEFINED_VALUE
+    return {
+        "mean": np.where(has, mean, fill),
+        "std": np.where(has, std, fill),
+        "min": np.where(has, low, fill),
+        "max": np.where(has, high, fill),
+        "trend": np.where(has, trend, fill),
+        "range": circ_range,
+    }
+
+
+def _roll_trend(roll: np.ndarray, defined: np.ndarray) -> np.ndarray:
+    """Pooled within-run least-squares slope (degrees/s) of roll unwrapped
+    within each run of consecutive defined samples; 0 without a run of >= 2."""
+    t = _TIME_S[: roll.shape[-1]]
+    pair = defined[..., 1:] & defined[..., :-1]
+    step = np.where(pair, wrap180(np.diff(roll, axis=-1)), 0.0)
+    zero = np.zeros(roll.shape[:-1] + (1,))
+    unwrapped = np.concatenate([zero, np.cumsum(step, axis=-1)], axis=-1)  # up to a constant per run
+    starts = defined & ~np.concatenate([np.zeros(pair.shape[:-1] + (1,), bool), pair], axis=-1)
+    run = np.cumsum(starts, axis=-1)                                       # 1-based run id where defined
+
+    flat_rows = int(np.prod(roll.shape[:-1], dtype=np.int64))
+    width = roll.shape[-1] + 1
+    ids = (np.arange(flat_rows).reshape(roll.shape[:-1])[..., None] * width + run)[defined]
+    tt = np.broadcast_to(t, roll.shape)[defined]
+    uu = unwrapped[defined]
+    size = flat_rows * width
+    cnt = np.bincount(ids, minlength=size)
+    st = np.bincount(ids, tt, minlength=size)
+    su = np.bincount(ids, uu, minlength=size)
+    stu = np.bincount(ids, tt * uu, minlength=size)
+    stt = np.bincount(ids, tt * tt, minlength=size)
+    safe = np.maximum(cnt, 1)
+    num = (stu - st * su / safe).reshape(flat_rows, width).sum(axis=1)
+    den = (stt - st * st / safe).reshape(flat_rows, width).sum(axis=1)
+    slope = np.where(den > 1e-12, num / np.where(den > 1e-12, den, 1.0), 0.0)
+    return slope.reshape(roll.shape[:-1])
 
 
 def slope_per_second(channels: np.ndarray) -> np.ndarray:
@@ -198,12 +320,9 @@ def _segment_std(movement: np.ndarray) -> np.ndarray:
     return seg.std(axis=-1)
 
 
-def _angle_shift(pitch: np.ndarray, roll: np.ndarray) -> np.ndarray:
+def _angle_shift(pitch: np.ndarray, roll_range: np.ndarray) -> np.ndarray:
+    """Range of pitch, or circular range of defined roll, >= ANGLE_SHIFT_DEG."""
     pitch_range = pitch.max(axis=-1) - pitch.min(axis=-1)
-    defined = np.abs(pitch) <= ROLL_MAX_PITCH_DEG
-    roll_hi = np.where(defined, roll, -np.inf).max(axis=-1)
-    roll_lo = np.where(defined, roll, np.inf).min(axis=-1)
-    roll_range = np.where(defined.any(axis=-1), roll_hi - roll_lo, 0.0)
     return np.maximum(pitch_range, roll_range) >= ANGLE_SHIFT_DEG
 
 
@@ -219,6 +338,38 @@ def count_peaks(movement: np.ndarray) -> tuple[int, int]:
 # Single window (reference implementation)
 # --------------------------------------------------------------------------- #
 
+def _roll_reference(pitch: np.ndarray, roll: np.ndarray) -> dict[str, float]:
+    """Loop version of roll_statistics() for one window (readable reference)."""
+    idx = np.flatnonzero(np.abs(pitch) <= ROLL_MAX_PITCH_DEG)
+    if idx.size == 0:
+        v = ROLL_UNDEFINED_VALUE
+        return {"mean": v, "std": v, "min": v, "max": v, "trend": v, "range": 0.0}
+    angles = roll[idx]
+    vector = np.exp(1j * np.radians(angles)).mean()
+    centre = np.degrees(np.angle(vector))
+    resultant = min(max(abs(vector), ROLL_MIN_RESULTANT), 1.0)
+    dev = wrap180(angles - centre)
+    ordered = np.sort(angles)
+    gaps = np.append(np.diff(ordered), ordered[0] + 360.0 - ordered[-1])
+    num = den = 0.0
+    t = _TIME_S[: len(roll)]
+    for run in np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1):
+        if run.size < 2:
+            continue
+        u = np.unwrap(roll[run], period=360.0)
+        tc = t[run] - t[run].mean()
+        num += float((tc * (u - u.mean())).sum())
+        den += float((tc ** 2).sum())
+    return {
+        "mean": ROLL_MEAN_BRANCH_DEG + float(np.mod(centre - ROLL_MEAN_BRANCH_DEG, 360.0)),
+        "std": float(np.degrees(np.sqrt(-2.0 * np.log(resultant)))),
+        "min": float(dev.min()),
+        "max": float(dev.max()),
+        "trend": num / den if den > 1e-12 else 0.0,
+        "range": float(360.0 - gaps.max()),
+    }
+
+
 def compute_features(window: np.ndarray) -> np.ndarray:
     """37 caption features of one (300, 3) window at 30 Hz; float32."""
     window = np.asarray(window, dtype=np.float64)
@@ -227,14 +378,17 @@ def compute_features(window: np.ndarray) -> np.ndarray:
     x, y, z = window[:, 0], window[:, 1], window[:, 2]
     movement = np.sqrt(x ** 2 + y ** 2 + z ** 2) - 1.0
     pitch, roll = pitch_roll_deg(gravity(window))
-    channels = [x, y, z, movement, pitch, roll]
+    linear = [x, y, z, movement, pitch]
+    roll_stats = _roll_reference(pitch, roll)
 
     features: list[float] = []
-    for ch in channels:
+    for ch in linear:
         features += [ch.mean(), ch.std(), ch.min(), ch.max()]
+    features += [roll_stats[k] for k in ("mean", "std", "min", "max")]
     t = _TIME_S[: len(x)]
-    for ch in channels:
+    for ch in linear:
         features.append(np.polyfit(t, ch, 1)[0])
+    features.append(roll_stats["trend"])
     features += list(count_peaks(movement))
 
     centred = movement - movement.mean()
@@ -253,7 +407,7 @@ def compute_features(window: np.ndarray) -> np.ndarray:
 
     seg_std = _segment_std(movement)
     still = _longest_true_run(seg_std < STILL_STD_G) >= _STILL_RUN
-    shift = bool(_angle_shift(pitch, roll))
+    shift = bool(_angle_shift(pitch, np.float64(roll_stats["range"])))
     rhythmic = (
         RHYTHM_BAND_HZ[0] <= dom_freq <= RHYTHM_BAND_HZ[1]
         and share3 >= RHYTHM_MIN_SHARE
@@ -289,20 +443,23 @@ def _batch(w: np.ndarray) -> np.ndarray:
         return feats
     movement = np.sqrt((w ** 2).sum(axis=2)) - 1.0
     pitch, roll = pitch_roll_deg(gravity(w))
-    channels = np.stack([w[:, :, 0], w[:, :, 1], w[:, :, 2], movement, pitch, roll], axis=1)  # (n, 6, T)
+    channels = np.stack([w[:, :, 0], w[:, :, 1], w[:, :, 2], movement, pitch], axis=1)  # (n, 5, T)
+    roll_stats = roll_statistics(pitch, roll)
 
     stats = np.stack(
         [channels.mean(-1), channels.std(-1), channels.min(-1), channels.max(-1)], axis=-1
-    )  # (n, 6, 4)
-    feats[:, :24] = stats.reshape(n, 24)
-    feats[:, 24:30] = slope_per_second(channels)
+    )  # (n, 5, 4)
+    feats[:, :20] = stats.reshape(n, 20)
+    feats[:, 20:24] = np.stack([roll_stats[k] for k in ("mean", "std", "min", "max")], axis=-1)
+    feats[:, 24:29] = slope_per_second(channels)
+    feats[:, 29] = roll_stats["trend"]
     for i in range(n):
         feats[i, 30], feats[i, 31] = count_peaks(movement[i])
     freq, share, share3 = _spectrum(movement)
     feats[:, 32], feats[:, 33] = freq, share
 
     still = _longest_true_run(_segment_std(movement) < STILL_STD_G) >= _STILL_RUN
-    shift = _angle_shift(pitch, roll)
+    shift = _angle_shift(pitch, roll_stats["range"])
     mstd = movement.std(axis=-1)
     rhythmic = (
         (freq >= RHYTHM_BAND_HZ[0]) & (freq <= RHYTHM_BAND_HZ[1])
@@ -313,12 +470,18 @@ def _batch(w: np.ndarray) -> np.ndarray:
 
 
 FEATURE_PARAMS: dict = {
-    "version": 1,
+    "version": 2,
     "fs": FS,
     "gravity": {"filter": "butterworth sosfiltfilt", "order": GRAVITY_ORDER,
                 "cutoff_hz": GRAVITY_CUTOFF_HZ, "padtype": GRAVITY_PADTYPE, "padlen": GRAVITY_PADLEN},
-    "angles": "degrees from gravity; roll unwrapped, window mean in [-180, 180)",
+    "angles": ("degrees from gravity; roll features circular over samples with |pitch| <= "
+               "roll_max_pitch_deg: circular mean (branch cut roll_mean_branch_deg), circular std "
+               "sqrt(-2 ln R), min/max deviation from the circular mean wrapped to [-180, 180), "
+               "pooled within-run slope of run-unwrapped roll"),
     "roll_max_pitch_deg": ROLL_MAX_PITCH_DEG,
+    "roll_undefined_value": ROLL_UNDEFINED_VALUE,
+    "roll_mean_branch_deg": ROLL_MEAN_BRANCH_DEG,
+    "roll_min_resultant": ROLL_MIN_RESULTANT,
     "trend": "least-squares slope per second",
     "peak_prominence_g": PEAK_PROMINENCE_G,
     "peak_min_distance_s": PEAK_MIN_DISTANCE_S,
