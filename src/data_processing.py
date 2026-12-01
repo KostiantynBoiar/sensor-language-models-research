@@ -6,8 +6,8 @@ import numpy as np
 
 try:
     from windowing import (
-        ACTIVITY_CLASSES, WindowSet, annotation_class_lookup, read_recording,
-        resample_windows, windows_from_dataframe,
+        ACTIVITY_CLASSES, TestParticipantError, WindowSet, annotation_class_lookup,
+        read_recording, resample_windows, windows_from_dataframe,
     )
     from processed_cache import is_test_pid, load_processed, params_hash as window_params_hash
     from caption_features import compute_features, compute_features_batch
@@ -17,8 +17,8 @@ except ImportError:
     from src.feature_cache import feature_params_hash
     from src.processed_cache import is_test_pid, load_processed, params_hash as window_params_hash
     from src.windowing import (
-        ACTIVITY_CLASSES, WindowSet, annotation_class_lookup, read_recording,
-        resample_windows, windows_from_dataframe,
+        ACTIVITY_CLASSES, TestParticipantError, WindowSet, annotation_class_lookup,
+        read_recording, resample_windows, windows_from_dataframe,
     )
 
 SPLIT_FILENAME = "capture24_split.json"
@@ -329,9 +329,18 @@ class DataProcessing:
         df = pd.read_csv(path)
         return df.set_index("annotation")
 
-    def load(self, participant_id: str) -> pd.DataFrame:
-        """Reads the raw CSV of one participant (time, x, y, z, annotation)."""
-        return read_recording(self.data_dir / f"{participant_id}.csv.gz")
+    def load(self, participant_id: str, include_test: bool = False) -> pd.DataFrame:
+        """Reads the raw CSV of one participant (time, x, y, z, annotation).
+
+        Raises:
+            TestParticipantError: For a test participant (P101-P151) unless
+                include_test=True is passed explicitly.
+        """
+        if is_test_pid(participant_id) and include_test is not True:
+            raise TestParticipantError(
+                f"Refusing to read test participant {participant_id}; pass include_test=True explicitly."
+            )
+        return read_recording(self.data_dir / f"{participant_id}.csv.gz", include_test=include_test)
 
     def load_processed(self, participant_id: str, mmap: bool = True) -> WindowSet:
         """Loads a participant's cached windows (written by preprocess.py),

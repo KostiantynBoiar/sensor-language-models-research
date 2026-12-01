@@ -33,8 +33,8 @@ DEV_PIDS = [f"P{i:03d}" for i in range(1, 101)]
 MIN_FREE_GB = 5.0
 
 
-class TestParticipantError(ValueError):
-    """Raised when a test participant is requested without --include-test."""
+TestParticipantError = W.TestParticipantError
+"""Raised when a test participant is requested without --include-test."""
 
 
 def check_pids(pids: list[str], include_test: bool) -> list[str]:
@@ -49,14 +49,18 @@ def check_pids(pids: list[str], include_test: bool) -> list[str]:
     return sorted(set(pids))
 
 
-def process_one(pid: str, data_dir: str, processed_dir: str, force: bool) -> tuple[str, str, float, dict | None]:
-    """Windows one participant and writes its cache. Returns (pid, status, seconds, meta)."""
+def process_one(pid: str, data_dir: str, processed_dir: str, force: bool,
+                include_test: bool = False) -> tuple[str, str, float, dict | None]:
+    """Windows one participant and writes its cache. Returns (pid, status, seconds, meta).
+
+    Test participants (P101-P151) are refused unless include_test=True."""
+    check_pids([pid], include_test)
     start = time.time()
     if not force and pc.is_up_to_date(pid, processed_dir):
         return pid, "skipped", time.time() - start, pc.read_pid_meta(pid, processed_dir)
     data_dir = Path(data_dir)
     lookup = W.annotation_class_lookup(pd.read_csv(data_dir / "annotation-label-dictionary.csv"))
-    df = W.read_recording(data_dir / f"{pid}.csv.gz")
+    df = W.read_recording(data_dir / f"{pid}.csv.gz", include_test=include_test)
     n_samples = len(df)
     raw_ann = df["annotation"]
     unknown = sorted(set(raw_ann.dropna().astype(str).unique()) - set(lookup))
@@ -75,7 +79,10 @@ def free_gb(path: Path) -> float:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    # allow_abbrev=False: '--inc' must not silently mean '--include-test'
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False
+    )
     parser.add_argument("--data-dir", default="data/capture24")
     parser.add_argument("--processed-dir", default=str(pc.DEFAULT_PROCESSED_DIR))
     parser.add_argument("--pids", nargs="*", default=None, help="default: P001-P100")
@@ -97,11 +104,14 @@ def main(argv: list[str] | None = None) -> int:
     results = []
     if args.workers <= 1:
         for pid in pids:
-            results.append(process_one(pid, args.data_dir, str(processed_dir), args.force))
+            results.append(process_one(pid, args.data_dir, str(processed_dir), args.force, args.include_test))
             print(f"{results[-1][0]}: {results[-1][1]} in {results[-1][2]:.1f}s", flush=True)
     else:
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            futures = [pool.submit(process_one, pid, args.data_dir, str(processed_dir), args.force) for pid in pids]
+            futures = [
+                pool.submit(process_one, pid, args.data_dir, str(processed_dir), args.force, args.include_test)
+                for pid in pids
+            ]
             for future in as_completed(futures):
                 results.append(future.result())
                 pid, status, seconds, meta = results[-1]

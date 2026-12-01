@@ -184,3 +184,52 @@ def test_window_cache_stale_after_windowing_source_change(raw_dir, tmp_path, mon
     assert pc.is_up_to_date("P001", processed)
     monkeypatch.setitem(pc.PREPROCESS_PARAMS, "windowing_source_sha256", "edited-source")
     assert not pc.is_up_to_date("P001", processed)
+
+
+# --- test-people guards ------------------------------------------------------ #
+
+def test_abbreviated_include_test_is_rejected(raw_dir, tmp_path):
+    # allow_abbrev=False: '--inc' is not '--include-test'
+    with pytest.raises(SystemExit):
+        run(raw_dir, tmp_path / "processed", "--pids", "P101", "--inc")
+    assert not (tmp_path / "processed" / "P101").exists()
+
+
+def test_process_one_refuses_test_people(raw_dir, tmp_path):
+    write_recording(raw_dir / "P101.csv.gz", [SLEEP] * 1000)
+    with pytest.raises(preprocess.TestParticipantError):
+        preprocess.process_one("P101", str(raw_dir), str(tmp_path / "processed"), force=True)
+    assert not (tmp_path / "processed" / "P101").exists()
+
+
+def test_include_test_opt_in_reads_test_people(raw_dir, tmp_path):
+    write_recording(raw_dir / "P101.csv.gz", [SLEEP] * 1000)
+    assert run(raw_dir, tmp_path / "processed", "--pids", "P101", "--include-test") == 0
+    assert pc.is_up_to_date("P101", tmp_path / "processed")
+
+
+def test_read_recording_guard(raw_dir):
+    import windowing as W
+
+    write_recording(raw_dir / "P151.csv.gz", [SLEEP] * 1000)
+    with pytest.raises(W.TestParticipantError):
+        W.read_recording(raw_dir / "P151.csv.gz")
+    with pytest.raises(W.TestParticipantError):
+        W.read_recording(raw_dir / "P151.csv.gz", include_test="yes")   # only True opts in
+    assert len(W.read_recording(raw_dir / "P151.csv.gz", include_test=True)) == 1000
+    assert len(W.read_recording(raw_dir / "P002.csv.gz")) == 2500
+    assert W.test_pid_of_path("data/P100.csv.gz") is None
+    assert W.test_pid_of_path("data/P101.csv.gz") == "P101"
+
+
+def test_dataprocessing_load_guard(raw_dir, split_dir):
+    from data_processing import DataProcessing
+    from windowing import TestParticipantError
+
+    write_recording(raw_dir / "P120.csv.gz", [SLEEP] * 1000)
+    dp = DataProcessing(data_dir=raw_dir, split_dir=split_dir)
+    with pytest.raises(TestParticipantError):
+        dp.load("P120")
+    assert len(dp.load("P120", include_test=True)) == 1000
+    assert len(dp.load("P001")) == 5000
+    assert issubclass(preprocess.TestParticipantError, ValueError)

@@ -27,7 +27,9 @@ classes the alphabetically first wins (as pandas' sorted ``Series.mode()``).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -204,8 +206,35 @@ def make_windows(
     )
 
 
-def read_recording(path) -> pd.DataFrame:
-    """Reads one CAPTURE-24 participant file (time, x, y, z, annotation)."""
+TEST_PID_RANGE = (101, 151)
+"""The held-out test people P101-P151 (benchmark split)."""
+
+
+class TestParticipantError(ValueError):
+    """Raised when a test participant's raw data is requested without include_test=True."""
+
+
+def test_pid_of_path(path) -> str | None:
+    """'P123' if the file name is a test participant's recording (P101-P151), else None."""
+    match = re.match(r"(P\d{3})\.csv(\.gz)?$", Path(path).name)
+    if match and TEST_PID_RANGE[0] <= int(match.group(1)[1:]) <= TEST_PID_RANGE[1]:
+        return match.group(1)
+    return None
+
+
+def read_recording(path, include_test: bool = False) -> pd.DataFrame:
+    """Reads one CAPTURE-24 participant file (time, x, y, z, annotation).
+
+    Raises:
+        TestParticipantError: If the file is a test participant's (P101-P151)
+            and include_test is not True (pre-registration: test people are read
+            only for the logged benchmark reproduction and the final test).
+    """
+    test_pid = test_pid_of_path(path)
+    if test_pid is not None and include_test is not True:
+        raise TestParticipantError(
+            f"Refusing to read test participant {test_pid}; pass include_test=True explicitly."
+        )
     return pd.read_csv(
         path,
         compression="gzip",

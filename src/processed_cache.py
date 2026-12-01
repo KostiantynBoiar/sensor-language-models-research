@@ -32,7 +32,7 @@ except ImportError:
 DEFAULT_PROCESSED_DIR = Path("data/processed")
 WINDOW_FILES = ("X", "y", "y_annomode", "t", "purity")
 MANIFEST_NAME = "manifest.json"
-TEST_PID_RANGE = (101, 151)
+TEST_PID_RANGE = W.TEST_PID_RANGE
 
 def source_sha256(path: str | Path) -> str:
     """SHA-256 of a source file's bytes (part of the parameter hashes, so that any
