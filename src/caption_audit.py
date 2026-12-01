@@ -260,22 +260,28 @@ def _sample(n: int, k: int, rng: np.random.Generator) -> np.ndarray:
 def nn_distances(slots_a, person_a, slots_b, person_b, rng: np.random.Generator) -> dict:
     """Mean NN slot-Hamming distance (other people only): A->A, A->B, B->B, B->A.
 
-    Query and reference samples of the same class are disjoint windows."""
-    def split(n):
-        order = rng.permutation(n)
-        q = np.sort(order[: min(NN_QUERIES, n // 2)])
-        r = np.sort(order[min(NN_QUERIES, n // 2):][:NN_REFERENCE])
-        return q, r
+    Query and reference samples of the same class are disjoint windows. Both
+    reference sets have the same size (the NN distance shrinks as the
+    reference set grows, so unequal sizes would bias within vs between)."""
+    na, nb = len(slots_a), len(slots_b)
+    qn_a, qn_b = min(NN_QUERIES, na // 2), min(NN_QUERIES, nb // 2)
+    ref_size = min(NN_REFERENCE, na - qn_a, nb - qn_b)
 
-    qa, ra = split(len(slots_a))
-    qb, rb = split(len(slots_b))
+    def split(n, qn):
+        order = rng.permutation(n)
+        return np.sort(order[:qn]), np.sort(order[qn: qn + ref_size])
+
+    qa, ra = split(na, qn_a)
+    qb, rb = split(nb, qn_b)
     res = {
         "a_to_a": nn_hamming(slots_a[qa], person_a[qa], slots_a[ra], person_a[ra]),
         "a_to_b": nn_hamming(slots_a[qa], person_a[qa], slots_b[rb], person_b[rb]),
         "b_to_b": nn_hamming(slots_b[qb], person_b[qb], slots_b[rb], person_b[rb]),
         "b_to_a": nn_hamming(slots_b[qb], person_b[qb], slots_a[ra], person_a[ra]),
     }
-    return {k: float(np.nanmean(v)) if np.isfinite(v).any() else None for k, v in res.items()}
+    out = {k: float(np.nanmean(v)) if np.isfinite(v).any() else None for k, v in res.items()}
+    out["reference_size"] = int(ref_size)
+    return out
 
 
 def separability(x: np.ndarray, label: np.ndarray, groups: np.ndarray, rng: np.random.Generator,
@@ -416,6 +422,11 @@ def text_proximity(model_name: str = TEXT_MODEL) -> dict:
             "prompt": prompts[pi][2], "cosine": float(sim[si, pi]), "z": float(z[si, pi]),
         })
     flagged.sort(key=lambda r: -r["z"])
+    max_z = [
+        {"prompt": prompts[j][2], "statement": statements[int(z[:, j].argmax())],
+         "z": float(z[:, j].max()), "cosine": float(sim[int(z[:, j].argmax()), j])}
+        for j in range(len(prompts))
+    ]
     top = np.argsort(sim, axis=None)[::-1][: max(1, int(round(0.01 * sim.size)))]
     return {
         "model": model_name,
@@ -426,6 +437,7 @@ def text_proximity(model_name: str = TEXT_MODEL) -> dict:
             "min": float(sim.min()), "median": float(np.median(sim)), "max": float(sim.max()),
         },
         "flagged": flagged,
+        "max_z_per_prompt": max_z,
         "top_1_percent_pairs": [
             {"statement": statements[i // sim.shape[1]], "prompt": prompts[i % sim.shape[1]][2],
              "cosine": float(sim.flat[i])} for i in top
@@ -633,12 +645,14 @@ def build_report(m: dict) -> str:
         "(a) exact overlap: share of A's windows whose exact caption occurs among B's windows (and B in A). "
         "(b) slot overlap: mean over the 37 slots of sum_l min(p_A, p_B) (1 = same marginal level "
         "distributions); NN: mean number of differing slots to the nearest window of another person "
-        f"({NN_QUERIES} queries, {NN_REFERENCE} references per class). (c) balanced accuracy of "
+        f"(up to {NN_QUERIES} queries per class; equal-size reference sets of up to {NN_REFERENCE} "
+        "windows per class, see the ref. column; within < between means the classes' captions are "
+        "distinguishable locally). (c) balanced accuracy of "
         "captions-only logistic regression, grouped CV by person.",
         "",
         "| intensity | A | B | n A / B (people) | A in B | B in A | slot overlap | NN A->A / A->B | NN B->B / B->A "
-        "| balanced acc. | prediction |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "| NN ref. | balanced acc. | prediction |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for p in m["pairs"]:
         nn = p["nn"]
@@ -650,10 +664,22 @@ def build_report(m: dict) -> str:
             f"| {p['intensity']} | {p['a']} | {p['b']} | {p['n_a']} ({p['people_a']}) / {p['n_b']} ({p['people_b']}) | "
             f"{_pct(p['exact_a_in_b'])} | {_pct(p['exact_b_in_a'])} | {_f(p['slot_overlap'])} | "
             f"{_f(nn['a_to_a'], 2)} / {_f(nn['a_to_b'], 2)} | {_f(nn['b_to_b'], 2)} / {_f(nn['b_to_a'], 2)} | "
-            f"{_f(bacc)} | {pred} |"
+            f"{nn['reference_size']} | {_f(bacc)} | {pred} |"
         )
     lines += ["", "**Pre-registered predictions, captions cannot separate:** "
               + (", ".join(m["predictions_cannot_separate"]) or "none"), ""]
+    below = [p for p in m["pairs"] if p["separability"] and p["separability"]["balanced_accuracy"] is not None
+             and p["separability"]["balanced_accuracy"] < 0.5]
+    if below:
+        lines += [
+            "Balanced accuracy below chance (0.5) in: "
+            + ", ".join(f"{p['a']} vs {p['b']} ({p['intensity']}; {min(p['people_a'], p['people_b'])} people "
+                        f"in the smaller class)" for p in below)
+            + ". With grouped CV each fold holds out whole people, so with few people in one class the "
+            "model learns person-specific captions that do not transfer; these predictions follow the "
+            "pre-registered rule but reflect too few people as much as caption overlap.",
+            "",
+        ]
 
     lines += ["## 4. Text-encoder proximity", ""]
     tp = m.get("text_proximity")
@@ -680,6 +706,10 @@ def build_report(m: dict) -> str:
             lines.append(f"| {r['statement']} | {r['prompt']} | {r['cosine']:.3f} | {r['z']:.2f} |")
         if not tp["flagged"]:
             lines.append("| (none) | | | |")
+        lines += ["", "Closest statement to each prompt (highest z):", "",
+                  "| prompt | statement | cosine | z |", "|---|---|---|---|"]
+        for r in tp["max_z_per_prompt"]:
+            lines.append(f"| {r['prompt']} | {r['statement']} | {r['cosine']:.3f} | {r['z']:.2f} |")
         lines += ["", "Top 1% of statement-prompt pairs by cosine similarity:", "",
                   "| statement | prompt | cosine |", "|---|---|---|"]
         for r in tp["top_1_percent_pairs"]:

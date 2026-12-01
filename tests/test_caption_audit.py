@@ -162,3 +162,13 @@ def test_preregistered_constants():
     assert ca.CANNOT_SEPARATE_BACC == 0.60
     assert ca.TEXT_FLAG_Z == 3.0
     assert ca.TEXT_MODEL == "openai/clip-vit-base-patch32"
+
+
+def test_nn_distances_use_equal_reference_sizes(monkeypatch):
+    monkeypatch.setattr(ca, "NN_QUERIES", 50)
+    monkeypatch.setattr(ca, "NN_REFERENCE", 400)
+    rng = np.random.default_rng(6)
+    a, b = random_slots(150, rng), random_slots(3000, rng)
+    res = ca.nn_distances(a, np.arange(150) % 5, b, np.arange(3000) % 7, np.random.default_rng(0))
+    assert res["reference_size"] == 100                 # 150 - 50 queries, not 400
+    assert set(res) == {"a_to_a", "a_to_b", "b_to_b", "b_to_a", "reference_size"}
