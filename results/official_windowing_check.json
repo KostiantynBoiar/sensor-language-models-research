@@ -8,20 +8,23 @@
     "rf.py": "d218b170f7128a5563fd826e0a70697c3b812961f4b1cea89cf7785eeca5fab1",
     "benchmark.py": "ba23d1678e4f5347d364456d6edd3a5c76c600441cc4c19617dd842694951227"
   },
-  "our_git_commit": "3fc315e02eac1516f50a7d5500a942da2fc74dcb",
-  "our_params_hash": "d9f13ec85c4a1fe2",
+  "our_git_commit": "9610b1142494c9e0d15f2f519b91cd1d4411b880",
+  "our_params_hash": "7615180ef6c499f2",
   "settings": {
     "winsec": 10,
     "sample_rate": 100,
-    "scheme": "WillettsSpecific2018"
+    "schemes": [
+      "WillettsSpecific2018",
+      "Walmsley2020"
+    ]
   },
   "x_tolerance": 1e-05,
   "all_exact": true,
   "participants": [
     {
       "pid": "P003",
-      "cache_params_hash": "a87980293e7bdf61",
-      "cache_up_to_date": false,
+      "cache_params_hash": "7615180ef6c499f2",
+      "cache_up_to_date": true,
       "n_official_windows": 6014,
       "n_our_labelled_windows": 6014,
       "n_our_windows_total": 9720,
@@ -30,6 +33,7 @@
       "n_start_times_only_ours": 0,
       "start_times_identical": true,
       "n_label_mismatches": 0,
+      "n_walmsley_label_mismatches": 0,
       "labels_identical": true,
       "max_abs_diff_X_30hz": 4.76837158203125e-07,
       "seconds": 5.7,
@@ -37,8 +41,8 @@
     },
     {
       "pid": "P027",
-      "cache_params_hash": "a87980293e7bdf61",
-      "cache_up_to_date": false,
+      "cache_params_hash": "7615180ef6c499f2",
+      "cache_up_to_date": true,
       "n_official_windows": 6416,
       "n_our_labelled_windows": 6416,
       "n_our_windows_total": 9360,
@@ -47,15 +51,16 @@
       "n_start_times_only_ours": 0,
       "start_times_identical": true,
       "n_label_mismatches": 0,
+      "n_walmsley_label_mismatches": 0,
       "labels_identical": true,
       "max_abs_diff_X_30hz": 4.76837158203125e-07,
-      "seconds": 6.0,
+      "seconds": 5.8,
       "exact_agreement": true
     },
     {
       "pid": "P077",
-      "cache_params_hash": "a87980293e7bdf61",
-      "cache_up_to_date": false,
+      "cache_params_hash": "7615180ef6c499f2",
+      "cache_up_to_date": true,
       "n_official_windows": 4935,
       "n_our_labelled_windows": 4935,
       "n_our_windows_total": 8053,
@@ -64,9 +69,10 @@
       "n_start_times_only_ours": 0,
       "start_times_identical": true,
       "n_label_mismatches": 0,
+      "n_walmsley_label_mismatches": 0,
       "labels_identical": true,
       "max_abs_diff_X_30hz": 4.76837158203125e-07,
-      "seconds": 4.8,
+      "seconds": 4.6,
       "exact_agreement": true
     }
   ]
