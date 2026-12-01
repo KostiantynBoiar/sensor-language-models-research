@@ -60,7 +60,7 @@ def process_one(pid: str, data_dir: str, processed_dir: str, force: bool,
         return pid, "skipped", time.time() - start, pc.read_pid_meta(pid, processed_dir)
     data_dir = Path(data_dir)
     lookup = W.annotation_class_lookup(pd.read_csv(data_dir / "annotation-label-dictionary.csv"))
-    df = W.read_recording(data_dir / f"{pid}.csv.gz", include_test=include_test)
+    df = W.read_recording(data_dir / f"{pid}.csv.gz")
     n_samples = len(df)
     raw_ann = df["annotation"]
     unknown = sorted(set(raw_ann.dropna().astype(str).unique()) - set(lookup))
