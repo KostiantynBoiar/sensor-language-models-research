@@ -1,0 +1,217 @@
+{
+  "mode": "final",
+  "description": "Benchmark random forest (official features.py + BalancedRandomForestClassifier settings) on OUR windows/labels, WillettsSpecific2018, per-window, no HMM.",
+  "train_pids": "P001..P100 (100)",
+  "test_pids": "P101..P151 (51)",
+  "our_git_commit": "3eeaf9d9747c07aa5905b16c10288209bb580f69",
+  "our_params_hash": "7615180ef6c499f2",
+  "official_repo": "https://github.com/OxWearables/capture24",
+  "official_commit": "f861b44f5675cb3e8294cd3d560d7a71a749616f",
+  "official_file_sha256": {
+    "prepare_data.py": "b058d545b40408d248223a84f5183a154ee0a38e508bc35e103bfc54cac6816f",
+    "features.py": "0bf09188fbdca2c990ff8e036cd41cf96dc0800030267089c4875fbe33d9dd8f",
+    "rf.py": "d218b170f7128a5563fd826e0a70697c3b812961f4b1cea89cf7785eeca5fab1",
+    "benchmark.py": "ba23d1678e4f5347d364456d6edd3a5c76c600441cc4c19617dd842694951227"
+  },
+  "package_versions": {
+    "python": "3.14.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "imbalanced-learn": "0.14.2",
+    "statsmodels": "0.15.0",
+    "joblib": "1.6.0"
+  },
+  "seed": 42,
+  "metrics": {
+    "macro_f1": 0.3871710582036842,
+    "cohen_kappa": 0.49003493219804384,
+    "mcc_phi": 0.4968840825485518,
+    "accuracy": 0.6065333540823737,
+    "per_class": {
+      "bicycling": {
+        "f1": 0.5126708239352528,
+        "support": 2557
+      },
+      "household-chores": {
+        "f1": 0.4024381549868111,
+        "support": 24494
+      },
+      "manual-work": {
+        "f1": 0.11385997838821589,
+        "support": 5196
+      },
+      "mixed-activity": {
+        "f1": 0.28067763716492133,
+        "support": 17108
+      },
+      "sitting": {
+        "f1": 0.6259168991337543,
+        "support": 102943
+      },
+      "sleep": {
+        "f1": 0.8847327208505311,
+        "support": 110375
+      },
+      "sports": {
+        "f1": 0.23185400248859395,
+        "support": 2599
+      },
+      "standing": {
+        "f1": 0.1412908981036517,
+        "support": 9693
+      },
+      "vehicle": {
+        "f1": 0.3639497660674711,
+        "support": 11020
+      },
+      "walking": {
+        "f1": 0.31431970091763906,
+        "support": 22463
+      }
+    }
+  },
+  "train_counts": {
+    "n_participants": 100,
+    "n_windows_all_including_unlabelled": 931281,
+    "n_labelled_windows": 626314,
+    "willetts_specific_2018_counts": {
+      "sleep": 229853,
+      "sitting": 231760,
+      "standing": 21658,
+      "household-chores": 41696,
+      "manual-work": 5070,
+      "walking": 40526,
+      "mixed-activity": 22355,
+      "vehicle": 24104,
+      "sports": 2729,
+      "bicycling": 6563
+    },
+    "walmsley_2020_counts": {
+      "sleep": 229853,
+      "sedentary": 255864,
+      "light": 113524,
+      "moderate-vigorous": 27073
+    },
+    "walmsley_2020_unlabelled": 0
+  },
+  "test_counts": {
+    "n_participants": 51,
+    "n_windows_all_including_unlabelled": 466741,
+    "n_labelled_windows": 308448,
+    "willetts_specific_2018_counts": {
+      "sleep": 110375,
+      "sitting": 102943,
+      "standing": 9693,
+      "household-chores": 24494,
+      "manual-work": 5196,
+      "walking": 22463,
+      "mixed-activity": 17108,
+      "vehicle": 11020,
+      "sports": 2599,
+      "bicycling": 2557
+    },
+    "walmsley_2020_counts": {
+      "sleep": 110375,
+      "sedentary": 115213,
+      "light": 64484,
+      "moderate-vigorous": 18376
+    },
+    "walmsley_2020_unlabelled": 0
+  },
+  "started_utc": "2026-12-01T13:22:30+00:00",
+  "finished_utc": "2026-12-01T13:25:57+00:00",
+  "fit_seconds": 74.4,
+  "oob_score_train": 0.6450135235680505,
+  "n_features": 32,
+  "feature_names": [
+    "avg",
+    "std",
+    "skew",
+    "kurt",
+    "min",
+    "q25",
+    "med",
+    "q75",
+    "max",
+    "acf_1st_max",
+    "acf_1st_max_loc",
+    "acf_1st_min",
+    "acf_1st_min_loc",
+    "acf_zeros",
+    "pentropy",
+    "power",
+    "f1",
+    "f2",
+    "f3",
+    "p1",
+    "p2",
+    "p3",
+    "fft0",
+    "fft1",
+    "fft2",
+    "fft3",
+    "fft4",
+    "fft5",
+    "npeaks",
+    "peaks_avg_promin",
+    "peaks_min_promin",
+    "peaks_max_promin"
+  ],
+  "forest_params": {
+    "n_estimators": 3000,
+    "replacement": true,
+    "sampling_strategy": "not minority",
+    "oob_score": true,
+    "n_jobs": 14,
+    "random_state": 42,
+    "max_features": "sqrt",
+    "bootstrap": true
+  },
+  "published": {
+    "source": "Chan et al. (2024) Sci Data 11:1135, doi:10.1038/s41597-024-03960-3, Table 5(b), row RF",
+    "macro_f1": 0.388,
+    "macro_f1_ci": [
+      0.386,
+      0.39
+    ],
+    "cohen_kappa": 0.514,
+    "cohen_kappa_ci": [
+      0.512,
+      0.516
+    ],
+    "mcc_phi": 0.519,
+    "mcc_phi_ci": [
+      0.518,
+      0.521
+    ],
+    "n_windows_total": 922199,
+    "n_windows_derivation_P001_P100": 618129,
+    "n_windows_test_P101_P151": 304070
+  },
+  "notebook_walmsley_test_support": {
+    "source": "Benchmark.ipynb output (github.com/OxWearables/capture24 @ f861b44), 'Random Forest, no smoothing'",
+    "light": 64484,
+    "moderate-vigorous": 18376,
+    "sedentary": 115213,
+    "sleep": 110375,
+    "total": 308448,
+    "macro_f1": 0.706,
+    "cohen_kappa": 0.647,
+    "accuracy": 0.76
+  },
+  "comparison": {
+    "macro_f1_minus_published": -0.0008,
+    "cohen_kappa_minus_published": -0.024,
+    "mcc_phi_minus_published": -0.0221,
+    "test_windows_minus_published": 4378,
+    "test_windows_minus_notebook": 0,
+    "walmsley_counts_minus_notebook": {
+      "light": 0,
+      "moderate-vigorous": 0,
+      "sedentary": 0,
+      "sleep": 0
+    }
+  }
+}
