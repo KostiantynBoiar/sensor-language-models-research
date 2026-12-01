@@ -1,5 +1,16 @@
+# core pipeline
 numpy==2.5.5
 pandas==3.1.1
 scipy==1.18.1
 tqdm==4.70.1
+# classifiers (caption audit, benchmark forest, rule baseline)
+scikit-learn==1.9.1
+imbalanced-learn==0.14.2
+joblib==1.6.0
+# needed by the official CAPTURE-24 code in third_party/ (benchmark checks only)
+statsmodels==0.15.0
+# frozen CLIP text encoder (caption audit, caption model)
+torch==2.15.0
+transformers==5.24.1
+# tests
 pytest==9.2.0
