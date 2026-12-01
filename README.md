@@ -19,14 +19,15 @@ Project checklist for **Do Sensor-Language Models Learn More Than Their Caption 
 - [x] Implement 10-second window extraction (benchmark convention, timestamp bins, anti-aliased 30 Hz resampling).
 - [x] Cache windows per participant (P001-P100).
 - [x] Implement the 37 caption features with fixed physical thresholds.
-- [x] Validate the processed data (validator steps 1-6; windows re-derived independently for sample people).
-- [ ] Logged reproduction of the benchmark forest on P101-P151 (the only use of test people before the final test).
+- [x] Validate the processed data (validator steps 1-6).
+- [x] Check windows and labels against the official CAPTURE-24 code (exact match on all 100 development people; `src/scripts/check_against_official.py`).
+- [x] Logged reproduction of the benchmark forest on P101-P151, the only use of test people before the final test (macro-F1 0.387 vs published 0.388; kappa 0.490 vs 0.514; see `results/benchmark_reproduction/report.md` and `TEST_ACCESS_LOG.md`).
 
 ## 4. Caption generation
 - [x] Define the caption statements and templates.
 - [x] Implement caption generation (levels from percentiles fitted on all training windows).
 - [x] Ensure captions contain no activity names or time-of-day information.
-- [ ] Audit the generated captions.
+- [x] Audit the generated captions on training people (`results/caption_audit/report.md`; CLIP model choice still to confirm).
 
 ## 5. Baselines
 - [ ] Implement the feature-based rule baseline.
@@ -81,7 +82,7 @@ All commands from the repository root; data lives in `data/` (not tracked).
 2. **Split**: choose the 20 stratified validation people from the cached class counts
    (writes `data/splits/capture24_split.{json,csv}` and `split_report.md`):
 
-       ./venv/bin/python src/scripts/splitter.py
+       ./venv/bin/python src/scripts/splitter.py            # refuses to overwrite; add --force to redo
 
 3. **Fit percentiles** on all windows of the 80 training people (also caches
    `features.npy` for training and validation people):
@@ -93,7 +94,18 @@ All commands from the repository root; data lives in `data/` (not tracked).
        ./venv/bin/python src/data_validation.py
        ./venv/bin/python src/scripts/feature_report.py
 
-5. **Tests** (fast synthetic tests; tests marked `data` use the real files and skip without them):
+5. **Caption audit** (training people only; `--skip-text` skips the CLIP part):
+
+       ./venv/bin/python src/caption_audit.py
+
+6. **Official-code checks** need the unchanged benchmark code in `third_party/capture24/`
+   (gitignored, academic licence; see `third_party/capture24/SOURCE.txt`):
+
+       ./venv/bin/python src/scripts/check_against_official.py
+       # one-time only, already done and logged; refuses to re-run:
+       # ./venv/bin/python src/scripts/benchmark_reproduction.py --mode final --include-test
+
+7. **Tests** (fast synthetic tests; tests marked `data` use the real files and skip without them):
 
        ./venv/bin/python -m pytest -q
        ./venv/bin/python -m pytest -q -m "not data"
