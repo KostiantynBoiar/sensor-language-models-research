@@ -255,12 +255,32 @@ class TestParticipantError(ValueError):
     """Raised when a test participant's raw data is requested without an explicit opt-in."""
 
 
-def test_pid_of_path(path) -> str | None:
-    """'P123' if the file name is a test participant's recording (P101-P151), else None."""
-    match = re.match(r"(P\d{3})\.csv(\.gz)?$", Path(path).name)
+_RECORDING_NAME = re.compile(r"(P\d{3})\.csv(\.gz)?", re.IGNORECASE)
+
+
+def _test_pid_of_name(name: str) -> str | None:
+    match = _RECORDING_NAME.fullmatch(name)
     if match and TEST_PID_RANGE[0] <= int(match.group(1)[1:]) <= TEST_PID_RANGE[1]:
-        return match.group(1)
+        return match.group(1).upper()
     return None
+
+
+def test_pid_of_path(path) -> str | None:
+    """'P123' if the path is a test participant's recording (P101-P151), else None.
+
+    The file name is matched case-insensitively (the data volume may be
+    case-insensitive, so 'p101.csv.gz' or 'P101.CSV.GZ' open P101's file), on
+    both the given name and the name after resolving symlinks; either one
+    naming a test participant counts.
+    """
+    path = Path(path)
+    pid = _test_pid_of_name(path.name)
+    if pid is None:
+        try:
+            pid = _test_pid_of_name(path.resolve().name)
+        except (OSError, RuntimeError):
+            pid = None
+    return pid
 
 
 def read_recording(path, include_test: bool = False) -> pd.DataFrame:

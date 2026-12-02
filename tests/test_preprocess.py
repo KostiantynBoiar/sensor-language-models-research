@@ -225,6 +225,43 @@ def test_read_recording_guard(raw_dir):
     assert W.test_pid_of_path("data/P101.csv.gz") == "P101"
 
 
+@pytest.mark.parametrize("name", ["p101.csv.gz", "P101.CSV.GZ", "p151.Csv", "P120.csv.GZ"])
+def test_test_pid_of_path_ignores_case(name):
+    import windowing as W
+
+    assert W.test_pid_of_path(f"data/{name}") == name[:4].upper()
+
+
+def test_test_pid_of_path_leaves_development_names_alone():
+    import windowing as W
+
+    for name in ("p100.csv.gz", "P001.CSV.GZ", "P101.csv.gz.bak", "xP101.csv.gz", "P1010.csv.gz"):
+        assert W.test_pid_of_path(f"data/{name}") is None, name
+
+
+def test_read_recording_refuses_other_case_of_test_file(raw_dir):
+    # on a case-insensitive volume 'p151.csv.gz' opens P151.csv.gz
+    import windowing as W
+
+    write_recording(raw_dir / "P151.csv.gz", [SLEEP] * 1000)
+    with pytest.raises(W.TestParticipantError):
+        W.read_recording(raw_dir / "p151.csv.gz")
+    with pytest.raises(W.TestParticipantError):
+        W.read_recording(raw_dir / "P151.CSV.GZ")
+
+
+def test_read_recording_refuses_symlink_to_test_file(raw_dir, tmp_path):
+    import windowing as W
+
+    write_recording(raw_dir / "P151.csv.gz", [SLEEP] * 1000)
+    link = tmp_path / "innocent.csv.gz"
+    link.symlink_to(raw_dir / "P151.csv.gz")
+    assert W.test_pid_of_path(link) == "P151"
+    with pytest.raises(W.TestParticipantError):
+        W.read_recording(link)
+    assert len(W.read_recording(link, include_test=True)) == 1000
+
+
 def test_benchmark_inputs_passes_include_test(raw_dir, monkeypatch):
     import windowing as W
     import scripts.benchmark_reproduction as br
