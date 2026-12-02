@@ -464,7 +464,7 @@ def test_save_records_current_param_hashes(saved_percentiles):
     assert meta["window_params_hash"] == pc.params_hash()
 
 
-@pytest.mark.parametrize("key", ["feature_params_hash", "window_params_hash"])
+@pytest.mark.parametrize("key", ["feature_params_hash", "window_params_hash", "caption_rules_hash"])
 def test_provenance_fails_for_stale_or_missing_hash(validator, saved_percentiles, key):
     write_meta(saved_percentiles, **{key: "0000000000000000"})
     res = validator.validate_percentile_provenance(str(saved_percentiles))
@@ -504,6 +504,7 @@ def test_source_hashes_track_the_files():
     import windowing as W
 
     assert fc.CAPTION_FEATURES_SOURCE_SHA256 == file_sha256(cf.__file__)
+    assert fc.FEATURE_CACHE_SOURCE_SHA256 == file_sha256(fc.__file__)
     assert pc.PREPROCESS_PARAMS["windowing_source_sha256"] == file_sha256(W.__file__)
 
 
@@ -542,3 +543,39 @@ def test_fit_percentiles_rejects_inf(dp, split):
     features[3, 20] = np.inf
     with pytest.raises(ValueError, match="infinite"):
         dp.fit_percentiles(features, split["train"])
+
+
+def test_feature_cache_source_change_makes_percentiles_stale(saved_percentiles, dp, monkeypatch):
+    import feature_cache as fc
+
+    before = fc.feature_params_hash()
+    monkeypatch.setattr(fc, "FEATURE_CACHE_SOURCE_SHA256", "edited-source")
+    assert fc.feature_params_hash() != before
+    with pytest.raises(PercentileProvenanceError, match="feature_params_hash"):
+        dp.load_percentiles(saved_percentiles)
+
+
+@pytest.mark.parametrize("change", ["template", "level_code"])
+def test_level_or_statement_change_makes_percentiles_stale(saved_percentiles, dp, monkeypatch, change):
+    import data_processing
+
+    meta = json.loads(percentile_meta_path(saved_percentiles).read_text())
+    assert meta["caption_rules_hash"] == data_processing.caption_rules_hash()
+    if change == "template":
+        monkeypatch.setattr(data_processing, "UNDEFINED_STATEMENTS",
+                            {"roll": "Roll is not defined.", "no_rhythm": "There is no dominant rhythm."})
+    else:
+        def edited(self, features):          # a different level rule
+            return np.zeros((len(features), 34), np.int64)
+        monkeypatch.setattr(data_processing.DataProcessing, "features_to_levels_batch", edited)
+    assert data_processing.caption_rules_hash() != meta["caption_rules_hash"]
+    with pytest.raises(PercentileProvenanceError, match="caption_rules_hash"):
+        dp.load_percentiles(saved_percentiles)
+
+
+def test_caption_rules_hash_ignores_unrelated_code(monkeypatch):
+    import data_processing
+
+    before = data_processing.caption_rules_hash()
+    monkeypatch.setattr(data_processing, "load_split", lambda path: {})
+    assert data_processing.caption_rules_hash() == before

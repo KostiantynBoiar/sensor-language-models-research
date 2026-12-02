@@ -1,4 +1,5 @@
 import hashlib
+import inspect
 import json
 from pathlib import Path
 import pandas as pd
@@ -117,6 +118,45 @@ UNDEFINED_OFFSET = N_NUMERIC_FEATURES * len(LEVEL_NAMES) + len(EVENT_STATEMENTS)
 """Column of the first undefined statement in ALL_STATEMENTS (173)."""
 
 
+CAPTION_RULE_FUNCTIONS: tuple[str, ...] = (
+    "unreachable_levels",
+    "DataProcessing.fit_percentiles",
+    "DataProcessing._value_to_level",
+    "DataProcessing._statement_indices",
+    "DataProcessing.features_to_statements",
+    "DataProcessing.features_to_caption",
+    "DataProcessing.features_to_indicators",
+    "DataProcessing.features_to_levels_batch",
+    "DataProcessing.features_to_indicators_batch",
+)
+"""The level and statement code whose source is part of caption_rules_hash()."""
+
+
+def caption_rules_hash() -> str:
+    """Short SHA-256 of the level and statement rules: templates, event and
+    undefined statements, level names, quantiles and the source of
+    CAPTION_RULE_FUNCTIONS. Recorded with the fitted percentiles; a change
+    makes them stale (other edits of this file do not)."""
+    sources = {}
+    for name in CAPTION_RULE_FUNCTIONS:
+        obj = globals()[name.split(".")[0]]
+        for attr in name.split(".")[1:]:
+            obj = getattr(obj, attr)
+        sources[name] = hashlib.sha256(inspect.getsource(obj).encode()).hexdigest()
+    blob = json.dumps(
+        {
+            "numeric_templates": NUMERIC_TEMPLATES,
+            "event_statements": EVENT_STATEMENTS,
+            "undefined_statements": UNDEFINED_STATEMENTS,
+            "level_names": LEVEL_NAMES,
+            "quantiles": PERCENTILE_QUANTILES,
+            "sources": sources,
+        },
+        sort_keys=True,
+    ).encode()
+    return hashlib.sha256(blob).hexdigest()[:16]
+
+
 def unreachable_levels(cuts) -> list[str]:
     """Levels that no value can reach for 4 cut points (right-closed bins).
 
@@ -217,13 +257,15 @@ def assess_percentile_provenance(percentiles_path: str | Path, split: dict) -> d
             pids_match_train_exactly (bool), missing_train_pids, extra_pids,
             duplicate_pids, leaked_validation_pids, leaked_test_pids (sorted lists),
             n_windows (int | None), feature_params_hash_matches,
-            window_params_hash_matches (bool), problems (list[str]) and ok (bool).
+            window_params_hash_matches, caption_rules_hash_matches (bool),
+            problems (list[str]) and ok (bool).
         ok is True iff the meta file exists and is well formed, its sha256 equals
         the .npy's, its seed equals the split seed, its participant IDs equal
         split['train'] exactly (order-insensitive, without duplicates), and its
-        feature_params_hash and window_params_hash equal the current ones (which
-        include the source of caption_features.py and windowing.py), i.e. the
-        percentiles are not stale.
+        feature_params_hash, window_params_hash and caption_rules_hash equal the
+        current ones (which include the source of caption_features.py,
+        feature_cache.py, windowing.py and the level/statement code of this
+        file), i.e. the percentiles are not stale.
     """
     percentiles_path = Path(percentiles_path)
     meta_path = percentile_meta_path(percentiles_path)
@@ -244,6 +286,7 @@ def assess_percentile_provenance(percentiles_path: str | Path, split: dict) -> d
         "n_windows": None,
         "feature_params_hash_matches": False,
         "window_params_hash_matches": False,
+        "caption_rules_hash_matches": False,
         "problems": [],
         "ok": False,
     }
@@ -305,14 +348,18 @@ def assess_percentile_provenance(percentiles_path: str | Path, split: dict) -> d
     if not result["sha256_matches"]:
         problems.append("sha256 in the provenance file does not match the .npy file")
 
-    current = {"feature_params_hash": feature_params_hash(), "window_params_hash": window_params_hash()}
+    current = {
+        "feature_params_hash": feature_params_hash(),
+        "window_params_hash": window_params_hash(),
+        "caption_rules_hash": caption_rules_hash(),
+    }
     for key, value in current.items():
         matches = meta.get(key) == value
         result[f"{key}_matches"] = matches
         if not matches:
             problems.append(
                 f"stale percentiles: {key} {meta.get(key)!r} != current {value!r} "
-                "(feature or windowing code/parameters changed; re-run src/main.py)"
+                "(feature, windowing or level/statement code or parameters changed; re-run src/main.py)"
             )
 
     result["ok"] = not problems
@@ -495,6 +542,7 @@ class DataProcessing:
         meta.update({
             "feature_params_hash": feature_params_hash(),
             "window_params_hash": window_params_hash(),
+            "caption_rules_hash": caption_rules_hash(),
             "participant_ids": list(self.percentiles_participant_ids),
             "n_participants": len(self.percentiles_participant_ids),
             "split_seed": split_seed,
