@@ -32,7 +32,9 @@ classes the alphabetically first wins (as pandas' sorted ``Series.mode()``).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -253,13 +255,30 @@ class TestParticipantError(ValueError):
     """Raised when a test participant's raw data is requested without an explicit opt-in."""
 
 
-def read_recording(path) -> pd.DataFrame:
+def test_pid_of_path(path) -> str | None:
+    """'P123' if the file name is a test participant's recording (P101-P151), else None."""
+    match = re.match(r"(P\d{3})\.csv(\.gz)?$", Path(path).name)
+    if match and TEST_PID_RANGE[0] <= int(match.group(1)[1:]) <= TEST_PID_RANGE[1]:
+        return match.group(1)
+    return None
+
+
+def read_recording(path, include_test: bool = False) -> pd.DataFrame:
     """Reads one CAPTURE-24 participant file (time, x, y, z, annotation).
 
-    Low-level reader without a test-people guard: callers must have checked
-    the participant first (DataProcessing.load(), preprocess.process_one() and
-    preprocess.check_pids() refuse P101-P151 unless include_test is given).
+    Raises:
+        TestParticipantError: If the file is a test participant's (P101-P151)
+            and include_test is not True (pre-registration: test people are read
+            only for the logged benchmark reproduction and the final test).
+            Callers that may read test people pass their own opt-in through
+            explicitly (DataProcessing.load(), preprocess.process_one(),
+            benchmark_reproduction.benchmark_inputs()).
     """
+    test_pid = test_pid_of_path(path)
+    if test_pid is not None and include_test is not True:
+        raise TestParticipantError(
+            f"Refusing to read test participant {test_pid}; pass include_test=True explicitly."
+        )
     return pd.read_csv(
         path,
         compression="gzip",

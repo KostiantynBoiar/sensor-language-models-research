@@ -61,7 +61,7 @@ def process_one(pid: str, data_dir: str, processed_dir: str, force: bool,
     data_dir = Path(data_dir)
     ann_dict = pd.read_csv(data_dir / "annotation-label-dictionary.csv")
     lookup = W.annotation_class_lookup(ann_dict)
-    df = W.read_recording(data_dir / f"{pid}.csv.gz")
+    df = W.read_recording(data_dir / f"{pid}.csv.gz", include_test=include_test)
     n_samples = len(df)
     raw_ann = df["annotation"]
     unknown = sorted(set(raw_ann.dropna().astype(str).unique()) - set(lookup))

@@ -341,7 +341,7 @@ class DataProcessing:
             raise TestParticipantError(
                 f"Refusing to read test participant {participant_id}; pass include_test=True explicitly."
             )
-        return read_recording(self.data_dir / f"{participant_id}.csv.gz")
+        return read_recording(self.data_dir / f"{participant_id}.csv.gz", include_test=include_test)
 
     def load_processed(self, participant_id: str, mmap: bool = True) -> WindowSet:
         """Loads a participant's cached windows (written by preprocess.py),

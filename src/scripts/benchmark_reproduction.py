@@ -113,7 +113,7 @@ def benchmark_inputs(pid: str, data_dir: str, include_test: bool = False) -> dic
     ann_dict = pd.read_csv(data_dir / "annotation-label-dictionary.csv")
     lookup = W.annotation_class_lookup(ann_dict)
     check_pids([pid], include_test)
-    df = W.read_recording(data_dir / f"{pid}.csv.gz")
+    df = W.read_recording(data_dir / f"{pid}.csv.gz", include_test=include_test)
     ws = W.windows_from_dataframe(df, lookup, W.intensity_class_lookup(ann_dict))
     labelled = ws.y >= 0
     t, y, walmsley = ws.t[labelled], ws.y[labelled], ws.y_walmsley[labelled]
