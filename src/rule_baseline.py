@@ -223,15 +223,28 @@ def build_inputs(train: dict, val: dict, dp: DataProcessing) -> tuple[dict, dict
 # Scoring and selection
 # --------------------------------------------------------------------------- #
 
+def balanced_accuracy(y_true: np.ndarray, y_pred: np.ndarray, labels: list[int]) -> float:
+    """Mean recall over the classes of labels that occur in y_true (sklearn's
+    balanced_accuracy_score, which has no labels argument, on a confusion
+    matrix pinned to labels)."""
+    from sklearn import metrics
+
+    cm = metrics.confusion_matrix(y_true, y_pred, labels=labels)
+    support = cm.sum(axis=1)
+    present = support > 0
+    return float(np.mean(np.diag(cm)[present] / support[present]))
+
+
 def score(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
+    """Validation metrics on the fixed 10-class list (labels pinned to 0..9)."""
     from sklearn import metrics
 
     labels = list(range(N_CLASSES))
     f1 = metrics.f1_score(y_true, y_pred, labels=labels, average=None, zero_division=0)
     return {
         "macro_f1": float(f1.mean()),
-        "balanced_accuracy": float(metrics.balanced_accuracy_score(y_true, y_pred)),
-        "cohen_kappa": float(metrics.cohen_kappa_score(y_true, y_pred)),
+        "balanced_accuracy": balanced_accuracy(y_true, y_pred, labels),
+        "cohen_kappa": float(metrics.cohen_kappa_score(y_true, y_pred, labels=labels)),
         "accuracy": float(metrics.accuracy_score(y_true, y_pred)),
         "per_class_f1": {W.ACTIVITY_CLASSES[k]: float(f1[k]) for k in labels},
     }

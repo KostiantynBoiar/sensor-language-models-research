@@ -180,3 +180,22 @@ def test_score_has_all_classes():
     y = np.arange(20) % 10
     s = rb.score(y, y)
     assert s["macro_f1"] == 1.0 and set(s["per_class_f1"]) == set(W.ACTIVITY_CLASSES)
+
+
+def test_score_matches_sklearn_with_pinned_labels():
+    import warnings
+
+    from sklearn import metrics
+
+    rng = np.random.default_rng(0)
+    y_true = rng.integers(0, 8, 5000)                 # classes 8, 9 absent from the truth
+    y_pred = np.where(rng.random(5000) < 0.6, y_true, rng.integers(0, 10, 5000))
+    s = rb.score(y_true, y_pred)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        expected_bacc = metrics.balanced_accuracy_score(y_true, y_pred)
+    assert s["balanced_accuracy"] == expected_bacc
+    assert s["cohen_kappa"] == metrics.cohen_kappa_score(y_true, y_pred)
+    # pinned labels: predicting only one class still gives a defined score
+    one = rb.score(y_true, np.zeros_like(y_true))
+    assert one["cohen_kappa"] == 0.0 and 0 < one["balanced_accuracy"] < 1
