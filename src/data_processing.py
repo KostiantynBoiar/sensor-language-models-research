@@ -134,9 +134,10 @@ CAPTION_RULE_FUNCTIONS: tuple[str, ...] = (
 
 def caption_rules_hash() -> str:
     """Short SHA-256 of the level and statement rules: templates, event and
-    undefined statements, level names, quantiles and the source of
-    CAPTION_RULE_FUNCTIONS. Recorded with the fitted percentiles; a change
-    makes them stale (other edits of this file do not)."""
+    undefined statements, level names, quantiles, ALL_STATEMENTS as an ordered
+    list (the indicator column order) and the source of CAPTION_RULE_FUNCTIONS.
+    Recorded with the fitted percentiles; a change makes them stale (other
+    edits of this file do not)."""
     sources = {}
     for name in CAPTION_RULE_FUNCTIONS:
         obj = globals()[name.split(".")[0]]
@@ -150,6 +151,7 @@ def caption_rules_hash() -> str:
             "undefined_statements": UNDEFINED_STATEMENTS,
             "level_names": LEVEL_NAMES,
             "quantiles": PERCENTILE_QUANTILES,
+            "all_statements_ordered": list(ALL_STATEMENTS),
             "sources": sources,
         },
         sort_keys=True,

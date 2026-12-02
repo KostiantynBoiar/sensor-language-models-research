@@ -579,3 +579,17 @@ def test_caption_rules_hash_ignores_unrelated_code(monkeypatch):
     before = data_processing.caption_rules_hash()
     monkeypatch.setattr(data_processing, "load_split", lambda path: {})
     assert data_processing.caption_rules_hash() == before
+
+
+def test_caption_rules_hash_covers_statement_order(monkeypatch):
+    # the indicator columns follow ALL_STATEMENTS; reordering them (e.g. the
+    # insertion order of UNDEFINED_STATEMENTS) must make percentiles stale
+    import data_processing
+
+    before = data_processing.caption_rules_hash()
+    swapped = list(data_processing.ALL_STATEMENTS)
+    swapped[-2], swapped[-1] = swapped[-1], swapped[-2]
+    monkeypatch.setattr(data_processing, "ALL_STATEMENTS", tuple(swapped))
+    assert data_processing.caption_rules_hash() != before
+    monkeypatch.setattr(data_processing, "ALL_STATEMENTS", tuple(sorted(swapped)))
+    assert data_processing.caption_rules_hash() != before
