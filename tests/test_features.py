@@ -4,6 +4,7 @@ DataValidator.validate_feature_unit_tests)."""
 import numpy as np
 
 from data_validation import DataValidator
+import caption_features as cf
 
 FS = 30
 SHAPE = (300, 3)
@@ -51,7 +52,9 @@ def test_shape_dtype_finite(dp):
         features = dp.compute_caption_features(window)
         assert features.shape == (37,)
         assert features.dtype == np.float32
-        assert np.all(np.isfinite(features))
+        nan = set(np.flatnonzero(np.isnan(features)))
+        assert nan <= set(cf.RHYTHM_FEATURES) | set(cf.ROLL_FEATURES)   # undefined, never inf
+        assert np.isfinite(features[~np.isnan(features)]).all()
 
 
 def test_statistical_feature_consistency(dp):
@@ -75,7 +78,6 @@ def test_validator_feature_unit_tests_pass(data_dir, split_dir):
 
 import pytest  # noqa: E402
 
-import caption_features as cf  # noqa: E402
 
 T = np.arange(300) / FS
 
@@ -169,9 +171,9 @@ def test_peak_min_distance(dp):
     assert features[30] < 80
 
 
-def test_flat_window_spectrum_is_zero(dp):
+def test_flat_window_has_no_dominant_rhythm(dp):
     features = dp.compute_caption_features(still_window())
-    assert features[32] == 0.0 and features[33] == 0.0
+    assert np.isnan(features[32]) and np.isnan(features[33])
     assert features[30] == 0 and features[31] == 0
 
 
@@ -298,11 +300,16 @@ def test_roll_rotation_deviation_and_trend(dp, start):
 
 def test_roll_undefined_when_forearm_vertical(dp):
     # Forearm pointing down (pitch -80): roll is meaningless and swings wildly
-    # with small x/z noise; all roll features take the documented fill value.
+    # with small x/z noise; all roll features are undefined (NaN), nothing else.
     rng = np.random.default_rng(6)
     window = roll_window(rng.uniform(-180, 180, 300), pitch_deg=-80.0)
     features = dp.compute_caption_features(window)
-    np.testing.assert_array_equal(features[[20, 21, 22, 23, 29]], cf.ROLL_UNDEFINED_VALUE)
+    assert np.isnan(cf.ROLL_UNDEFINED_VALUE)
+    assert np.isnan(features[list(cf.ROLL_FEATURES)]).all()
+    roll_free = np.delete(features, list(cf.ROLL_FEATURES) + list(cf.RHYTHM_FEATURES))
+    assert np.isfinite(roll_free).all()
+    batch = dp.compute_caption_features_batch(window[None])[0]
+    np.testing.assert_array_equal(np.isnan(batch), np.isnan(features))
     assert features[35] == 0.0                                # no pitch change, roll ignored
 
 
@@ -338,11 +345,14 @@ def test_circular_range_handles_wrap():
 
 @pytest.mark.parametrize("std_g", [0.002, 0.008])
 def test_quiet_window_has_no_dominant_frequency(dp, std_g):
-    # Movement std below STILL_STD_G: frequency and share are 0, not the
-    # arg-max of noise.
+    # Movement std below STILL_STD_G: frequency and share are undefined (NaN),
+    # not the arg-max of noise and not a fake 0; nothing else is NaN.
     rng = np.random.default_rng(7)
     features = dp.compute_caption_features(movement_window(rng.normal(0, std_g, 300)))
-    assert features[32] == 0.0 and features[33] == 0.0
+    assert np.isnan(features[32]) and np.isnan(features[33])
+    assert np.isnan(features).sum() == 2
+    assert features[36] == 0.0                                # not rhythmic
+    assert features[30] >= 0 and features[31] >= 0            # peak counts stay defined
 
 
 def test_moving_window_keeps_dominant_frequency(dp):
@@ -363,3 +373,21 @@ def test_batch_equals_single_for_roll_edge_cases(dp):
     batch = np.stack(windows)
     expected = np.stack([dp.compute_caption_features(w) for w in batch])
     np.testing.assert_allclose(dp.compute_caption_features_batch(batch), expected, rtol=1e-4, atol=1e-3)
+
+
+def test_only_documented_groups_can_be_nan(dp):
+    rng = np.random.default_rng(9)
+    windows = np.stack([
+        roll_window(rng.uniform(-180, 180, 300), pitch_deg=-80.0),   # roll undefined
+        movement_window(rng.normal(0, 0.002, 300)),                  # no rhythm
+        movement_window(0.3 * np.sin(2 * np.pi * 1.5 * T)),          # defined
+    ])
+    feats = dp.compute_caption_features_batch(windows)
+    nan_cols = set(np.flatnonzero(np.isnan(feats).any(axis=0)))
+    allowed = set(cf.ROLL_FEATURES) | set(cf.RHYTHM_FEATURES)
+    assert nan_cols <= allowed
+    for cols in cf.UNDEFINED_FEATURE_GROUPS.values():
+        group = np.isnan(feats[:, list(cols)])
+        assert (group.all(axis=1) | ~group.any(axis=1)).all()         # all or none of a group
+    assert np.isfinite(feats[2]).all()
+    assert cf.FEATURE_PARAMS["version"] == 3

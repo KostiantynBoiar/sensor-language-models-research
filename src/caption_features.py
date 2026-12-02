@@ -21,8 +21,15 @@ roll_statistics():
         wrapped to [-180, 180) (so 22 <= 0 <= 23; 23 - 22 is the spread)
     29  pooled least-squares slope of roll unwrapped within each run of
         consecutive defined samples (degrees per second)
-A window without any defined roll sample gets ROLL_UNDEFINED_VALUE (0) for all
-five. The other channels keep linear statistics (mean, std, min, max). All detector thresholds below are fixed physical values (g,
+A window without any defined roll sample gets NaN (ROLL_UNDEFINED_VALUE) for
+all five: roll is undefined there, and a fill value such as 0 would read as a
+real posture. Likewise, a window whose acceleration magnitude hardly varies
+(std < SPECTRUM_MIN_STD_G) gets NaN for the dominant frequency (32) and its
+power share (33): there is no rhythm whose frequency could be named. Captions
+state both explicitly ("Wrist roll is undefined.", "There is no dominant
+rhythm."; see data_processing.py) and the level cut points are fitted on the
+defined values only. UNDEFINED_FEATURE_GROUPS lists these columns; no other
+feature is ever NaN. The other channels keep linear statistics (mean, std, min, max). All detector thresholds below are fixed physical values (g,
 degrees, Hz, s), chosen from physical reasoning and sanity-checked for
 prevalence on training people only, without labels (proposal: "fixed
 physical thresholds ... set on the training people's signal").
@@ -68,9 +75,30 @@ straight up or down (|pitch| near 90 degrees, gimbal lock), where tiny
 movements swing it by up to 180 degrees. Roll features and the angle-shift
 detector use only samples with |pitch| <= 60 degrees."""
 
-ROLL_UNDEFINED_VALUE = 0.0
+ROLL_UNDEFINED_VALUE = float("nan")
 """Value of the five roll features (mean, std, min, max, trend) in a window
-with no sample where roll is defined (forearm near vertical throughout)."""
+with no sample where roll is defined (forearm near vertical throughout): NaN,
+i.e. undefined, not a fake 0-degree posture."""
+
+NO_RHYTHM_VALUE = float("nan")
+"""Value of the dominant frequency and its power share in a window without
+rhythm (acceleration-magnitude std below SPECTRUM_MIN_STD_G)."""
+
+ROLL_FEATURES: tuple[int, ...] = (20, 21, 22, 23, 29)
+"""Columns of the roll features: circular mean, std, min and max deviation, trend."""
+
+RHYTHM_FEATURES: tuple[int, ...] = (32, 33)
+"""Columns that are meaningless without a rhythm: dominant frequency and its
+power share. The other movement features stay defined in a quiet window: the
+peak and drop counts are a true 0, the rhythmic-movement event is a true
+'absent' (it needs std >= RHYTHM_MIN_STD_G > SPECTRUM_MIN_STD_G), and the
+trends and statistics of acceleration magnitude are ordinary numbers."""
+
+UNDEFINED_FEATURE_GROUPS: dict[str, tuple[int, ...]] = {
+    "roll": ROLL_FEATURES,
+    "no_rhythm": RHYTHM_FEATURES,
+}
+"""Feature columns that are NaN together when undefined; no other column is ever NaN."""
 
 ROLL_MEAN_BRANCH_DEG = -156.0
 """Branch cut of the reported circular mean of roll: the mean is given in
@@ -113,8 +141,9 @@ insensitive to small calibration offsets of |a|."""
 SPECTRUM_MIN_STD_G = STILL_STD_G
 """If acceleration magnitude over the whole window varies by less than STILL_STD_G
 (0.01 g std, the stillness threshold), the window has no movement whose
-frequency could be named: dominant frequency 0 Hz and power share 0 instead
-of the arg-max of the noise spectrum (in such windows the arg-max is spread
+frequency could be named: dominant frequency and power share are NaN
+(NO_RHYTHM_VALUE, "There is no dominant rhythm.") instead of the arg-max of
+the noise spectrum (in such windows the arg-max is spread
 over the whole band, so half of all windows would otherwise get a random,
 mostly 'high', dominant frequency)."""
 
@@ -147,6 +176,41 @@ leakage); summing the 3 bins makes the test independent of where the tone falls.
 RHYTHM_MIN_STD_G = 0.05
 """Minimum std of acceleration magnitude (g) for rhythmic movement, so that a
 periodic-looking ripple in a nearly still window is not called rhythmic."""
+
+
+def undefined_mask(features: np.ndarray) -> dict[str, np.ndarray]:
+    """{group: (N,) bool} windows whose UNDEFINED_FEATURE_GROUPS columns are NaN.
+
+    Raises:
+        ValueError: If a group is only partly NaN, or a column outside the
+            groups is NaN (a bug, not an undefined value).
+    """
+    features = np.atleast_2d(np.asarray(features))
+    nan = np.isnan(features)
+    grouped = [c for cols in UNDEFINED_FEATURE_GROUPS.values() for c in cols]
+    other = np.delete(nan, grouped, axis=1)
+    if other.any():
+        bad = sorted(set(np.flatnonzero(nan.any(axis=0))) - set(grouped))
+        raise ValueError(f"NaN in feature columns {bad}, which are never undefined")
+    out = {}
+    for name, cols in UNDEFINED_FEATURE_GROUPS.items():
+        group = nan[:, list(cols)]
+        if (group.any(axis=1) & ~group.all(axis=1)).any():
+            raise ValueError(f"feature group '{name}' {list(cols)} is only partly NaN")
+        out[name] = group.all(axis=1)
+    return out
+
+
+def features_finite_or_undefined(features: np.ndarray) -> bool:
+    """True iff features are finite except whole UNDEFINED_FEATURE_GROUPS set to NaN."""
+    features = np.atleast_2d(np.asarray(features))
+    if np.isinf(features).any():
+        return False
+    try:
+        undefined_mask(features)
+    except ValueError:
+        return False
+    return True
 
 
 def _sos():
@@ -208,7 +272,7 @@ def roll_statistics(pitch: np.ndarray, roll: np.ndarray) -> dict[str, np.ndarray
         {"mean", "std", "min", "max", "trend", "range"}, each (...,) float64.
         "range" is the circular range (shortest arc holding all defined samples),
         used by the angle-shift event. Windows with no defined sample get
-        ROLL_UNDEFINED_VALUE for the five features and range 0.
+        ROLL_UNDEFINED_VALUE (NaN) for the five features and range 0.
     """
     pitch = np.asarray(pitch, dtype=np.float64)
     roll = np.asarray(roll, dtype=np.float64)
@@ -298,12 +362,12 @@ def _spectrum(movement: np.ndarray):
         + peak_power
         + np.take_along_axis(padded, hi[..., None], axis=-1)[..., 0]
     )
-    flat = movement.std(axis=-1) < SPECTRUM_MIN_STD_G
+    flat = (movement.std(axis=-1) < SPECTRUM_MIN_STD_G) | (nondc <= 0)
     safe = np.where(nondc > 0, nondc, 1.0)
-    freq = np.where(flat, 0.0, _FREQS[peak])
-    share = np.where(flat, 0.0, peak_power / safe)
+    freq = np.where(flat, NO_RHYTHM_VALUE, _FREQS[peak])
+    share = np.where(flat, NO_RHYTHM_VALUE, np.minimum(peak_power / safe, 1.0))
     share3 = np.where(flat, 0.0, np.minimum(neigh / safe, 1.0))
-    return freq, np.minimum(share, 1.0), share3
+    return freq, share, share3
 
 
 def _longest_true_run(mask: np.ndarray) -> np.ndarray:
@@ -396,20 +460,23 @@ def compute_features(window: np.ndarray) -> np.ndarray:
     freqs = np.fft.rfftfreq(len(movement), d=1 / FS)
     band = np.flatnonzero((freqs >= FREQ_BAND_HZ[0]) & (freqs <= FREQ_BAND_HZ[1]))
     nondc = power[1:].sum()
-    if movement.std() < SPECTRUM_MIN_STD_G or nondc <= 0:
-        dom_freq = share = share3 = 0.0
-    else:
+    has_rhythm = not (movement.std() < SPECTRUM_MIN_STD_G or nondc <= 0)
+    if has_rhythm:
         k = band[np.argmax(power[band])]
         dom_freq = freqs[k]
-        share = power[k] / nondc
+        share = min(power[k] / nondc, 1.0)
         share3 = power[max(k - 1, 1): k + 2].sum() / nondc
-    features += [dom_freq, min(share, 1.0)]
+    else:
+        dom_freq = share = NO_RHYTHM_VALUE
+        share3 = 0.0
+    features += [dom_freq, share]
 
     seg_std = _segment_std(movement)
     still = _longest_true_run(seg_std < STILL_STD_G) >= _STILL_RUN
     shift = bool(_angle_shift(pitch, np.float64(roll_stats["range"])))
     rhythmic = (
-        RHYTHM_BAND_HZ[0] <= dom_freq <= RHYTHM_BAND_HZ[1]
+        has_rhythm
+        and RHYTHM_BAND_HZ[0] <= dom_freq <= RHYTHM_BAND_HZ[1]
         and share3 >= RHYTHM_MIN_SHARE
         and movement.std() >= RHYTHM_MIN_STD_G
     )
@@ -462,7 +529,7 @@ def _batch(w: np.ndarray) -> np.ndarray:
     shift = _angle_shift(pitch, roll_stats["range"])
     mstd = movement.std(axis=-1)
     rhythmic = (
-        (freq >= RHYTHM_BAND_HZ[0]) & (freq <= RHYTHM_BAND_HZ[1])
+        ~np.isnan(freq) & (freq >= RHYTHM_BAND_HZ[0]) & (freq <= RHYTHM_BAND_HZ[1])
         & (share3 >= RHYTHM_MIN_SHARE) & (mstd >= RHYTHM_MIN_STD_G)
     )
     feats[:, 34], feats[:, 35], feats[:, 36] = still, shift, rhythmic
@@ -470,7 +537,7 @@ def _batch(w: np.ndarray) -> np.ndarray:
 
 
 FEATURE_PARAMS: dict = {
-    "version": 2,
+    "version": 3,
     "fs": FS,
     "gravity": {"filter": "butterworth sosfiltfilt", "order": GRAVITY_ORDER,
                 "cutoff_hz": GRAVITY_CUTOFF_HZ, "padtype": GRAVITY_PADTYPE, "padlen": GRAVITY_PADLEN},
@@ -479,7 +546,9 @@ FEATURE_PARAMS: dict = {
                "sqrt(-2 ln R), min/max deviation from the circular mean wrapped to [-180, 180), "
                "pooled within-run slope of run-unwrapped roll"),
     "roll_max_pitch_deg": ROLL_MAX_PITCH_DEG,
-    "roll_undefined_value": ROLL_UNDEFINED_VALUE,
+    "roll_undefined_value": "nan",
+    "no_rhythm_value": "nan",
+    "undefined_feature_groups": {k: list(v) for k, v in UNDEFINED_FEATURE_GROUPS.items()},
     "roll_mean_branch_deg": ROLL_MEAN_BRANCH_DEG,
     "roll_min_resultant": ROLL_MIN_RESULTANT,
     "trend": "least-squares slope per second",

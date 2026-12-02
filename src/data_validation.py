@@ -6,7 +6,10 @@ import pandas as pd
 from scipy import signal
 
 try:
-    from caption_features import FREQ_BAND_HZ, ROLL_MEAN_BRANCH_DEG, gravity, pitch_roll_deg
+    from caption_features import (
+        FREQ_BAND_HZ, RHYTHM_FEATURES, ROLL_MEAN_BRANCH_DEG, features_finite_or_undefined, gravity,
+        pitch_roll_deg,
+    )
     from processed_cache import is_test_pid
     from data_processing import (
         NUMERIC_TEMPLATES,
@@ -24,7 +27,10 @@ try:
         find_label_word_leaks,
     )
 except ImportError:
-    from src.caption_features import FREQ_BAND_HZ, ROLL_MEAN_BRANCH_DEG, gravity, pitch_roll_deg
+    from src.caption_features import (
+        FREQ_BAND_HZ, RHYTHM_FEATURES, ROLL_MEAN_BRANCH_DEG, features_finite_or_undefined, gravity,
+        pitch_roll_deg,
+    )
     from src.processed_cache import is_test_pid
     from src.data_processing import (
         NUMERIC_TEMPLATES,
@@ -443,7 +449,9 @@ class DataValidator:
         """Validates numerical integrity of derived channels and computed features (from the cache).
 
         Checks:
-        - All resampled window values and features are finite.
+        - All resampled window values are finite; features are finite except the
+          documented undefined groups (roll features, no-rhythm features), which
+          are NaN all together or not at all.
         - Six derived channels (x, y, z, movement, pitch, roll) have shape (300,).
         - Gravity pitch (degrees) lies within [-90, 90].
         - Gravity roll (degrees) lies within [-180, 180]; the roll mean feature lies in
@@ -451,10 +459,11 @@ class DataValidator:
           features (deviations from the circular mean) satisfy -180 <= min <= 0 <= max < 180.
         - The 20 linear statistical features (x, y, z, movement, pitch) satisfy
           min <= mean <= max and std >= 0; roll std >= 0.
-        - Dominant frequency is 0 or within the search band; power share in [0, 1];
+        - Dominant frequency is NaN (no rhythm) or within the search band; power share in [0, 1];
           peak/drop counts are non-negative integers.
         - 3 event features are strictly binary (0.0 or 1.0).
-        - Cached features equal a fresh batch computation on the inspected windows.
+        - Cached features equal a fresh batch computation on the inspected windows
+          (NaN in the same places).
 
         Args:
             participant_ids: Participants to validate (their caches must exist).
@@ -468,7 +477,7 @@ class DataValidator:
             X = np.asarray(self.dp.load_processed(pid).X[:max_windows_per_pid])
             feats = np.asarray(load_or_compute_features(pid, self.dp.processed_dir, write=False)[:max_windows_per_pid])
             total_checked += len(X)
-            if not (np.isfinite(X).all() and np.isfinite(feats).all()):
+            if not (np.isfinite(X).all() and features_finite_or_undefined(feats)):
                 all_finite = False
             if X.shape[1:] != (300, 3):
                 channel_shapes_ok = False
@@ -494,7 +503,7 @@ class DataValidator:
                 statistical_ok = False
             counts = feats[:, 30:32]
             freq, share = feats[:, 32], feats[:, 33]
-            band_ok = (freq == 0) | ((freq >= FREQ_BAND_HZ[0] - 1e-6) & (freq <= FREQ_BAND_HZ[1] + 1e-6))
+            band_ok = np.isnan(freq) | ((freq >= FREQ_BAND_HZ[0] - 1e-6) & (freq <= FREQ_BAND_HZ[1] + 1e-6))
             if (
                 np.any(counts < 0) or np.any(counts != np.round(counts))
                 or not band_ok.all() or np.any(share < 0) or np.any(share > 1 + 1e-5)
@@ -503,7 +512,7 @@ class DataValidator:
             if not np.isin(feats[:, 34:], (0.0, 1.0)).all():
                 events_binary = False
             fresh = self.dp.compute_caption_features_batch(X[:200])
-            if not np.allclose(fresh, feats[:200], rtol=1e-5, atol=1e-5):
+            if not np.allclose(fresh, feats[:200], rtol=1e-5, atol=1e-5, equal_nan=True):
                 statistical_ok = structural_ok = False
 
         all_valid = (
@@ -675,7 +684,8 @@ class DataValidator:
         3. Rhythmic movement test: Synthesized 1.5 Hz sine wave on magnitude. Must produce
            rhythmic_event = 1.0, dominant frequency within [1.4, 1.6] Hz, and power share > 0.3.
         4. Dimensionality and data type test: Feature output must be shape (37,), float32,
-           and contain strictly finite values.
+           finite except the documented undefined values: the still window has no
+           dominant rhythm, so exactly its dominant frequency and power share are NaN.
 
         Returns:
             FeatureUnitTestResult indicating pass/fail status for each synthetic signal test.
@@ -711,10 +721,13 @@ class DataValidator:
         )
 
         # Test 4: Dimension and Type
+        rhythm_cols = list(RHYTHM_FEATURES)
         dim_type_passed = (
             still_feats.shape == (37,)
             and still_feats.dtype == np.float32
-            and bool(np.all(np.isfinite(still_feats)))
+            and bool(np.isnan(still_feats[rhythm_cols]).all())
+            and bool(np.all(np.isfinite(np.delete(still_feats, rhythm_cols))))
+            and bool(np.all(np.isfinite(rhythmic_feats)))
         )
 
         all_passed = (
