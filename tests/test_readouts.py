@@ -99,3 +99,19 @@ def test_rff_dimension_and_standardiser_from_training_only():
     assert model.W_.shape == (4, R.RFF_DIM)
     assert model._features(X[:3]).shape == (3, R.RFF_DIM)
     np.testing.assert_allclose(model.scaler_.mean_, X.astype(np.float64).mean(axis=0), rtol=1e-6)
+
+
+@pytest.mark.parametrize("chunk", [8 * 300 * 2, 8 * 7 * 3, 1, 256 * 2**20])
+def test_standardiser_blocks_are_bit_identical_to_whole_array(monkeypatch, chunk):
+    # small blocks force many column / row chunks; the result must not change
+    rng = np.random.default_rng(1)
+    X = (rng.normal(size=(300, 7)) * rng.uniform(0.01, 100, size=7) + 5).astype(np.float32)
+    X[:, 3] = 2.0                                     # constant column -> scale 1
+    monkeypatch.setattr(R, "STANDARDISER_CHUNK_BYTES", chunk)
+    s = R.Standardiser().fit(X)
+    X64 = X.astype(np.float64)
+    np.testing.assert_array_equal(s.mean_, X64.mean(axis=0))
+    std = X64.std(axis=0)
+    np.testing.assert_array_equal(s.scale_, np.where(std > 0, std, 1.0))
+    np.testing.assert_array_equal(s.transform(X), ((X64 - s.mean_) / s.scale_).astype(np.float32))
+    assert s.transform(X, dtype=np.float64).dtype == np.float64

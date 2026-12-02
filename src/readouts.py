@@ -96,22 +96,50 @@ def class_balanced_weights(y: np.ndarray, n_classes: int) -> np.ndarray:
     return weights
 
 
+STANDARDISER_CHUNK_BYTES = 256 * 2**20
+"""Size of the float64 blocks the Standardiser works on, so that a large probe
+input (e.g. 500k x 1,024 float32) is never copied to float64 as a whole."""
+
+
 @dataclass
 class Standardiser:
-    """Column mean / std from the training inputs only (std 0 -> 1)."""
+    """Column mean / std from the training inputs only (std 0 -> 1).
+
+    Computed in float64 on blocks of columns (fit) or rows (transform), never
+    on a float64 copy of the whole input. Column blocks (at least 2 wide)
+    reduce over the rows in the same order as the whole array, so the result
+    is bit-identical to X.astype(float64).mean(axis=0) / .std(axis=0).
+    """
 
     mean_: np.ndarray | None = None
     scale_: np.ndarray | None = None
 
     def fit(self, X: np.ndarray) -> "Standardiser":
-        X = np.asarray(X, dtype=np.float64)
-        self.mean_ = X.mean(axis=0)
-        std = X.std(axis=0)
+        X = np.asarray(X)
+        n, d = X.shape
+        # blocks of >= 2 columns: numpy reduces a single column pairwise but
+        # several columns row by row, as on the whole array
+        step = max(2, STANDARDISER_CHUNK_BYTES // (8 * max(n, 1)))
+        bounds = list(range(0, d, step)) + [d]
+        if len(bounds) > 2 and bounds[-1] - bounds[-2] == 1:
+            del bounds[-2]                            # no trailing one-column block
+        mean, std = np.empty(d), np.empty(d)
+        for start, stop in zip(bounds[:-1], bounds[1:]):
+            block = np.asarray(X[:, start:stop], dtype=np.float64)
+            mean[start:stop] = block.mean(axis=0)
+            std[start:stop] = block.std(axis=0)
+        self.mean_ = mean
         self.scale_ = np.where(std > 0, std, 1.0)
         return self
 
     def transform(self, X: np.ndarray, dtype=np.float32) -> np.ndarray:
-        return ((np.asarray(X, dtype=np.float64) - self.mean_) / self.scale_).astype(dtype)
+        X = np.asarray(X)
+        out = np.empty(X.shape, dtype=dtype)
+        step = max(1, STANDARDISER_CHUNK_BYTES // (8 * max(X.shape[1], 1)))
+        for start in range(0, len(X), step):
+            block = np.asarray(X[start:start + step], dtype=np.float64)
+            out[start:start + step] = ((block - self.mean_) / self.scale_).astype(dtype)
+        return out
 
 
 class Readout:
