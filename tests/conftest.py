@@ -115,3 +115,24 @@ def real_split_file() -> Path:
     if not REAL_SPLIT_FILE.exists():
         pytest.skip(f"Real split file not found at {REAL_SPLIT_FILE}")
     return REAL_SPLIT_FILE
+
+
+@pytest.fixture(autouse=True)
+def _never_read_real_test_people(monkeypatch):
+    """No test may read the real raw files of the test people P101-P151, even
+    with include_test=True: their one-time use is spent. Synthetic test-people
+    files under tmp_path stay readable (the opt-in logic is tested on them)."""
+    import windowing as W
+
+    original = W.read_recording
+
+    def guarded(path, include_test=False):
+        pid = W.test_pid_of_path(path)
+        if pid is not None and Path(path).resolve().is_relative_to(REAL_DATA_DIR.resolve()):
+            raise RuntimeError(f"tests must never read the real test participant {pid}")
+        return original(path, include_test=include_test)
+
+    guarded.__name__ = "guarded_read_recording"
+    monkeypatch.setattr(W, "read_recording", guarded)
+    import data_processing
+    monkeypatch.setattr(data_processing, "read_recording", guarded)

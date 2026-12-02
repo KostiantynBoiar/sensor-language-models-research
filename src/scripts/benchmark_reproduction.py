@@ -24,9 +24,13 @@ Modes:
 * ``--mode dry-run`` (default): development people only - train on the 80
   training people of data/splits/capture24_split.json, test on its 20
   validation people. Writes results/benchmark_reproduction/dry_run_metrics.json.
-* ``--mode final --include-test``: train P001-P100, test P101-P151. Runs once:
-  refuses if results/benchmark_reproduction/metrics.json exists (unless
-  --force) and if no dry run was done. On the test people it computes ONLY the
+* ``--mode final --include-test``: train P001-P100, test P101-P151. Runs once.
+  The re-run guard is tied to fixed paths of the repository, not to --out-dir:
+  it refuses if TEST_ACCESS_LOG.md already logs the benchmark forest
+  reproduction, if <repo>/results/benchmark_reproduction/metrics.json exists,
+  if --out-dir is anything other than that folder, or if no dry run was done.
+  There is no override flag: redoing it would need a deliberate edit of the
+  access log. On the test people it computes ONLY the
   forest's predictions and aggregate metrics (macro-F1, Cohen's kappa,
   Matthews phi, accuracy, per-class F1 and support) plus window and label
   counts; nothing about the test people is written to disk except these
@@ -68,7 +72,13 @@ from preprocess import DEV_PIDS, check_pids
 
 TEST_PIDS = [f"P{i:03d}" for i in range(101, 152)]
 SEED = 42
+REPO_ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = Path("results/benchmark_reproduction")
+FIXED_OUT_DIR = REPO_ROOT / OUT_DIR
+"""Where the final run writes; the re-run guard checks this folder, whatever --out-dir says."""
+TEST_ACCESS_LOG = REPO_ROOT / "TEST_ACCESS_LOG.md"
+FINAL_RUN_LOG_MARKER = "benchmark forest reproduction"
+"""A '## ' heading of TEST_ACCESS_LOG.md containing this text means the one-time run is spent."""
 FINAL_NAME = "metrics.json"
 DRY_NAME = "dry_run_metrics.json"
 DRY_ANNOMODE_NAME = "dry_run_annomode_metrics.json"
@@ -93,6 +103,32 @@ NOTEBOOK_WALMSLEY_TEST_SUPPORT = {
 }
 
 _OFFICIAL: ob.OfficialCode | None = None
+
+
+def final_run_refusals(out_dir: Path) -> list[str]:
+    """Reasons why --mode final must not run (empty list: allowed).
+
+    Tied to fixed repository paths (the access log and FIXED_OUT_DIR), so a
+    different --out-dir cannot bypass it.
+    """
+    reasons = []
+    try:
+        log = TEST_ACCESS_LOG.read_text(encoding="utf-8")
+    except OSError:
+        log = None
+        reasons.append(f"{TEST_ACCESS_LOG} is missing; the test-people access log must exist before any access")
+    if log is not None and any(
+        line.startswith("## ") and FINAL_RUN_LOG_MARKER in line.lower() for line in log.splitlines()
+    ):
+        reasons.append(f"{TEST_ACCESS_LOG.name} logs the {FINAL_RUN_LOG_MARKER} on P101-P151: "
+                       "its one-time use is spent")
+    if (FIXED_OUT_DIR / FINAL_NAME).exists():
+        reasons.append(f"{FIXED_OUT_DIR / FINAL_NAME} exists: the final run has already been done")
+    if Path(out_dir).resolve() != FIXED_OUT_DIR.resolve():
+        reasons.append(f"--out-dir must be {FIXED_OUT_DIR} for --mode final (got {out_dir})")
+    if not (FIXED_OUT_DIR / DRY_NAME).exists():
+        reasons.append(f"no dry run found ({FIXED_OUT_DIR / DRY_NAME}); run --mode dry-run first")
+    return reasons
 
 
 def _init_worker(third_party_dir: str) -> None:
@@ -340,11 +376,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mode", choices=("dry-run", "final"), default="dry-run")
     parser.add_argument("--include-test", action="store_true",
                         help="required for --mode final: allows P101-P151 (logged, one-time use)")
-    parser.add_argument("--force", action="store_true", help="overwrite an existing final metrics.json")
     parser.add_argument("--data-dir", default="data/capture24")
     parser.add_argument("--split-file", default="data/splits/capture24_split.json")
     parser.add_argument("--third-party-dir", default=str(ob.DEFAULT_THIRD_PARTY_DIR))
-    parser.add_argument("--out-dir", default=str(OUT_DIR))
+    parser.add_argument("--out-dir", default=str(FIXED_OUT_DIR),
+                        help="dry runs only; --mode final always uses the fixed results folder")
     parser.add_argument("--dev-feature-cache", default=str(DEV_FEATURE_CACHE))
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--n-jobs", type=int, default=os.cpu_count() or 1)
@@ -358,12 +394,11 @@ def main(argv: list[str] | None = None) -> int:
         print("--label-rule annomode and --seed are development-people investigations; not allowed with --mode final.")
         return 2
     if args.mode == "final":
-        if (out_dir / FINAL_NAME).exists() and not args.force:
-            print(f"{out_dir / FINAL_NAME} exists: the benchmark reproduction on P101-P151 has already "
-                  "been run. Refusing to touch the test people again (use --force only to deliberately redo it).")
-            return 2
-        if not (out_dir / DRY_NAME).exists():
-            print(f"No dry run found ({out_dir / DRY_NAME}); run --mode dry-run first.")
+        refusals = final_run_refusals(out_dir)
+        if refusals:
+            print("Refusing --mode final (the test people P101-P151 are not touched):")
+            for reason in refusals:
+                print(f"  - {reason}")
             return 2
         train_pids = check_pids(DEV_PIDS, include_test=False)
         test_pids = check_pids(TEST_PIDS, include_test=args.include_test)
