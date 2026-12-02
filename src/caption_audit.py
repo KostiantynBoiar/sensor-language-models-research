@@ -707,19 +707,21 @@ def build_report(m: dict) -> str:
         "class; 'across people': in at least two people of the class.",
         "",
         "| class | windows | people | distinct captions | caption in another class | shared in class "
-        "| shared across people | still period | large angle shift | rhythmic movement |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| shared across people | still period | large angle shift | rhythmic movement "
+        "| roll undefined | no dominant rhythm |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for name, v in m["per_class"].items():
         if not v.get("n_windows"):
-            lines.append(f"| {name} | 0 | | | | | | | | |")
+            lines.append(f"| {name} | 0 | | | | | | | | | | |")
             continue
         ev = list(v["event_prevalence"].values())
+        und = list(v.get("undefined_prevalence", {}).values()) or [None, None]
         lines.append(
             f"| {name} | {v['n_windows']} | {v['n_people']} | {v['n_distinct_captions']} | "
             f"{_pct(v['share_windows_caption_in_other_class'])} | {_pct(v['share_windows_caption_shared_in_class'])} | "
             f"{_pct(v['share_windows_caption_shared_across_people_in_class'])} | "
-            f"{_pct(ev[0])} | {_pct(ev[1])} | {_pct(ev[2])} |"
+            f"{_pct(ev[0])} | {_pct(ev[1])} | {_pct(ev[2])} | {_pct(und[0])} | {_pct(und[1])} |"
         )
 
     lines += [
@@ -877,7 +879,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Loaded {len(data['y'])} windows of {len(data['pids'])} training people in {time.time() - start:.0f}s")
     metrics = run_audit(data, with_text=not args.skip_text, secondary_text=args.secondary_text_model)
     metrics["percentiles_meta"] = {
-        k: dp.percentiles_meta.get(k) for k in ("sha256", "feature_params_hash", "window_params_hash", "n_windows")
+        k: dp.percentiles_meta.get(k) for k in (
+            "sha256", "feature_params_hash", "window_params_hash", "caption_rules_hash", "n_windows",
+            "n_windows_undefined", "nan_aware",
+        )
     }
     metrics["git_commit"] = pc.git_commit()
     metrics["git_state"] = pc.git_state()

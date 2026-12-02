@@ -189,6 +189,7 @@ def test_run_audit_end_to_end_without_text():
     report = ca.build_report(m)
     assert "Pre-registered" in report and "sitting" in report and "Skipped" in report
     assert "Wrist roll is undefined." in report and "175 statement indicators" in report
+    assert "| roll undefined | no dominant rhythm |" in report
     assert "StratifiedGroupKFold (not pre-registered)" in report
 
 
