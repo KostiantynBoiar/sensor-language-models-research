@@ -191,6 +191,25 @@ def test_run_audit_end_to_end_without_text():
     assert "Wrist roll is undefined." in report and "175 statement indicators" in report
     assert "| roll undefined | no dominant rhythm |" in report
     assert "StratifiedGroupKFold (not pre-registered)" in report
+    assert "29-37 per caption" in report and "32-37" not in report
+    # the level shares of features that can be undefined are shares of all labelled windows
+    assert "| feature | very low | low | medium | high | very high | undefined |" in report
+    roll_row = next(line for line in report.splitlines() if line.startswith("| The mean of wrist roll"))
+    undefined_share = m["statements"]["frequency_labelled"]["Wrist roll is undefined."]
+    assert roll_row.rstrip(" |").endswith(f"{100 * undefined_share:.1f}%")
+    # disclosure of the text-model change and of the recomputed primary numbers
+    assert "## Audit history (disclosure)" in report
+    assert ca.SECONDARY_TEXT_MODEL in report and ca.TEXT_MODEL in report
+    assert "| sedentary | sitting | vehicle | 0.759 |" in report
+
+
+def test_audit_history_lists_flagged_statements():
+    m = {"pairs": [], "text_proximity": {"flagged": [
+        {"statement": "There is a still period.", "prompt": "sitting"},
+        {"statement": "There is a still period.", "prompt": "The person is sleeping."}]}}
+    text = "\n".join(ca.audit_history(m))
+    assert 'flags 2 pairs, all for "There is a still period."' in text
+    assert "173 -> 175 statements" in text
 
 
 def test_secondary_cv_leaves_primary_unchanged():

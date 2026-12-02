@@ -105,6 +105,40 @@ TEXT_MODEL = "openai/clip-vit-large-patch14"
 TEXT_FLAG_Z = 3.0
 SECONDARY_TEXT_MODEL = "openai/clip-vit-base-patch32"
 """Optional cross-check (--secondary-text-model); the provisional model of the first audit run."""
+FIRST_RUN = {
+    "results_commit": "9610b11",
+    "code_commit": "99c1345",
+    "date": "2026-12-01",
+    "text_model": SECONDARY_TEXT_MODEL,
+    "n_flags": 0,
+    "n_statements": 173,
+    "balanced_accuracy": {
+        ("sedentary", "sitting", "vehicle"): 0.759427013553513,
+        ("light", "standing", "household-chores"): 0.7261367789570835,
+        ("light", "standing", "manual-work"): 0.4171616146179677,
+        ("light", "standing", "walking"): 0.7020357521919705,
+        ("light", "standing", "mixed-activity"): 0.5527491458167155,
+        ("light", "household-chores", "manual-work"): 0.39977357607811226,
+        ("light", "household-chores", "walking"): 0.6554249999999999,
+        ("light", "household-chores", "mixed-activity"): 0.6761944868831038,
+        ("light", "manual-work", "walking"): 0.3906480268510985,
+        ("light", "manual-work", "mixed-activity"): 0.3879571412249666,
+        ("light", "walking", "mixed-activity"): 0.62592889235099,
+        ("moderate-vigorous", "manual-work", "walking"): 0.6712758395328408,
+        ("moderate-vigorous", "manual-work", "mixed-activity"): 0.7042351008629016,
+        ("moderate-vigorous", "manual-work", "sports"): 0.6152674840271688,
+        ("moderate-vigorous", "manual-work", "bicycling"): 0.7709155498538058,
+        ("moderate-vigorous", "walking", "mixed-activity"): 0.49822167794588335,
+        ("moderate-vigorous", "walking", "sports"): 0.7233651341385026,
+        ("moderate-vigorous", "walking", "bicycling"): 0.9100206107439962,
+        ("moderate-vigorous", "mixed-activity", "sports"): 0.6953320880553606,
+        ("moderate-vigorous", "mixed-activity", "bicycling"): 0.8524361361835548,
+        ("moderate-vigorous", "sports", "bicycling"): 0.8308465277439228,
+    },
+}
+"""The first audit run (results/caption_audit/metrics.json at commit 9610b11),
+before the captions changed to 175 statements with NaN-aware percentiles and
+before ViT-L/14 was adopted; reported in the 'Audit history' section."""
 SECONDARY_CV_SEEDS = (0, 1, 2)
 """Shuffle seeds of the secondary StratifiedGroupKFold sensitivity analysis."""
 
@@ -639,6 +673,41 @@ def slot_name(k: int) -> str:
     return EVENT_STATEMENTS[k - N_NUMERIC_FEATURES]
 
 
+def audit_history(m: dict) -> list[str]:
+    """Report lines on how this audit differs from the first run (FIRST_RUN)."""
+    tp = m.get("text_proximity") or {}
+    flags = tp.get("flagged") or []
+    flagged_statements = sorted({r["statement"] for r in flags})
+    lines = [
+        f"- **Text model.** The first audit run ({FIRST_RUN['date']}, results commit "
+        f"`{FIRST_RUN['results_commit']}`) used `{FIRST_RUN['text_model']}` as the text model and flagged "
+        f"{FIRST_RUN['n_flags']} statement-prompt pairs. The researcher adopted `{TEXT_MODEL}` afterwards "
+        "(2026-12-02), after seeing that result; it is the main model below"
+        + (f" and flags {len(flags)} pairs, all for "
+           + ", ".join(f"\"{st}\"" for st in flagged_statements) if flags else "")
+        + ". The ViT-B/32 result is kept as the secondary cross-check.",
+        f"- **Recomputed primary numbers.** The pre-registered separability numbers were recomputed after the "
+        f"captions changed ({FIRST_RUN['n_statements']} -> {len(ALL_STATEMENTS)} statements: explicit "
+        "\"undefined\" statements and NaN-aware percentiles). The pre-registered predictions did not change, "
+        "but the balanced accuracies moved:",
+        "",
+        "| intensity | A | B | first run | this run | change | prediction (first / this) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for p in m["pairs"]:
+        before = FIRST_RUN["balanced_accuracy"].get((p["intensity"], p["a"], p["b"]))
+        sep = p["separability"]
+        now = sep["balanced_accuracy"] if sep else None
+        if before is None or now is None:
+            continue
+        pred = lambda v: "cannot separate" if v < CANNOT_SEPARATE_BACC else "separable"   # noqa: E731
+        lines.append(
+            f"| {p['intensity']} | {p['a']} | {p['b']} | {before:.3f} | {now:.3f} | {now - before:+.3f} | "
+            f"{pred(before)} / {pred(now)} |"
+        )
+    return lines
+
+
 def build_report(m: dict) -> str:
     d = m["diversity"]
     lines = [
@@ -656,6 +725,10 @@ def build_report(m: dict) -> str:
         f"accuracy of a 2-class logistic regression on the indicators (grouped {CV_FOLDS}-fold CV by "
         f"person) is below **{CANNOT_SEPARATE_BACC}**. The rule was fixed in the code before the audit "
         "was run on real data.",
+        "",
+        "## Audit history (disclosure)",
+        "",
+        *audit_history(m),
         "",
         "## 1. Diversity",
         "",
