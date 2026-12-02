@@ -30,9 +30,9 @@ Project checklist for **Do Sensor-Language Models Learn More Than Their Caption 
 - [x] Audit the generated captions on training people (`results/caption_audit/report.md`; frozen CLIP ViT-L/14 text encoder, ViT-B/32 as a cross-check).
 
 ## 5. Baselines
-- [ ] Implement the feature-based rule baseline.
-- [ ] Implement the required classification readouts.
-- [ ] Establish baseline results.
+- [x] Implement the feature-based rule baseline (`src/rule_baseline.py`: caption features with training-median imputation plus undefined-group indicators, or the 175 statement indicators; 8 candidates with 4 pre-declared trials each).
+- [x] Implement the required classification readouts (`src/readouts.py`: logistic regression, logistic regression on 1,024 random Fourier features, the benchmark balanced random forest, a one-hidden-layer network; class-balanced weights).
+- [x] Establish baseline results on validation people (`results/rule_baseline/report.md`): the rule baseline is the balanced forest on the caption features, macro-F1 0.420 ± 0.001 over 5 seeds; movement-only and time-only diagnostics reported.
 
 ## 6. Model development
 - [ ] Implement the sensor encoder.
@@ -91,7 +91,7 @@ Both have labels annotated from video, not from the signal.
 - [ ] Write up the findings.
 - [ ] Clean up and prepare the repository for release.
 
-**Current status**: Sections 1-4 are done, including the logged benchmark reproduction and the caption audit. Next: the rule baseline (Section 5).
+**Current status**: Sections 1-5 are done, including the logged benchmark reproduction, the caption audit and the rule baseline (validation macro-F1 0.420, selected on validation people, so optimistic). Next: the sensor encoder (Section 6).
 
 ## How to run
 
@@ -126,7 +126,15 @@ All commands from the repository root; data lives in `data/` (not tracked).
 
        ./venv/bin/python src/caption_audit.py --secondary-text-model
 
-6. **Official-code checks** need the unchanged benchmark code in `third_party/capture24/`
+6. **Rule baseline** (training and validation people only; about 30 min on 12 cores). Fits all 8 candidates
+   × 4 trials, selects on validation macro-F1, refits every candidate's best trial with seeds 0-4 and
+   adds the movement-only and time-only diagnostics. Writes `results/rule_baseline/{metrics.json,report.md}`,
+   and the selected candidate's validation probabilities to `data/rule_baseline/validation_predictions.npz`.
+   Fits are cached in `data/rule_baseline/fits/`, so an interrupted run resumes (`--no-cache` refits):
+
+       ./venv/bin/python src/rule_baseline.py --n-jobs 12
+
+7. **Official-code checks** need the unchanged benchmark code in `third_party/capture24/`
    (gitignored, academic licence; see `third_party/capture24/SOURCE.txt`):
 
        ./venv/bin/python src/scripts/check_against_official.py
@@ -135,7 +143,7 @@ All commands from the repository root; data lives in `data/` (not tracked).
        # (the guard reads the access log, so --out-dir cannot bypass it; there is no --force):
        # ./venv/bin/python src/scripts/benchmark_reproduction.py --mode final --include-test
 
-7. **Tests** (fast synthetic tests; tests marked `data` use the real development files and skip
+8. **Tests** (fast synthetic tests; tests marked `data` use the real development files and skip
    without them; no test can read the real test-people files):
 
        ./venv/bin/python -m pytest -q
