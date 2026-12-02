@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import functools
 import hashlib
 import json
 import sys
@@ -273,19 +274,50 @@ def candidate_key(readout: str, input_name: str) -> str:
 # Fitting with a resumable cache
 # --------------------------------------------------------------------------- #
 
-def _fit_id(readout: str, input_name: str, params: dict, seed: int, data_hash: str) -> str:
+def array_digest(*arrays: np.ndarray) -> str:
+    """SHA-256 over the dtype, shape and bytes of the given arrays, in order."""
+    h = hashlib.sha256()
+    for a in arrays:
+        a = np.ascontiguousarray(a)
+        h.update(f"{a.dtype.str}{a.shape}".encode())
+        h.update(memoryview(a).cast("B"))
+    return h.hexdigest()
+
+
+def fit_code_digest() -> str:
+    """SHA-256 of the code that turns a fitted readout into a cached result:
+    readouts.py, and the source of fit_and_score, score and balanced_accuracy."""
+    import inspect
+
+    parts = [pc.source_sha256(Path(__file__).with_name("readouts.py"))]
+    parts += [inspect.getsource(f) for f in (fit_and_score, score, balanced_accuracy)]
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+def _fit_id(readout: str, input_name: str, params: dict, seed: int, data_hash: str, input_hash: str) -> str:
+    """Cache key: readout, input, params, seed, the data hash (split, percentiles,
+    feature/window/caption hashes), the digest of the actual input arrays,
+    the fitting and scoring code and the package versions."""
     blob = json.dumps({"r": readout, "i": input_name, "p": params, "s": seed, "d": data_hash,
-                       "readouts_sha": pc.source_sha256(Path(__file__).with_name("readouts.py"))},
+                       "x": input_hash, "code": fit_code_digest(), "versions": _versions()},
                       sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:20]
 
 
+def input_hashes(inputs: dict, y_tr: np.ndarray, y_va: np.ndarray) -> dict[str, str]:
+    """{input name: array_digest(X_train, X_val, y_train, y_val)}."""
+    return {name: array_digest(X_tr, X_va, y_tr, y_va) for name, (X_tr, X_va) in inputs.items()}
+
+
 def fit_and_score(readout: str, input_name: str, params: dict, seed: int, inputs: dict,
                   y_tr: np.ndarray, y_va: np.ndarray, n_jobs: int, cache_dir: Path | None,
-                  data_hash: str, keep_proba: bool = False) -> dict:
+                  data_hash: str, keep_proba: bool = False, input_hash: str | None = None) -> dict:
     """Fits one readout on the training windows and scores it on validation.
-    Cached by (readout, input, params, seed, data hash, readouts.py source)."""
-    fit_id = _fit_id(readout, input_name, params, seed, data_hash)
+    Cached by _fit_id (input_hash: array_digest of this input's arrays and the
+    labels; computed here if not given)."""
+    if input_hash is None:
+        input_hash = array_digest(*inputs[input_name], y_tr, y_va)
+    fit_id = _fit_id(readout, input_name, params, seed, data_hash, input_hash)
     path = cache_dir / f"{fit_id}.npz" if cache_dir else None
     if path is not None and path.exists():
         cached = np.load(path, allow_pickle=False)
@@ -334,12 +366,13 @@ def run(inputs: dict, y_tr: np.ndarray, y_va: np.ndarray, n_jobs: int = -1, cach
     (with the selected candidate's per-seed validation probabilities under
     'selected_proba', which the caller saves outside results/)."""
     grids = grids or TRIAL_GRIDS
+    digests = input_hashes(inputs, y_tr, y_va)
     candidates: dict[str, dict] = {}
     for readout, input_name in CANDIDATES:
         trials = []
         for params in grids[readout]:
             r = fit_and_score(readout, input_name, params, TUNING_SEED, inputs, y_tr, y_va, n_jobs,
-                              cache_dir, data_hash)
+                              cache_dir, data_hash, input_hash=digests[input_name])
             log("  trial " + _short(r))
             trials.append(r)
         b = best_trial(trials)
@@ -356,7 +389,8 @@ def run(inputs: dict, y_tr: np.ndarray, y_va: np.ndarray, n_jobs: int = -1, cach
         runs = []
         for seed in seeds:
             r = fit_and_score(cand["readout"], cand["input"], cand["best"]["params"], seed, inputs, y_tr, y_va,
-                              n_jobs, cache_dir, data_hash, keep_proba=key == selected)
+                              n_jobs, cache_dir, data_hash, keep_proba=key == selected,
+                              input_hash=digests[cand["input"]])
             log("  seed " + _short(r))
             if key == selected:
                 selected_proba.append(r.pop("proba"))
@@ -380,7 +414,7 @@ def run(inputs: dict, y_tr: np.ndarray, y_va: np.ndarray, n_jobs: int = -1, cach
         sel = candidates[selected]
         for input_name in ("movement_only", "time_only"):
             r = fit_and_score(sel["readout"], input_name, sel["best"]["params"], TUNING_SEED, inputs, y_tr, y_va,
-                              n_jobs, cache_dir, data_hash)
+                              n_jobs, cache_dir, data_hash, input_hash=digests[input_name])
             log("  diagnostic " + _short(r))
             diag[input_name] = r
     return {"candidates": candidates, "selected": selected, "diagnostics": diag, "selected_proba": np.stack(selected_proba) if selected_proba else None}
@@ -558,6 +592,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+@functools.cache
 def _versions() -> dict:
     from importlib.metadata import version
 

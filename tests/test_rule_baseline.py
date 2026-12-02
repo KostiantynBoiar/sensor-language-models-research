@@ -199,3 +199,40 @@ def test_score_matches_sklearn_with_pinned_labels():
     # pinned labels: predicting only one class still gives a defined score
     one = rb.score(y_true, np.zeros_like(y_true))
     assert one["cohen_kappa"] == 0.0 and 0 < one["balanced_accuracy"] < 1
+
+
+def test_fit_cache_key_covers_inputs_code_and_versions(monkeypatch):
+    rng = np.random.default_rng(0)
+    X_tr, X_va = rng.normal(size=(50, 4)).astype(np.float32), rng.normal(size=(20, 4)).astype(np.float32)
+    y_tr, y_va = np.arange(50) % 3, np.arange(20) % 3
+    base = rb.array_digest(X_tr, X_va, y_tr, y_va)
+    changed = X_tr.copy()
+    changed[3, 1] += 1e-3
+    assert rb.array_digest(changed, X_va, y_tr, y_va) != base
+    assert rb.array_digest(X_tr.astype(np.float64), X_va, y_tr, y_va) != base
+    assert rb.array_digest(X_tr, X_va, y_tr, y_va[::-1].copy()) != base
+    key = rb._fit_id("logreg", "features", {"C": 1.0}, 0, "d", base)
+    assert key == rb._fit_id("logreg", "features", {"C": 1.0}, 0, "d", base)
+    assert key != rb._fit_id("logreg", "features", {"C": 1.0}, 0, "d", rb.array_digest(changed, X_va, y_tr, y_va))
+    monkeypatch.setattr(rb, "fit_code_digest", lambda: "other code")
+    assert key != rb._fit_id("logreg", "features", {"C": 1.0}, 0, "d", base)
+    monkeypatch.undo()
+    monkeypatch.setattr(rb, "_versions", lambda: {"scikit-learn": "0.0"})
+    assert key != rb._fit_id("logreg", "features", {"C": 1.0}, 0, "d", base)
+
+
+def test_fit_code_digest_covers_score(monkeypatch):
+    before = rb.fit_code_digest()
+    monkeypatch.setattr(rb, "score", lambda y_true, y_pred: {})
+    assert rb.fit_code_digest() != before
+
+
+def test_cache_misses_when_inputs_change(tmp_path):
+    rng = np.random.default_rng(1)
+    X_tr, X_va = rng.normal(size=(60, 3)).astype(np.float32), rng.normal(size=(30, 3)).astype(np.float32)
+    y_tr, y_va = np.arange(60) % 3, np.arange(30) % 3
+    args = ("logreg", "features", {"C": 1.0}, 0)
+    first = rb.fit_and_score(*args, {"features": (X_tr, X_va)}, y_tr, y_va, 1, tmp_path, "d")
+    again = rb.fit_and_score(*args, {"features": (X_tr, X_va)}, y_tr, y_va, 1, tmp_path, "d")
+    other = rb.fit_and_score(*args, {"features": (X_tr + 1, X_va)}, y_tr, y_va, 1, tmp_path, "d")
+    assert not first["from_cache"] and again["from_cache"] and not other["from_cache"]
