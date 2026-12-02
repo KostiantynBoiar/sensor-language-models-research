@@ -82,6 +82,16 @@ def is_test_pid(pid: str) -> bool:
     return low <= pid_number(pid) <= high
 
 
+def refuse_test_pid(pid: str, include_test: bool = False) -> None:
+    """Raises W.TestParticipantError for a test person (P101-P151, any case)
+    unless include_test is True. Other strings pass (they are not test people)."""
+    match = re.fullmatch(r"[Pp](\d{3})", str(pid))
+    if match and TEST_PID_RANGE[0] <= int(match.group(1)) <= TEST_PID_RANGE[1] and include_test is not True:
+        raise W.TestParticipantError(
+            f"Refusing to load test participant {pid}; pass include_test=True explicitly."
+        )
+
+
 def git_commit(repo_dir: Path | None = None) -> str | None:
     """HEAD commit (with '-dirty' if tracked files are modified), or None.
 
@@ -184,13 +194,16 @@ def is_up_to_date(pid: str, processed_dir: str | Path = DEFAULT_PROCESSED_DIR) -
 
 
 def load_processed(pid: str, processed_dir: str | Path = DEFAULT_PROCESSED_DIR,
-                   mmap: bool = True, check_params: bool = True) -> W.WindowSet:
+                   mmap: bool = True, check_params: bool = True, include_test: bool = False) -> W.WindowSet:
     """Loads one participant's cached windows (memory-mapped by default).
 
     Raises:
+        W.TestParticipantError: For a test participant (P101-P151) unless
+            include_test=True is passed explicitly.
         FileNotFoundError: If the cache for pid is missing or incomplete.
         ValueError: If check_params and the cache was written with other parameters.
     """
+    refuse_test_pid(pid, include_test)
     folder = pid_dir(pid, processed_dir)
     meta = read_pid_meta(pid, processed_dir)
     if meta is None:

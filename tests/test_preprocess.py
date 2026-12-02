@@ -105,6 +105,28 @@ def test_include_test_flag_allows(raw_dir, tmp_path):
     assert preprocess.check_pids(["P101"], include_test=True) == ["P101"]
 
 
+def test_cache_loaders_refuse_test_people_without_opt_in(raw_dir, tmp_path):
+    import feature_cache as fc
+
+    write_recording(raw_dir / "P101.csv.gz", [SLEEP] * 1000)
+    processed = tmp_path / "processed"
+    assert run(raw_dir, processed, "--pids", "P101", "--include-test") == 0
+    for pid in ("P101", "p101"):
+        with pytest.raises(preprocess.TestParticipantError):
+            pc.load_processed(pid, processed)
+        with pytest.raises(preprocess.TestParticipantError):
+            fc.load_or_compute_features(pid, processed, write=False)
+    with pytest.raises(preprocess.TestParticipantError):
+        pc.load_processed("P101", processed, include_test="yes")      # only True opts in
+    assert len(pc.load_processed("P101", processed, include_test=True)) == 1
+    assert fc.load_or_compute_features("P101", processed, write=False, include_test=True).shape[0] == 1
+    # the guard comes before any file access
+    with pytest.raises(preprocess.TestParticipantError):
+        pc.load_processed("P151", tmp_path / "nowhere")
+    with pytest.raises(preprocess.TestParticipantError):
+        fc.load_or_compute_features("P151", tmp_path / "nowhere")
+
+
 def test_missing_cache_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         pc.load_processed("P001", tmp_path)

@@ -62,16 +62,21 @@ def features_up_to_date(pid: str, processed_dir: str | Path = pc.DEFAULT_PROCESS
 
 
 def load_or_compute_features(pid: str, processed_dir: str | Path = pc.DEFAULT_PROCESSED_DIR,
-                             write: bool = True, mmap: bool = True) -> np.ndarray:
+                             write: bool = True, mmap: bool = True, include_test: bool = False) -> np.ndarray:
     """(n, 37) float32 caption features of one participant's cached windows.
 
     Reads features.npy if it is up to date; otherwise computes it from the
     window cache (and writes it if write=True).
+
+    Raises:
+        windowing.TestParticipantError: For a test participant (P101-P151)
+            unless include_test=True is passed explicitly.
     """
+    pc.refuse_test_pid(pid, include_test)
     folder = pc.pid_dir(pid, processed_dir)
     if features_up_to_date(pid, processed_dir):
         return np.load(folder / FEATURE_FILE, mmap_mode="r" if mmap else None)
-    windows = pc.load_processed(pid, processed_dir)
+    windows = pc.load_processed(pid, processed_dir, include_test=include_test)
     features = cf.compute_features_batch(windows.X)
     if write:
         tmp = folder / "features.tmp.npy"
