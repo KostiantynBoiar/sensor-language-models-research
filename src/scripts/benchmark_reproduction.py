@@ -207,6 +207,13 @@ def save_dev_cached(res: dict, cache_dir: Path, official_commit: str | None) -> 
     tmp.replace(_cache_path(cache_dir, res["pid"]))
 
 
+def progress_line(res: dict, done: int, total: int, seconds: float) -> str:
+    """Progress output; never names a test participant or its window counts."""
+    if pc.is_test_pid(res["pid"]):
+        return f"  test participant [{done}/{total}, {seconds:.0f}s]"
+    return f"  {res['pid']}: {len(res['y'])} labelled windows [{done}/{total}, {seconds:.0f}s]"
+
+
 def gather(pids: list[str], data_dir: str, third_party_dir: str, workers: int, cache_dir: Path,
            official_commit: str | None, include_test: bool = False) -> list[dict]:
     """benchmark_inputs for all pids (dev people from/to the cache, test people in memory only)."""
@@ -226,8 +233,7 @@ def gather(pids: list[str], data_dir: str, third_party_dir: str, workers: int, c
                 results[res["pid"]] = res
                 if not pc.is_test_pid(res["pid"]):
                     save_dev_cached(res, cache_dir, official_commit)
-                print(f"  {res['pid']}: {len(res['y'])} labelled windows "
-                      f"[{done}/{len(todo)}, {time.time() - start:.0f}s]", flush=True)
+                print(progress_line(res, done, len(todo), time.time() - start), flush=True)
     names = {tuple(r["feature_names"]) for r in results.values()}
     if len(names) != 1:
         raise ValueError(f"feature names differ between participants: {names}")

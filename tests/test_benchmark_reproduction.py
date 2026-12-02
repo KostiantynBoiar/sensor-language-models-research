@@ -170,3 +170,9 @@ def test_annomode_rule_drops_mostly_unannotated_windows():
 def test_final_refuses_other_seed(isolated):
     assert final(isolated, "--include-test", "--seed", "1") == 2
 
+
+def test_progress_line_hides_test_people_counts():
+    dev = br.progress_line({"pid": "P007", "y": np.zeros(123)}, 1, 2, 3.0)
+    assert "P007" in dev and "123" in dev
+    test = br.progress_line({"pid": "P133", "y": np.zeros(4567)}, 2, 51, 3.0)
+    assert "P133" not in test and "4567" not in test
