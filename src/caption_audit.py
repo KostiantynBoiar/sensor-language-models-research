@@ -679,15 +679,21 @@ def build_report(m: dict) -> str:
         "",
         "Never occurring (all windows): " + ("; ".join(f"`{s}`" for s in st["never_occurring_all"]) or "none"),
         "",
-        "Statement frequencies (share of labelled windows; levels very low / low / medium / high / very high):",
+        "Statement frequencies (share of ALL labelled windows, including those where the feature is "
+        "undefined; levels very low / low / medium / high / very high). For the roll features and the "
+        "dominant frequency and its power share, the five level shares add up to 100% minus the "
+        "'undefined' column; divide by (1 - undefined) for the shares among the windows where the feature "
+        "is defined:",
         "",
-        "| feature | very low | low | medium | high | very high |",
-        "|---|---|---|---|---|---|",
+        "| feature | very low | low | medium | high | very high | undefined |",
+        "|---|---|---|---|---|---|---|",
     ]
     freq = list(st["frequency_labelled"].values())
+    group_of = {c: g for g, name in enumerate(UNDEFINED_GROUP_NAMES) for c in UNDEFINED_FEATURE_GROUPS[name]}
     for k in range(N_NUMERIC_FEATURES):
         row = freq[k * 5: k * 5 + 5]
-        lines.append(f"| {slot_name(k)} | " + " | ".join(_pct(v) for v in row) + " |")
+        undefined = _pct(freq[UNDEFINED_OFFSET + group_of[k]]) if k in group_of else "-"
+        lines.append(f"| {slot_name(k)} | " + " | ".join(_pct(v) for v in row) + f" | {undefined} |")
     lines += ["", "| event | share of labelled windows |", "|---|---|"]
     for j, s in enumerate(EVENT_STATEMENTS):
         lines.append(f"| {s} | {_pct(freq[N_NUMERIC_FEATURES * 5 + j])} |")
