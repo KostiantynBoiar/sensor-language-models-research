@@ -325,3 +325,13 @@ def test_undefined_statements_pass_label_word_check(synthetic_dictionary):
 
     forbidden = build_forbidden_words(synthetic_dictionary)
     assert find_label_word_leaks(list(UNDEFINED_STATEMENTS.values()), forbidden=forbidden) == []
+
+
+def test_statement_count_range_is_29_to_37(fitted):
+    fewest = np.full(37, 2.5, dtype=np.float32)
+    fewest[34:] = 0
+    fewest[ROLL + RHYTHM] = np.nan
+    assert len(fitted.features_to_statements(fewest)) == 29
+    most = np.full(37, 2.5, dtype=np.float32)
+    most[34:] = 1
+    assert len(fitted.features_to_statements(most)) == 37

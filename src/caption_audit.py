@@ -702,7 +702,7 @@ def build_report(m: dict) -> str:
         "",
         "## 2. Per class",
         "",
-        "Exact caption = all statements identical (32-37 per caption). 'In another class': the window's exact caption "
+        "Exact caption = all statements identical (29-37 per caption). 'In another class': the window's exact caption "
         "also occurs in a window of another class. 'Shared in class': it occurs at least twice in the "
         "class; 'across people': in at least two people of the class.",
         "",

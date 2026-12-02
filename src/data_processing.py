@@ -714,6 +714,8 @@ class DataProcessing:
             statements; where roll is undefined its 5 level statements are
             replaced by "Wrist roll is undefined.", and without a rhythm the 2
             dominant-frequency statements by "There is no dominant rhythm."
+            So 29-37 statements in all (29: roll and rhythm undefined, no
+            events; 37: all defined, all 3 events).
 
         Levels come from the fitted training percentiles (see _value_to_level());
         raises RuntimeError if percentiles are not fitted or loaded.
