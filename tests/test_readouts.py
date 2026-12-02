@@ -115,3 +115,28 @@ def test_standardiser_blocks_are_bit_identical_to_whole_array(monkeypatch, chunk
     np.testing.assert_array_equal(s.scale_, np.where(std > 0, std, 1.0))
     np.testing.assert_array_equal(s.transform(X), ((X64 - s.mean_) / s.scale_).astype(np.float32))
     assert s.transform(X, dtype=np.float64).dtype == np.float64
+
+
+@pytest.mark.parametrize("name", R.READOUT_NAMES)
+def test_predict_proba_full_scatters_to_fixed_classes(name):
+    X, y = blobs(k=3)
+    y = np.array([0, 4, 9])[y]
+    model = R.make_readout(name, SMALL[name], seed=0, n_jobs=1).fit(X, y)
+    full = model.predict_proba_full(X[:40], 10)
+    assert full.shape == (40, 10) and full.dtype == np.float32
+    np.testing.assert_array_equal(full[:, [0, 4, 9]], model.predict_proba(X[:40]).astype(np.float32))
+    assert not full[:, [1, 2, 3, 5, 6, 7, 8]].any()
+    with pytest.raises(ValueError):
+        model.predict_proba_full(X[:5], 9)
+
+
+def test_non_finite_probabilities_are_refused(monkeypatch):
+    X, y = blobs()
+    model = R.make_readout("logreg", SMALL["logreg"], seed=0, n_jobs=1).fit(X, y)
+    bad = model.predict_proba(X[:4])
+    bad[1, 0] = np.nan
+    monkeypatch.setattr(model, "predict_proba", lambda X: bad)
+    with pytest.raises(FloatingPointError):
+        model.predict_proba_full(X[:4], 10)
+    with pytest.raises(FloatingPointError):
+        model.predict(X[:4])

@@ -286,9 +286,7 @@ def fit_and_score(readout: str, input_name: str, params: dict, seed: int, inputs
     model = make_readout(readout, params, seed=seed, n_jobs=n_jobs).fit(X_tr, y_tr)
     fit_seconds = time.time() - t0
     t0 = time.time()
-    proba = model.predict_proba(X_va)
-    full = np.zeros((len(X_va), N_CLASSES), dtype=np.float32)
-    full[:, model.classes_] = proba
+    full = model.predict_proba_full(X_va, N_CLASSES)
     predict_seconds = time.time() - t0
     result = {
         "readout": readout, "input": input_name, "params": params, "seed": seed,

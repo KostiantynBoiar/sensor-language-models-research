@@ -6,6 +6,7 @@ and the frozen-encoder linear probes reuse them later::
     model = make_readout("logreg", {"C": 1e-2}, seed=0)
     model.fit(X_train, y_train)            # y: int class indices
     proba = model.predict_proba(X_val)     # (n, len(model.classes_))
+    full = model.predict_proba_full(X_val, 10)   # (n, 10) over the fixed class list
     pred = model.predict(X_val)            # values of model.classes_
 
 Readouts
@@ -171,8 +172,25 @@ class Readout:
     def predict_proba(self, X) -> np.ndarray:
         raise NotImplementedError
 
+    def checked_proba(self, X) -> np.ndarray:
+        """predict_proba(X), refusing NaN or infinite probabilities."""
+        proba = self.predict_proba(X)
+        if not np.isfinite(proba).all():
+            raise FloatingPointError(f"{self.name}: predict_proba returned NaN or infinite values")
+        return proba
+
+    def predict_proba_full(self, X, n_classes: int, dtype=np.float32) -> np.ndarray:
+        """(n, n_classes) probabilities over the fixed class list 0..n_classes-1;
+        classes absent from the training labels get probability 0."""
+        proba = self.checked_proba(X)
+        if self.classes_.max(initial=-1) >= n_classes:
+            raise ValueError(f"classes {self.classes_} do not fit into {n_classes} classes")
+        full = np.zeros((len(proba), n_classes), dtype=dtype)
+        full[:, self.classes_] = proba
+        return full
+
     def predict(self, X) -> np.ndarray:
-        return self.classes_[np.argmax(self.predict_proba(X), axis=1)]
+        return self.classes_[np.argmax(self.checked_proba(X), axis=1)]
 
 
 class LogRegReadout(Readout):
