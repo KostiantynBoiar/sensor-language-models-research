@@ -24,4 +24,14 @@ our data processing matches the benchmark.
   Nothing was written to `data/processed/` or to the development feature cache. The run log, which
   held per-person window counts, was kept in a temporary scratch directory and deleted.
 - **Result:** see `results/benchmark_reproduction/report.md`.
-- **Re-run guard:** the script refuses to run again while `metrics.json` exists, unless `--force` is given.
+- **Re-run guard:** as of 2026-12-02, `--mode final` refuses to run while this log has the heading of
+  this entry, while `results/benchmark_reproduction/metrics.json` exists, or with any other `--out-dir`.
+  There is no `--force` override. Until then, the guard checked only `<out-dir>/metrics.json` and
+  could be bypassed with `--force` or another `--out-dir`. No such run is known: no other final-mode
+  output exists, and this entry is the only logged access.
+- **Record-keeping note (2026-12-02):** "clean tree" above rests on a commit stamp that ignores untracked
+  files, so it is not proven. The development-only files `dry_run_annomode_metrics.json` and
+  `dry_run_metrics_seed{0,1}.json` are named like dry runs, but they ran after this access
+  (13:27-13:35 UTC). They are post-hoc checks on development people, prompted by the test result.
+  Only `dry_run_metrics.json` (13:11-13:17 UTC) preceded it. None of them read P101-P151. See
+  `results/benchmark_reproduction/report.md`.

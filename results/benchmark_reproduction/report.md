@@ -2,8 +2,10 @@
 
 **Run:** 2026-12-01, 13:22:30 to 13:25:57 UTC, with
 `./venv/bin/python src/scripts/benchmark_reproduction.py --mode final --include-test`.
-It ran once, at our commit `3eeaf9d9747c07aa5905b16c10288209bb580f69` (clean tree) with window-cache
-params hash `7615180ef6c499f2`. Raw output: `metrics.json`.
+It ran once, at our commit `3eeaf9d9747c07aa5905b16c10288209bb580f69` with window-cache
+params hash `7615180ef6c499f2`. Raw output: `metrics.json`. The stamp in `metrics.json` has no `-dirty`
+suffix, but that stamp ignores untracked files, so it does not prove a clean tree (see "Record-keeping
+note" below).
 
 **This is the only use of the test people P101-P151 before the final test** (see `TEST_ACCESS_LOG.md`).
 
@@ -62,13 +64,33 @@ WillettsSpecific2018 run uses, because every annotation maps in both schemes.
   `results/official_windowing_check_all_dev.json`) runs the unchanged official `prepare_data.make_windows`.
   On all 100 development people it gives the same 626,314 windows as our cache, with identical start times
   and identical WillettsSpecific2018 and Walmsley2020 labels.
-- **Features:** on P003 the official features of the official windows equal ours bit for bit.
+- **Features:** on P003, P027 and P077 the official features of the official windows equal those of our
+  windows bit for bit (`check_against_official.py --features`, results in `results/official_feature_check.json`).
 
 **Why the paper's counts are smaller:** before the July 2023 refactor (commit `1dbdb98`), the official
 `prepare_data.py` labelled a window by the mode of the raw annotation, with "unannotated" counted as a
 value. It dropped windows where "unannotated" won. That is our `y_annomode` rule. Under it, P001-P100
 give exactly the paper's 618,129 windows. So the paper's tables come from the older window rule. We
 did not compute the corresponding test count (304,070 expected), so as not to use the test people again.
+
+## Record-keeping note (added 2026-12-02)
+
+Two things in the original record were less clear than they should have been. No test-set number
+changes.
+
+- **Clean tree not proven.** The commit stamp used then (`processed_cache.git_commit()`) checks only
+  tracked files. Untracked files were present in the working tree. Results written from now on also
+  record `git status --porcelain` and a `dirty` flag (`git_state`).
+- **Ambiguous labels on development runs.** All files named `dry_run_*.json` used development people
+  only (train on 80, score on 20). But only `dry_run_metrics.json` (13:11-13:17 UTC, stamp
+  `6f4d469-dirty`) was the dry run before the one-time test run. `dry_run_annomode_metrics.json`
+  (13:27-13:32), `dry_run_metrics_seed0.json` (13:33-13:34) and `dry_run_metrics_seed1.json`
+  (13:34-13:35), all stamped `3eeaf9d-dirty`, ran **after** the test run (13:22-13:26). They were
+  chosen after we had seen the kappa gap on the test people, so they are post-hoc investigations
+  on development people, not pre-registered dry runs. The P003 feature bit-identity check behind the
+  "Features" line above was an ad-hoc run that was not committed at the time. It is now
+  `src/scripts/check_against_official.py --features`, which was re-run on P003, P027 and P077 on
+  2026-12-02 (bit-identical).
 
 ## Interpretation
 
@@ -99,7 +121,16 @@ the benchmark's own code history, not our processing:
 
    Switching to the paper's window rule changes kappa by only +0.0015. Forest seeds change it by
    about 0.001.
-3. **What remains: software versions, or a detail the paper does not report.** The forest settings,
+3. **Tuned forest hyper-parameters may explain the gap.** The official `benchmark.py` builds each
+   forest with `Classifier(model, seed, optimisedir=optimised_params/rf_<labels>.pkl)`, and `rf.py`'s
+   `load_rf()` merges the hyper-parameters stored there (tuned with hyperopt over `max_depth`,
+   `min_samples_split`, `min_samples_leaf`, `max_features`, `min_weight_fraction_leaf` and
+   `max_leaf_nodes`, 100 evaluations, 3-fold macro-F1) over `DEFAULT_ATTRIBUTES`. Those tuned values
+   are not in the repository, so we ran the untuned `DEFAULT_ATTRIBUTES`. If the paper's forest used
+   tuned values, that alone could explain kappa 0.490 vs 0.514 and phi 0.497 vs 0.519 while leaving
+   macro-F1 almost unchanged. We have not tested this: tuning and re-scoring would need the test
+   people again.
+4. **Otherwise: software versions, or a detail the paper does not report.** The forest settings,
    features and labels of the pre-2023 code (`rf.py` and `features.py` at `1dbdb98^`) are the same as
    now. What the paper and the notebook ran on, and we cannot replicate, are older scikit-learn and
    imbalanced-learn versions (tree-building and resampling internals) and possibly an older annotation
