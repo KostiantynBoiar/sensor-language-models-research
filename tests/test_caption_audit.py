@@ -182,10 +182,44 @@ def test_run_audit_end_to_end_without_text():
     assert (pair["a"], pair["b"], pair["intensity"]) == ("sitting", "vehicle", "sedentary")
     assert pair["separability"]["balanced_accuracy"] > 0.6
     assert pair["prediction_cannot_separate"] is False
+    sec = pair["secondary_stratified_group_kfold"]
+    assert sec["seeds"] == list(ca.SECONDARY_CV_SEEDS) and len(sec["balanced_accuracy"]) == len(ca.SECONDARY_CV_SEEDS)
+    assert sec["min"] <= sec["mean"] <= sec["max"] and sec["mean"] > 0.6
     assert m["text_model"] is None
     report = ca.build_report(m)
     assert "Pre-registered" in report and "sitting" in report and "Skipped" in report
     assert "Wrist roll is undefined." in report and "175 statement indicators" in report
+    assert "StratifiedGroupKFold (not pre-registered)" in report
+
+
+def test_secondary_cv_leaves_primary_unchanged():
+    rng = np.random.default_rng(4)
+    n = 600
+    person = np.repeat(np.arange(12), n // 12)
+    y = np.where(person < 3, 4, 2)                     # manual-work (3 people) vs standing
+    y_int = np.full(n, 2)                              # light
+    ind = indicators_from_slots(random_slots(n, rng))
+    info = {"intensity": "light", "a": "standing", "b": "manual-work", "n_a": 450, "n_b": 150,
+            "people_a": 9, "people_b": 3, "enough_data": True}
+    slot_values = ca.slots(ind)
+    ids, _ = ca.caption_ids(ind)
+    with_sec = ca.compare_pair(info, ids, ind, slot_values, y, y_int, person, np.random.default_rng(0))
+    without = ca.compare_pair(info, ids, ind, slot_values, y, y_int, person, np.random.default_rng(0),
+                              secondary_cv=False)
+    assert with_sec["separability"] == without["separability"]
+    assert without["secondary_stratified_group_kfold"] is None
+    assert with_sec["secondary_stratified_group_kfold"]["label"].startswith("SECONDARY")
+
+
+def test_stratified_group_folds_hold_out_whole_people():
+    rng = np.random.default_rng(5)
+    person = np.repeat(np.arange(10), 30)
+    label = (person < 4).astype(np.int64)
+    ind = indicators_from_slots(random_slots(len(person), rng))
+    res = ca.separability(ind, label, person, np.random.default_rng(0), cv="stratified_group", cv_seed=1)
+    assert res["cv"] == "stratified_group" and res["n_folds"] == 5 and res["balanced_accuracy"] is not None
+    with pytest.raises(ValueError):
+        ca.separability(ind, label, person, np.random.default_rng(0), cv="kfold")
 
 
 def test_text_proximity_records_model_with_stub_encoder():

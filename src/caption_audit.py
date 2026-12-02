@@ -53,6 +53,14 @@ PRE-REGISTERED (fixed in this file before the audit was run on real data)
   provisionally; it stays available as a secondary check
   (--secondary-text-model).
 
+SECONDARY (added 2026-12-02, after the first audit run; not pre-registered)
+--------------------------------------------------------------------------
+* Sensitivity of (c): the same logistic regression with StratifiedGroupKFold
+  (grouped by person, class-stratified folds; shuffled with SECONDARY_CV_SEEDS)
+  instead of GroupKFold. Several "cannot separate" pairs involve a class with
+  only ~5 people, where the fold assignment can matter. The pre-registered
+  prediction is still made from the primary GroupKFold result only.
+
 Run from the repository root:
 
     ./venv/bin/python src/caption_audit.py                 # writes results/caption_audit/
@@ -63,6 +71,7 @@ Run from the repository root:
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import sys
 import time
@@ -96,6 +105,8 @@ TEXT_MODEL = "openai/clip-vit-large-patch14"
 TEXT_FLAG_Z = 3.0
 SECONDARY_TEXT_MODEL = "openai/clip-vit-base-patch32"
 """Optional cross-check (--secondary-text-model); the provisional model of the first audit run."""
+SECONDARY_CV_SEEDS = (0, 1, 2)
+"""Shuffle seeds of the secondary StratifiedGroupKFold sensitivity analysis."""
 
 # --- computational settings (do not affect the prediction rule) ------------ #
 SEED = 0
@@ -307,12 +318,18 @@ def nn_distances(slots_a, person_a, slots_b, person_b, rng: np.random.Generator)
 
 
 def separability(x: np.ndarray, label: np.ndarray, groups: np.ndarray, rng: np.random.Generator,
-                 folds: int = CV_FOLDS, max_per_class: int = MAX_WINDOWS_PER_CLASS_CV) -> dict:
+                 folds: int = CV_FOLDS, max_per_class: int = MAX_WINDOWS_PER_CLASS_CV,
+                 cv: str = "group", cv_seed: int | None = None) -> dict:
     """Pooled out-of-fold balanced accuracy of a balanced 2-class logistic
-    regression on the indicators, grouped k-fold by person."""
+    regression on the indicators, k-fold by person.
+
+    cv="group" (pre-registered): GroupKFold. cv="stratified_group" (secondary
+    sensitivity analysis): StratifiedGroupKFold, shuffled with cv_seed. The
+    per-class subsample is drawn from rng in the same way for both.
+    """
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import balanced_accuracy_score
-    from sklearn.model_selection import GroupKFold
+    from sklearn.model_selection import GroupKFold, StratifiedGroupKFold
 
     keep = np.concatenate([
         np.flatnonzero(label == c)[_sample(int((label == c).sum()), max_per_class, rng)] for c in (0, 1)
@@ -324,7 +341,13 @@ def separability(x: np.ndarray, label: np.ndarray, groups: np.ndarray, rng: np.r
         return {"balanced_accuracy": None, "fold_balanced_accuracy": [], "n_windows": int(len(label))}
     pred = np.empty_like(label)
     fold_scores = []
-    for train, test in GroupKFold(n_splits=k).split(x, label, groups):
+    if cv == "group":
+        splitter = GroupKFold(n_splits=k)
+    elif cv == "stratified_group":
+        splitter = StratifiedGroupKFold(n_splits=k, shuffle=True, random_state=cv_seed)
+    else:
+        raise ValueError(cv)
+    for train, test in splitter.split(x, label, groups):
         if np.unique(label[train]).size < 2:
             pred[test] = label[train][0]
         else:
@@ -338,6 +361,8 @@ def separability(x: np.ndarray, label: np.ndarray, groups: np.ndarray, rng: np.r
         "fold_balanced_accuracy": fold_scores,
         "n_windows": int(len(label)),
         "n_folds": k,
+        "cv": cv,
+        "cv_seed": cv_seed,
     }
 
 
@@ -364,7 +389,7 @@ def intensity_pairs(y: np.ndarray, y_int: np.ndarray, person: np.ndarray) -> lis
     return pairs
 
 
-def compare_pair(info: dict, ids, ind, slot_values, y, y_int, person, rng) -> dict:
+def compare_pair(info: dict, ids, ind, slot_values, y, y_int, person, rng, secondary_cv: bool = True) -> dict:
     i = W.INTENSITY_CLASSES.index(info["intensity"])
     a, b = W.ACTIVITY_CLASSES.index(info["a"]), W.ACTIVITY_CLASSES.index(info["b"])
     ma, mb = (y_int == i) & (y == a), (y_int == i) & (y == b)
@@ -377,13 +402,35 @@ def compare_pair(info: dict, ids, ind, slot_values, y, y_int, person, rng) -> di
     out["nn"] = nn_distances(slot_values[ma], person[ma], slot_values[mb], person[mb], rng)
     if info["enough_data"]:
         both = ma | mb
-        sep = separability(ind[both], (y[both] == b).astype(np.int64), person[both], rng)
+        x_ab, label_ab, groups_ab = ind[both], (y[both] == b).astype(np.int64), person[both]
+        rng_secondary = copy.deepcopy(rng)       # same subsample; primary random stream unchanged
+        sep = separability(x_ab, label_ab, groups_ab, rng)
         out["separability"] = sep
         bacc = sep["balanced_accuracy"]
         out["prediction_cannot_separate"] = None if bacc is None else bool(bacc < CANNOT_SEPARATE_BACC)
+        if secondary_cv:
+            runs = [
+                separability(x_ab, label_ab, groups_ab, copy.deepcopy(rng_secondary),
+                             cv="stratified_group", cv_seed=seed)
+                for seed in SECONDARY_CV_SEEDS
+            ]
+            baccs = [r["balanced_accuracy"] for r in runs if r["balanced_accuracy"] is not None]
+            out["secondary_stratified_group_kfold"] = {
+                "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+                "seeds": list(SECONDARY_CV_SEEDS),
+                "balanced_accuracy": baccs,
+                "mean": float(np.mean(baccs)) if baccs else None,
+                "min": float(np.min(baccs)) if baccs else None,
+                "max": float(np.max(baccs)) if baccs else None,
+                "n_below_threshold": int(sum(v < CANNOT_SEPARATE_BACC for v in baccs)),
+                "fold_balanced_accuracy": [r["fold_balanced_accuracy"] for r in runs],
+            }
+        else:
+            out["secondary_stratified_group_kfold"] = None
     else:
         out["separability"] = None
         out["prediction_cannot_separate"] = None
+        out["secondary_stratified_group_kfold"] = None
     return out
 
 
@@ -501,7 +548,8 @@ def load_training(dp: DataProcessing, processed_dir: Path = pc.DEFAULT_PROCESSED
     return data
 
 
-def run_audit(data: dict, with_text: bool = True, secondary_text: bool = False) -> dict:
+def run_audit(data: dict, with_text: bool = True, secondary_text: bool = False,
+              secondary_cv: bool = True) -> dict:
     rng = np.random.default_rng(SEED)
     ind, y, y_int, person = data["ind"], data["y"], data["y_int"], data["person"]
     labelled = y >= 0
@@ -516,6 +564,7 @@ def run_audit(data: dict, with_text: bool = True, secondary_text: bool = False) 
         "text_model": TEXT_MODEL if with_text else None,
         "secondary": {
             "label": "not pre-registered; added 2026-12-02 after the first audit run",
+            "stratified_group_kfold_seeds": list(SECONDARY_CV_SEEDS) if secondary_cv else None,
             "text_model": SECONDARY_TEXT_MODEL if (with_text and secondary_text) else None,
         },
         "settings": {
@@ -551,7 +600,9 @@ def run_audit(data: dict, with_text: bool = True, secondary_text: bool = False) 
         for i, iname in enumerate(W.INTENSITY_CLASSES)
     }
     metrics["labelled_windows_without_intensity"] = int((labelled & (y_int < 0)).sum())
-    metrics["pairs"] = [compare_pair(p, ids_all, ind, slot_values, y, y_int, person, rng) for p in pairs]
+    metrics["pairs"] = [
+        compare_pair(p, ids_all, ind, slot_values, y, y_int, person, rng, secondary_cv=secondary_cv) for p in pairs
+    ]
     metrics["predictions_cannot_separate"] = [
         f"{p['a']} vs {p['b']} ({p['intensity']})" for p in metrics["pairs"] if p["prediction_cannot_separate"]
     ]
@@ -723,6 +774,34 @@ def build_report(m: dict) -> str:
             "pre-registered rule but reflect too few people as much as caption overlap.",
             "",
         ]
+
+    secondary_pairs = [p for p in m["pairs"] if p.get("secondary_stratified_group_kfold")]
+    if secondary_pairs:
+        seeds = secondary_pairs[0]["secondary_stratified_group_kfold"]["seeds"]
+        lines += [
+            "### Secondary sensitivity analysis: StratifiedGroupKFold (not pre-registered)",
+            "",
+            "**Secondary, added after the first audit run; it does not change the pre-registered predictions "
+            "above.** Same windows, same logistic regression, but class-stratified folds that still hold out "
+            f"whole people (`StratifiedGroupKFold`, {CV_FOLDS} folds, shuffled with seeds "
+            f"{', '.join(map(str, seeds))}). It checks whether the GroupKFold result of pairs with few people "
+            "in one class depends on how people fall into folds.",
+            "",
+            "| intensity | A | B | people A / B | primary: GroupKFold bal. acc. | primary prediction "
+            "| secondary: StratifiedGroupKFold bal. acc. mean [min, max] | secondary seeds below "
+            f"{CANNOT_SEPARATE_BACC} |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for p in secondary_pairs:
+            sec = p["secondary_stratified_group_kfold"]
+            pred = "**cannot separate**" if p["prediction_cannot_separate"] else "separable"
+            lines.append(
+                f"| {p['intensity']} | {p['a']} | {p['b']} | {p['people_a']} / {p['people_b']} | "
+                f"{_f(p['separability']['balanced_accuracy'])} | {pred} | "
+                f"{_f(sec['mean'])} [{_f(sec['min'])}, {_f(sec['max'])}] | "
+                f"{sec['n_below_threshold']} of {len(sec['balanced_accuracy'])} |"
+            )
+        lines.append("")
 
     lines += ["## 4. Text-encoder proximity", ""]
     tp = m.get("text_proximity")
