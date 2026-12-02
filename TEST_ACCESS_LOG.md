@@ -28,7 +28,9 @@ our data processing matches the benchmark.
   this entry, while `results/benchmark_reproduction/metrics.json` exists, or with any other `--out-dir`.
   There is no `--force` override. Until then, the guard checked only `<out-dir>/metrics.json` and
   could be bypassed with `--force` or another `--out-dir`. No such run is known: no other final-mode
-  output exists, and this entry is the only logged access.
+  output was found in this repository, and this entry is the only logged access. Since 2026-12-02 the
+  final mode also writes `results/benchmark_reproduction/final_run.lock` before it reads any test
+  person, and refuses while that file exists.
 - **Record-keeping note (2026-12-02):** "clean tree" above rests on a commit stamp that ignores untracked
   files, so it is not proven. The development-only files `dry_run_annomode_metrics.json` and
   `dry_run_metrics_seed{0,1}.json` are named like dry runs, but they ran after this access
