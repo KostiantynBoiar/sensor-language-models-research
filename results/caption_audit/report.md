@@ -6,6 +6,35 @@
 
 Within each intensity class (Walmsley2020 label of the window), a pair of everyday classes with at least 200 windows from at least 5 people each is predicted as **"captions cannot separate these"** iff the pooled out-of-fold balanced accuracy of a 2-class logistic regression on the indicators (grouped 5-fold CV by person) is below **0.6**. The rule was fixed in the code before the audit was run on real data.
 
+## Audit history (disclosure)
+
+- **Text model.** The first audit run (2026-12-01, results commit `9610b11`) used `openai/clip-vit-base-patch32` as the text model and flagged 0 statement-prompt pairs. The researcher adopted `openai/clip-vit-large-patch14` afterwards (2026-12-02), after that first run; it is the main model below and flags 4 pairs, all for "There is a still period.". The ViT-B/32 result is kept as the secondary cross-check.
+- **Recomputed primary numbers.** The pre-registered separability numbers were recomputed after the captions changed (173 -> 175 statements: explicit "undefined" statements and NaN-aware percentiles). The pre-registered predictions did not change, but the balanced accuracies moved:
+
+| intensity | A | B | first run | this run | change | prediction (first / this) |
+|---|---|---|---|---|---|---|
+| sedentary | sitting | vehicle | 0.759 | 0.762 | +0.002 | separable / separable |
+| light | standing | household-chores | 0.726 | 0.727 | +0.000 | separable / separable |
+| light | standing | manual-work | 0.417 | 0.415 | -0.002 | cannot separate / cannot separate |
+| light | standing | walking | 0.702 | 0.703 | +0.001 | separable / separable |
+| light | standing | mixed-activity | 0.553 | 0.553 | +0.000 | cannot separate / cannot separate |
+| light | household-chores | manual-work | 0.400 | 0.400 | +0.000 | cannot separate / cannot separate |
+| light | household-chores | walking | 0.655 | 0.656 | +0.001 | separable / separable |
+| light | household-chores | mixed-activity | 0.676 | 0.676 | +0.000 | separable / separable |
+| light | manual-work | walking | 0.391 | 0.392 | +0.001 | cannot separate / cannot separate |
+| light | manual-work | mixed-activity | 0.388 | 0.390 | +0.002 | cannot separate / cannot separate |
+| light | walking | mixed-activity | 0.626 | 0.625 | -0.001 | separable / separable |
+| moderate-vigorous | manual-work | walking | 0.671 | 0.673 | +0.002 | separable / separable |
+| moderate-vigorous | manual-work | mixed-activity | 0.704 | 0.703 | -0.001 | separable / separable |
+| moderate-vigorous | manual-work | sports | 0.615 | 0.627 | +0.011 | separable / separable |
+| moderate-vigorous | manual-work | bicycling | 0.771 | 0.773 | +0.002 | separable / separable |
+| moderate-vigorous | walking | mixed-activity | 0.498 | 0.536 | +0.038 | cannot separate / cannot separate |
+| moderate-vigorous | walking | sports | 0.723 | 0.720 | -0.004 | separable / separable |
+| moderate-vigorous | walking | bicycling | 0.910 | 0.912 | +0.002 | separable / separable |
+| moderate-vigorous | mixed-activity | sports | 0.695 | 0.693 | -0.002 | separable / separable |
+| moderate-vigorous | mixed-activity | bicycling | 0.852 | 0.869 | +0.017 | separable / separable |
+| moderate-vigorous | sports | bicycling | 0.831 | 0.837 | +0.006 | separable / separable |
+
 ## 1. Diversity
 
 | windows | n | distinct captions | windows with a unique caption | largest caption count | entropy (bits) | max (log2 n) | normalised entropy | statements per caption |
@@ -18,44 +47,44 @@ Reachable statements: 173 of 175 on labelled windows, 173 on all windows.
 
 Never occurring (all windows): `The number of movement peaks is low.`; `The number of movement drops is low.`
 
-Statement frequencies (share of labelled windows; levels very low / low / medium / high / very high):
+Statement frequencies (share of ALL labelled windows, including those where the feature is undefined; levels very low / low / medium / high / very high). For the roll features and the dominant frequency and its power share, the five level shares add up to 100% minus the 'undefined' column; divide by (1 - undefined) for the shares among the windows where the feature is defined:
 
-| feature | very low | low | medium | high | very high |
-|---|---|---|---|---|---|
-| The mean of the x-axis is .... | 21.0% | 19.6% | 19.8% | 19.5% | 20.1% |
-| The variability of the x-axis is .... | 19.6% | 19.5% | 21.3% | 20.9% | 18.6% |
-| The minimum of the x-axis is .... | 19.3% | 20.9% | 20.0% | 19.6% | 20.3% |
-| The maximum of the x-axis is .... | 20.6% | 20.6% | 19.6% | 19.7% | 19.4% |
-| The mean of the y-axis is .... | 19.8% | 20.5% | 20.7% | 20.1% | 18.8% |
-| The variability of the y-axis is .... | 19.5% | 19.6% | 21.2% | 20.8% | 18.9% |
-| The minimum of the y-axis is .... | 19.1% | 20.1% | 21.2% | 20.6% | 19.0% |
-| The maximum of the y-axis is .... | 20.1% | 20.9% | 20.5% | 19.9% | 18.5% |
-| The mean of the z-axis is .... | 19.4% | 19.5% | 19.9% | 20.1% | 21.0% |
-| The variability of the z-axis is .... | 19.3% | 19.7% | 21.5% | 20.7% | 18.8% |
-| The minimum of the z-axis is .... | 18.9% | 19.6% | 20.4% | 20.7% | 20.5% |
-| The maximum of the z-axis is .... | 19.7% | 20.1% | 20.1% | 20.2% | 19.8% |
-| The mean of acceleration magnitude is .... | 20.5% | 20.5% | 20.3% | 20.2% | 18.6% |
-| The variability of acceleration magnitude is .... | 19.5% | 19.7% | 21.0% | 20.8% | 18.9% |
-| The minimum of acceleration magnitude is .... | 19.0% | 20.9% | 20.9% | 20.0% | 19.1% |
-| The maximum of acceleration magnitude is .... | 19.7% | 19.7% | 20.8% | 20.8% | 19.0% |
-| The mean of wrist pitch is .... | 19.7% | 20.5% | 20.8% | 20.1% | 18.8% |
-| The variability of wrist pitch is .... | 19.4% | 20.1% | 21.1% | 20.7% | 18.7% |
-| The minimum of wrist pitch is .... | 19.1% | 20.1% | 21.1% | 20.6% | 19.0% |
-| The maximum of wrist pitch is .... | 20.0% | 21.1% | 20.7% | 19.9% | 18.3% |
-| The mean of wrist roll is .... | 18.8% | 19.4% | 19.6% | 19.5% | 18.5% |
-| The variability of wrist roll is .... | 18.9% | 18.9% | 20.5% | 19.5% | 17.9% |
-| The minimum of wrist roll is .... | 17.9% | 19.5% | 20.5% | 18.9% | 18.9% |
-| The maximum of wrist roll is .... | 18.9% | 18.9% | 20.5% | 19.4% | 18.0% |
-| The trend of the x-axis is .... | 19.8% | 20.4% | 19.7% | 20.3% | 19.8% |
-| The trend of the y-axis is .... | 19.9% | 20.4% | 19.6% | 20.4% | 19.7% |
-| The trend of the z-axis is .... | 19.8% | 20.5% | 19.5% | 20.4% | 19.8% |
-| The trend of acceleration magnitude is .... | 19.8% | 20.2% | 19.9% | 20.2% | 19.8% |
-| The trend of wrist pitch is .... | 19.8% | 20.4% | 19.6% | 20.4% | 19.7% |
-| The trend of wrist roll is .... | 18.8% | 19.6% | 19.0% | 19.6% | 18.8% |
-| The number of movement peaks is .... | 50.9% | 0.0% | 9.8% | 21.0% | 18.3% |
-| The number of movement drops is .... | 51.1% | 0.0% | 9.9% | 20.2% | 18.9% |
-| The dominant frequency of acceleration magnitude is .... | 9.8% | 10.4% | 10.5% | 9.4% | 10.9% |
-| The power share of the dominant frequency is .... | 10.7% | 10.4% | 10.1% | 9.9% | 9.9% |
+| feature | very low | low | medium | high | very high | undefined |
+|---|---|---|---|---|---|---|
+| The mean of the x-axis is .... | 21.0% | 19.6% | 19.8% | 19.5% | 20.1% | - |
+| The variability of the x-axis is .... | 19.6% | 19.5% | 21.3% | 20.9% | 18.6% | - |
+| The minimum of the x-axis is .... | 19.3% | 20.9% | 20.0% | 19.6% | 20.3% | - |
+| The maximum of the x-axis is .... | 20.6% | 20.6% | 19.6% | 19.7% | 19.4% | - |
+| The mean of the y-axis is .... | 19.8% | 20.5% | 20.7% | 20.1% | 18.8% | - |
+| The variability of the y-axis is .... | 19.5% | 19.6% | 21.2% | 20.8% | 18.9% | - |
+| The minimum of the y-axis is .... | 19.1% | 20.1% | 21.2% | 20.6% | 19.0% | - |
+| The maximum of the y-axis is .... | 20.1% | 20.9% | 20.5% | 19.9% | 18.5% | - |
+| The mean of the z-axis is .... | 19.4% | 19.5% | 19.9% | 20.1% | 21.0% | - |
+| The variability of the z-axis is .... | 19.3% | 19.7% | 21.5% | 20.7% | 18.8% | - |
+| The minimum of the z-axis is .... | 18.9% | 19.6% | 20.4% | 20.7% | 20.5% | - |
+| The maximum of the z-axis is .... | 19.7% | 20.1% | 20.1% | 20.2% | 19.8% | - |
+| The mean of acceleration magnitude is .... | 20.5% | 20.5% | 20.3% | 20.2% | 18.6% | - |
+| The variability of acceleration magnitude is .... | 19.5% | 19.7% | 21.0% | 20.8% | 18.9% | - |
+| The minimum of acceleration magnitude is .... | 19.0% | 20.9% | 20.9% | 20.0% | 19.1% | - |
+| The maximum of acceleration magnitude is .... | 19.7% | 19.7% | 20.8% | 20.8% | 19.0% | - |
+| The mean of wrist pitch is .... | 19.7% | 20.5% | 20.8% | 20.1% | 18.8% | - |
+| The variability of wrist pitch is .... | 19.4% | 20.1% | 21.1% | 20.7% | 18.7% | - |
+| The minimum of wrist pitch is .... | 19.1% | 20.1% | 21.1% | 20.6% | 19.0% | - |
+| The maximum of wrist pitch is .... | 20.0% | 21.1% | 20.7% | 19.9% | 18.3% | - |
+| The mean of wrist roll is .... | 18.8% | 19.4% | 19.6% | 19.5% | 18.5% | 4.2% |
+| The variability of wrist roll is .... | 18.9% | 18.9% | 20.5% | 19.5% | 17.9% | 4.2% |
+| The minimum of wrist roll is .... | 17.9% | 19.5% | 20.5% | 18.9% | 18.9% | 4.2% |
+| The maximum of wrist roll is .... | 18.9% | 18.9% | 20.5% | 19.4% | 18.0% | 4.2% |
+| The trend of the x-axis is .... | 19.8% | 20.4% | 19.7% | 20.3% | 19.8% | - |
+| The trend of the y-axis is .... | 19.9% | 20.4% | 19.6% | 20.4% | 19.7% | - |
+| The trend of the z-axis is .... | 19.8% | 20.5% | 19.5% | 20.4% | 19.8% | - |
+| The trend of acceleration magnitude is .... | 19.8% | 20.2% | 19.9% | 20.2% | 19.8% | - |
+| The trend of wrist pitch is .... | 19.8% | 20.4% | 19.6% | 20.4% | 19.7% | - |
+| The trend of wrist roll is .... | 18.8% | 19.6% | 19.0% | 19.6% | 18.8% | 4.2% |
+| The number of movement peaks is .... | 50.9% | 0.0% | 9.8% | 21.0% | 18.3% | - |
+| The number of movement drops is .... | 51.1% | 0.0% | 9.9% | 20.2% | 18.9% | - |
+| The dominant frequency of acceleration magnitude is .... | 9.8% | 10.4% | 10.5% | 9.4% | 10.9% | 49.0% |
+| The power share of the dominant frequency is .... | 10.7% | 10.4% | 10.1% | 9.9% | 9.9% | 49.0% |
 
 | event | share of labelled windows |
 |---|---|
@@ -70,7 +99,7 @@ Statement frequencies (share of labelled windows; levels very low / low / medium
 
 ## 2. Per class
 
-Exact caption = all statements identical (32-37 per caption). 'In another class': the window's exact caption also occurs in a window of another class. 'Shared in class': it occurs at least twice in the class; 'across people': in at least two people of the class.
+Exact caption = all statements identical (29-37 per caption). 'In another class': the window's exact caption also occurs in a window of another class. 'Shared in class': it occurs at least twice in the class; 'across people': in at least two people of the class.
 
 | class | windows | people | distinct captions | caption in another class | shared in class | shared across people | still period | large angle shift | rhythmic movement | roll undefined | no dominant rhythm |
 |---|---|---|---|---|---|---|---|---|---|---|---|

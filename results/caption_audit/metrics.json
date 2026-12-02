@@ -5144,9 +5144,9 @@
   },
   "percentiles_meta": {
     "sha256": "af676af3a28aa7cb573789646cb2d3ca7693e46d2ff14cf2e8fb16f97d85aca4",
-    "feature_params_hash": "b75e4b1cbe637841",
-    "window_params_hash": "0f72685585614cde",
-    "caption_rules_hash": "67bb84badc7c07c1",
+    "feature_params_hash": "6b2c32b8736e223e",
+    "window_params_hash": "1a6698aee96e86a4",
+    "caption_rules_hash": "458a8a7ef30e8f47",
     "n_windows": 744757,
     "n_windows_undefined": {
       "roll": 33303,
@@ -5178,13 +5178,11 @@
       }
     }
   },
-  "git_commit": "acf4480a1c843a4f92af8c13aadd3d8eace03806-dirty",
+  "git_commit": "ad4f0b0f7acab445df9ec23edd1b9f5f0ecf383f",
   "git_state": {
-    "commit": "acf4480a1c843a4f92af8c13aadd3d8eace03806",
+    "commit": "ad4f0b0f7acab445df9ec23edd1b9f5f0ecf383f",
     "dirty": true,
     "status_porcelain": [
-      " M results/caption_audit/metrics.json",
-      " M results/caption_audit/report.md",
       "?? docs/",
       "?? updated_sensor_language_proposal.pdf",
       "?? updated_sensor_language_proposal.tex"
