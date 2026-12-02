@@ -302,9 +302,11 @@ class MLPReadout(Readout):
         torch.use_deterministic_algorithms(True)
         try:
             gen = torch.Generator().manual_seed(self.seed)
-            torch.manual_seed(self.seed)
-            net = self._net(Z.shape[1], n_out)
-            # re-initialise from the seeded generator (independent of global RNG state)
+            # torch's default init draws from the global RNG; fork it so that
+            # fitting leaves the caller's RNG state untouched. All weights are
+            # then re-initialised from the seeded generator.
+            with torch.random.fork_rng(devices=[]):
+                net = self._net(Z.shape[1], n_out)
             for layer in net:
                 if isinstance(layer, torch.nn.Linear):
                     bound = 1.0 / math.sqrt(layer.in_features)

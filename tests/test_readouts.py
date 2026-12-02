@@ -140,3 +140,16 @@ def test_non_finite_probabilities_are_refused(monkeypatch):
         model.predict_proba_full(X[:4], 10)
     with pytest.raises(FloatingPointError):
         model.predict(X[:4])
+
+
+def test_mlp_leaves_global_torch_rng_alone():
+    torch = pytest.importorskip("torch")
+    X, y = blobs()
+    torch.manual_seed(1234)
+    expected = torch.rand(3)
+    torch.manual_seed(1234)
+    a = R.make_readout("mlp", SMALL["mlp"], seed=5, n_jobs=1).fit(X, y).predict_proba(X)
+    assert torch.equal(torch.rand(3), expected)
+    torch.manual_seed(999)                       # other global state, same result
+    b = R.make_readout("mlp", SMALL["mlp"], seed=5, n_jobs=1).fit(X, y).predict_proba(X)
+    np.testing.assert_array_equal(a, b)
