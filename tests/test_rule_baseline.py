@@ -236,3 +236,24 @@ def test_cache_misses_when_inputs_change(tmp_path):
     again = rb.fit_and_score(*args, {"features": (X_tr, X_va)}, y_tr, y_va, 1, tmp_path, "d")
     other = rb.fit_and_score(*args, {"features": (X_tr + 1, X_va)}, y_tr, y_va, 1, tmp_path, "d")
     assert not first["from_cache"] and again["from_cache"] and not other["from_cache"]
+
+
+def test_report_discloses_seed_columns_and_grid_edges():
+    cands = {}
+    for readout, input_name in rb.CANDIDATES:
+        trial = {"params": rb.TRIAL_GRIDS[readout][-1], "validation": {"macro_f1": 0.3, "balanced_accuracy": 0.4,
+                                                                      "cohen_kappa": 0.2}}
+        cands[rb.candidate_key(readout, input_name)] = {
+            "readout": readout, "input": input_name, "trials": [trial] * 4, "best": trial,
+            "seeds": {"seeds": [0, 1, 2, 3, 4], "macro_f1_mean": 0.3, "macro_f1_sd": 0.0,
+                      "macro_f1_per_seed": [0.3] * 5, "balanced_accuracy_mean": 0.4, "cohen_kappa_mean": 0.2,
+                      "per_class_f1_mean": {n: 0.3 for n in W.ACTIVITY_CLASSES}}}
+    m = {"candidates": cands, "selected": "brf/features", "people": {"n_train": 80, "n_validation": 20},
+         "windows": {"train": 10, "validation": 5},
+         "validation_support": {n: {"windows": 1, "people": 1} for n in W.ACTIVITY_CLASSES},
+         "diagnostics": {}, "timing": {"total_seconds": 60}}
+    report = rb.build_report(m)
+    assert "which include the tuning seed" in report and "39 columns" in report
+    assert "`logreg/features`: highest C (1.0)" in report
+    assert "`mlp/features`: highest hidden (512), highest weight_decay (0.1)" in report
+    assert "unstandardised" in report and "0.388" in report

@@ -432,6 +432,42 @@ def _params(p: dict) -> str:
     return ", ".join(f"{k}={v}" for k, v in p.items())
 
 
+def grid_edge_notes(cands: dict) -> list[str]:
+    """Report lines: where each best trial sits in its pre-declared grid, and
+    the RFF scaling caveat. Disclosure only; the grids are not changed."""
+    edges = []
+    for key, c in cands.items():
+        grid = TRIAL_GRIDS[c["readout"]]
+        where = []
+        for name, value in c["best"]["params"].items():
+            values = [g[name] for g in grid if name in g]
+            numeric = [v for v in values if isinstance(v, (int, float))]
+            if len(set(map(str, values))) < 2 or not isinstance(value, (int, float)) or len(numeric) < len(values):
+                continue
+            if value == max(numeric):
+                where.append(f"highest {name} ({value})")
+            elif value == min(numeric):
+                where.append(f"lowest {name} ({value})")
+        edges.append(f"`{key}`: " + (", ".join(where) or "no numeric grid edge"))
+    return [
+        "Apart from the four C values of `logreg`, every grid has two values per parameter, so most best "
+        "trials sit at an edge of their grid; a best trial at the least regularised end (highest C) or at the "
+        "strongest weight decay may be bettered outside the grid. The grids were pre-declared and are not "
+        "changed after seeing these results. Best trials: "
+        + "; ".join(edges) + ".",
+        "",
+        f"The random Fourier features z(x) = sqrt(2/D) cos(...) with D = {RFF_DIM} go to the logistic "
+        "regression unstandardised, so each column has a standard deviation of about 0.01-0.03 (at most "
+        "1/sqrt(D) = 0.031). The same C therefore means a far stronger L2 penalty (roughly 1000 times) than on "
+        "standardised inputs, and the RFF trials with C = 0.001 are close to useless. An off-grid check "
+        "reported by an independent review on 2026-12-02 (`rff/features`, bandwidth 1.0, C = 100; not run by "
+        "this script and not used for selection) gave validation macro-F1 0.388, below the selected 0.420, so "
+        "the selection would not change. The RFF scaling is kept here because the candidates were "
+        "pre-declared; for the frozen-encoder probes the random features should be standardised (or C "
+        "rescaled) before this readout is reused.",
+    ]
+
+
 def build_report(m: dict) -> str:
     cands = m["candidates"]
     sel_key = m["selected"]
@@ -468,7 +504,14 @@ def build_report(m: dict) -> str:
         lines.append(f"| `{key}`{mark} | {_params(c['best']['params'])} | {_f(c['best']['validation']['macro_f1'])} | "
                      f"{five} | {_f(c['best']['validation']['balanced_accuracy'])} | "
                      f"{_f(c['best']['validation']['cohen_kappa'])} | {trials} |")
-    lines += ["", "Trials in the order of `TRIAL_GRIDS` in `src/rule_baseline.py`.", ""]
+    lines += ["", "Trials in the order of `TRIAL_GRIDS` in `src/rule_baseline.py`. \"Macro-F1 (tuning seed)\", "
+              f"\"Bal. acc.\" and \"Kappa\" are the best trial's validation scores at the tuning seed {TUNING_SEED}; "
+              f"\"Macro-F1, 5 seeds\" is the mean ± sd over seeds {list(SEEDS)}, which include the tuning seed "
+              "that chose the trial and the candidate. The `features` input has 39 columns: the 37 caption "
+              "features plus 2 missing indicators (roll undefined, no rhythm); `indicators` has "
+              f"{len(ALL_STATEMENTS)}.", ""]
+    lines += ["## Grid edges and random-feature scaling (disclosure)", "",
+              *grid_edge_notes(cands), ""]
     lines += ["## Per-class F1 of the rule baseline (mean over seeds)", "",
               "| Class | F1 | Validation windows | Validation people |", "|---|---|---|---|"]
     for name in W.ACTIVITY_CLASSES:
