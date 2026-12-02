@@ -8,21 +8,17 @@
     "rf.py": "d218b170f7128a5563fd826e0a70697c3b812961f4b1cea89cf7785eeca5fab1",
     "benchmark.py": "ba23d1678e4f5347d364456d6edd3a5c76c600441cc4c19617dd842694951227"
   },
-  "our_git_commit": "c7196a9d5da9abe3a7b48eb8dd4243af75dd55ee-dirty",
+  "our_git_commit": "bf512c44881edd517d6de16e11434d5d3e80943e",
   "our_git_state": {
-    "commit": "c7196a9d5da9abe3a7b48eb8dd4243af75dd55ee",
+    "commit": "bf512c44881edd517d6de16e11434d5d3e80943e",
     "dirty": true,
     "status_porcelain": [
-      " M TEST_ACCESS_LOG.md",
-      " M results/benchmark_reproduction/report.md",
-      " M src/scripts/check_against_official.py",
       "?? docs/",
-      "?? results/official_feature_check.json",
       "?? updated_sensor_language_proposal.pdf",
       "?? updated_sensor_language_proposal.tex"
     ]
   },
-  "our_params_hash": "0f72685585614cde",
+  "our_params_hash": "1a6698aee96e86a4",
   "settings": {
     "winsec": 10,
     "sample_rate": 100,
@@ -36,7 +32,7 @@
   "participants": [
     {
       "pid": "P003",
-      "cache_params_hash": "0f72685585614cde",
+      "cache_params_hash": "1a6698aee96e86a4",
       "cache_up_to_date": true,
       "n_official_windows": 6014,
       "n_our_labelled_windows": 6014,
@@ -49,7 +45,7 @@
       "n_walmsley_label_mismatches": 0,
       "labels_identical": true,
       "max_abs_diff_X_30hz": 4.76837158203125e-07,
-      "seconds": 23.6,
+      "seconds": 24.1,
       "exact_agreement": true,
       "features": {
         "n_windows": 6014,
@@ -63,7 +59,7 @@
     },
     {
       "pid": "P027",
-      "cache_params_hash": "0f72685585614cde",
+      "cache_params_hash": "1a6698aee96e86a4",
       "cache_up_to_date": true,
       "n_official_windows": 6416,
       "n_our_labelled_windows": 6416,
@@ -76,7 +72,7 @@
       "n_walmsley_label_mismatches": 0,
       "labels_identical": true,
       "max_abs_diff_X_30hz": 4.76837158203125e-07,
-      "seconds": 25.0,
+      "seconds": 24.8,
       "exact_agreement": true,
       "features": {
         "n_windows": 6416,
@@ -90,7 +86,7 @@
     },
     {
       "pid": "P077",
-      "cache_params_hash": "0f72685585614cde",
+      "cache_params_hash": "1a6698aee96e86a4",
       "cache_up_to_date": true,
       "n_official_windows": 4935,
       "n_our_labelled_windows": 4935,
