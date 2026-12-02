@@ -669,7 +669,7 @@ class DataValidator:
 
         Tests:
         1. Stillness test: Constant 1g signal along z-axis. Must produce still_event = 1.0,
-           rhythmic_event = 0.0, and zero overall movement variability.
+           rhythmic_event = 0.0, and zero acceleration magnitude variability.
         2. Angle change test: Abrupt 90-degree wrist orientation shift midway through window.
            Must produce angle_change_event = 1.0.
         3. Rhythmic movement test: Synthesized 1.5 Hz sine wave on magnitude. Must produce
@@ -687,7 +687,7 @@ class DataValidator:
         stillness_passed = (
             still_feats[34] == 1.0  # still event
             and still_feats[36] == 0.0  # not rhythmic
-            and np.isclose(still_feats[13], 0.0, atol=1e-5)  # variability of overall movement
+            and np.isclose(still_feats[13], 0.0, atol=1e-5)  # variability of acceleration magnitude
         )
 
         # Test 2: Angle change

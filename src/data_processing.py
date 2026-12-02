@@ -44,10 +44,10 @@ NUMERIC_TEMPLATES: tuple[str, ...] = (
     "The minimum of the z-axis is {level}.",
     "The maximum of the z-axis is {level}.",
 
-    "The mean of overall movement is {level}.",
-    "The variability of overall movement is {level}.",
-    "The minimum of overall movement is {level}.",
-    "The maximum of overall movement is {level}.",
+    "The mean of acceleration magnitude is {level}.",
+    "The variability of acceleration magnitude is {level}.",
+    "The minimum of acceleration magnitude is {level}.",
+    "The maximum of acceleration magnitude is {level}.",
 
     "The mean of wrist pitch is {level}.",
     "The variability of wrist pitch is {level}.",
@@ -63,14 +63,14 @@ NUMERIC_TEMPLATES: tuple[str, ...] = (
     "The trend of the x-axis is {level}.",
     "The trend of the y-axis is {level}.",
     "The trend of the z-axis is {level}.",
-    "The trend of overall movement is {level}.",
+    "The trend of acceleration magnitude is {level}.",
     "The trend of wrist pitch is {level}.",
     "The trend of wrist roll is {level}.",
 
     "The number of movement peaks is {level}.",
     "The number of movement drops is {level}.",
 
-    "The dominant frequency of overall movement is {level}.",
+    "The dominant frequency of acceleration magnitude is {level}.",
     "The power share of the dominant frequency is {level}.",
 )
 

@@ -46,7 +46,7 @@ def test_porter_stem(word, stem):
 
 def test_movement_and_moving_have_different_stems():
     # Documented decision: Porter keeps 'movement' (m('mov') = 1 blocks '-ement'),
-    # so the channel name 'overall movement' does not match 'moving' in the dictionary.
+    # so 'movement' (in 'movement peaks' and 'rhythmic movement') does not match 'moving' in the dictionary.
     assert porter_stem("movement") == "movement"
     assert porter_stem("moving") == "move"
 
@@ -261,7 +261,7 @@ def test_movement_near_miss_against_real_dictionary(real_dictionary):
     assert porter_stem("movement") not in forbidden
     assert porter_stem("moving") == "move" and "moving" in forbidden.sources["move"]
     # ... but the substring rule sees 'move' inside it, so the exemption is load-bearing.
-    statement = "The variability of overall movement is low."
+    statement = "The number of movement peaks is low."
     hits = [h for h in find_label_word_hits([statement], forbidden) if h[1] == "movement"]
     assert hits and "move" in hits[0][2]
     assert find_label_word_leaks([statement], forbidden=forbidden) == []

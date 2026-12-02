@@ -1,13 +1,13 @@
 """The 37 caption features of a 10-s, 30 Hz wrist window (proposal, Table tab:features).
 
 Feature order (unchanged):
-    0-23   mean, std, min, max of x, y, z, overall movement, pitch, roll
+    0-23   mean, std, min, max of x, y, z, acceleration magnitude, pitch, roll
     24-29  trend (least-squares slope per second) of the same six channels
-    30, 31 number of peaks / drops in overall movement
-    32, 33 dominant frequency of overall movement (Hz) and its power share
+    30, 31 number of peaks / drops in acceleration magnitude
+    32, 33 dominant frequency of acceleration magnitude (Hz) and its power share
     34-36  events: still period, large shift in wrist angle, sustained rhythmic movement
 
-Channels: x, y, z in g; overall movement = |a| - 1 g on the raw (resampled)
+Channels: x, y, z in g; acceleration magnitude = |a| - 1 g on the raw (resampled)
 signal; pitch and roll in degrees from the GRAVITY component (low-pass of
 x, y, z).
 
@@ -105,13 +105,13 @@ voluntary movement and the 30 Hz resampling filter rolls off towards the 15 Hz
 Nyquist."""
 
 STILL_STD_G = 0.01
-"""A 1-s stretch is still if the std of overall movement within it is below
+"""A 1-s stretch is still if the std of acceleration magnitude within it is below
 0.01 g: a few times the sensor noise, but below the ~0.02-0.1 g of typing,
 fidgeting or gesturing. Using the std (not |movement|) makes the detector
 insensitive to small calibration offsets of |a|."""
 
 SPECTRUM_MIN_STD_G = STILL_STD_G
-"""If overall movement over the whole window varies by less than STILL_STD_G
+"""If acceleration magnitude over the whole window varies by less than STILL_STD_G
 (0.01 g std, the stillness threshold), the window has no movement whose
 frequency could be named: dominant frequency 0 Hz and power share 0 instead
 of the arg-max of the noise spectrum (in such windows the arg-max is spread
@@ -138,14 +138,14 @@ of step and arm-swing cadence (walking ~1.6-2.2 Hz steps, arm swing at half
 that), cycling cadence and repetitive manual motions."""
 
 RHYTHM_MIN_SHARE = 0.3
-"""Minimum share of the non-DC power of overall movement within +-1 frequency
+"""Minimum share of the non-DC power of acceleration magnitude within +-1 frequency
 bin (+-0.1 Hz) of the dominant frequency. With 0.1 Hz resolution a pure tone
 whose frequency falls between bins spreads over neighbouring bins (spectral
 leakage); summing the 3 bins makes the test independent of where the tone falls.
 0.3 means one rhythm carries clearly more power than anything else."""
 
 RHYTHM_MIN_STD_G = 0.05
-"""Minimum std of overall movement (g) for rhythmic movement, so that a
+"""Minimum std of acceleration magnitude (g) for rhythmic movement, so that a
 periodic-looking ripple in a nearly still window is not called rhythmic."""
 
 

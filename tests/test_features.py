@@ -19,7 +19,7 @@ def test_stillness(dp):
     features = dp.compute_caption_features(still_window())
     assert features[34] == 1.0                              # still period
     assert features[36] == 0.0                              # not rhythmic
-    assert np.isclose(features[13], 0.0, atol=1e-5)         # variability of overall movement
+    assert np.isclose(features[13], 0.0, atol=1e-5)         # variability of acceleration magnitude
 
 
 def test_angle_change(dp):

@@ -106,12 +106,12 @@ ALLOW_LIST: dict[str, str] = {
 # Exact lower-cased words; they are exempt from the substring rule only.
 NEAR_MISSES: dict[str, str] = {
     "movement": (
-        "Channel name 'overall movement' from the proposal (vector magnitude minus 1 g). "
-        "It contains the stem 'move' of the annotation word 'moving' ('moving away light "
-        "items', 'moving and lifting loads'), but Porter keeps 'movement' as its own stem, "
-        "so the stem test does not match it. It names a signal channel present in every "
-        "caption, not an activity. Renaming it (e.g. 'acceleration magnitude') would remove "
-        "the near-miss if the frozen text encoder places it close to a label prompt."
+        "Used in 'The number of movement peaks/drops is ...' and 'There is sustained rhythmic "
+        "movement.' (signal wording from the proposal). It contains the stem 'move' of the "
+        "annotation word 'moving' ('moving away light items', 'moving and lifting loads'), but "
+        "Porter keeps 'movement' as its own stem, so the stem test does not match it. It names a "
+        "property of the acceleration signal, not an activity. The channel formerly called "
+        "'overall movement' is now 'acceleration magnitude', which removed most occurrences."
     ),
 }
 
