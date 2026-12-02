@@ -1,6 +1,7 @@
 """Shared fixtures. Puts src/ on sys.path so tests import modules as the code does."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -117,22 +118,73 @@ def real_split_file() -> Path:
     return REAL_SPLIT_FILE
 
 
+def real_test_pid_of_path(path) -> str | None:
+    """'P1xx' if path names (in any case, or through a symlink) a real raw file of
+    a test participant under REAL_DATA_DIR, else None (also for file objects)."""
+    import windowing as W
+
+    if not isinstance(path, (str, os.PathLike)):
+        return None
+    pid = W.test_pid_of_path(path)
+    if pid is None:
+        return None
+    real = os.path.normcase(str(REAL_DATA_DIR.resolve())).casefold()
+    for candidate in (os.path.abspath(path), str(Path(path).resolve())):
+        candidate = os.path.normcase(candidate).casefold()
+        if candidate == real or candidate.startswith(real + os.sep):
+            return pid
+    return None
+
+
+def _refuse_real_test_file(path) -> None:
+    pid = real_test_pid_of_path(path)
+    if pid is not None:
+        raise RuntimeError(f"tests must never read the real test participant {pid}")
+
+
 @pytest.fixture(autouse=True)
 def _never_read_real_test_people(monkeypatch):
     """No test may read the real raw files of the test people P101-P151, even
-    with include_test=True: their one-time use is spent. Synthetic test-people
-    files under tmp_path stay readable (the opt-in logic is tested on them)."""
+    with include_test=True: their one-time use is spent. Guards our
+    read_recording, pandas.read_csv (used by the official prepare_data.load_data)
+    and the official load_data itself. Synthetic test-people files under
+    tmp_path stay readable (the opt-in logic is tested on them)."""
+    import official_benchmark as ob
     import windowing as W
 
     original = W.read_recording
 
     def guarded(path, include_test=False):
-        pid = W.test_pid_of_path(path)
-        if pid is not None and Path(path).resolve().is_relative_to(REAL_DATA_DIR.resolve()):
-            raise RuntimeError(f"tests must never read the real test participant {pid}")
+        _refuse_real_test_file(path)
         return original(path, include_test=include_test)
 
     guarded.__name__ = "guarded_read_recording"
     monkeypatch.setattr(W, "read_recording", guarded)
     import data_processing
     monkeypatch.setattr(data_processing, "read_recording", guarded)
+
+    original_read_csv = pd.read_csv
+
+    def guarded_read_csv(filepath_or_buffer, *args, **kwargs):
+        _refuse_real_test_file(filepath_or_buffer)
+        return original_read_csv(filepath_or_buffer, *args, **kwargs)
+
+    guarded_read_csv.__name__ = "guarded_read_csv"
+    monkeypatch.setattr(pd, "read_csv", guarded_read_csv)
+
+    original_load_official = ob.load_official
+
+    def guarded_load_official(*args, **kwargs):
+        official = original_load_official(*args, **kwargs)
+        original_load_data = official.prepare_data.load_data
+
+        def guarded_load_data(datafile, *a, **k):
+            _refuse_real_test_file(datafile)
+            return original_load_data(datafile, *a, **k)
+
+        guarded_load_data.__name__ = "guarded_load_data"
+        monkeypatch.setattr(official.prepare_data, "load_data", guarded_load_data)
+        return official
+
+    guarded_load_official.__name__ = "guarded_load_official"
+    monkeypatch.setattr(ob, "load_official", guarded_load_official)

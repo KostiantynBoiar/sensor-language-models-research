@@ -66,7 +66,11 @@ def official_windows(pid: str, data_dir: str | Path, official: ob.OfficialCode) 
     Returns:
         {"t": (n,) int64 ns window starts, "label": (n,) object class names,
          "X": (n, 1000, 3) float32 at 100 Hz}.
+
+    Raises:
+        TestParticipantError: For test people P101-P151 (development people only).
     """
+    check_pids([pid], include_test=False)
     data_dir = Path(data_dir)
     anno_df = pd.read_csv(data_dir / "annotation-label-dictionary.csv", index_col="annotation", dtype=str)
     data = official.prepare_data.load_data(data_dir / f"{pid}.csv.gz")
@@ -116,7 +120,12 @@ def compare_features(pid: str, data_dir: str | Path, official: ob.OfficialCode, 
 def compare_participant(pid: str, data_dir: str | Path, processed_dir: str | Path,
                         official: ob.OfficialCode, check_features: bool = False) -> dict:
     """Compares the official windows of pid with our cache (and, with
-    check_features, the official features of both windowings). Returns a result dict."""
+    check_features, the official features of both windowings). Returns a result dict.
+
+    Raises:
+        TestParticipantError: For test people P101-P151 (development people only).
+    """
+    check_pids([pid], include_test=False)
     start = time.time()
     off = official_windows(pid, data_dir, official)
     # check_params=False: the content is what is checked; a stale params hash is reported
