@@ -7,8 +7,18 @@
     "cannot_separate_balanced_accuracy_below": 0.6,
     "min_pair_windows": 200,
     "min_pair_people": 5,
-    "text_model": "openai/clip-vit-base-patch32",
+    "text_model": "openai/clip-vit-large-patch14",
     "text_flag_z": 3.0
+  },
+  "text_model": "openai/clip-vit-large-patch14",
+  "secondary": {
+    "label": "not pre-registered; added 2026-12-02 after the first audit run",
+    "stratified_group_kfold_seeds": [
+      0,
+      1,
+      2
+    ],
+    "text_model": "openai/clip-vit-base-patch32"
   },
   "settings": {
     "seed": 0,
@@ -21,56 +31,52 @@
   "diversity": {
     "labelled": {
       "n_windows": 499398,
-      "n_distinct_captions": 456174,
-      "share_distinct": 0.9134477911405332,
-      "share_windows_with_unique_caption": 0.8741104289564636,
-      "n_captions_occurring_once": 436529,
-      "largest_caption_count": 278,
-      "entropy_bits": 18.661868881772605,
+      "n_distinct_captions": 454340,
+      "share_distinct": 0.9097753695449321,
+      "share_windows_with_unique_caption": 0.8706622773819679,
+      "n_captions_occurring_once": 434807,
+      "largest_caption_count": 293,
+      "entropy_bits": 18.64528983117373,
       "max_entropy_bits": 18.929830517977948,
-      "normalised_entropy": 0.9858444777965204,
-      "mean_statements_per_caption": 34.84846355011434
+      "normalised_entropy": 0.9849686616827349,
+      "mean_statements_per_caption": 34.18831873575785
     },
     "unlabelled": {
       "n_windows": 245359,
-      "n_distinct_captions": 224330,
-      "share_distinct": 0.9142929340272825,
-      "share_windows_with_unique_caption": 0.8766501330703174,
-      "n_captions_occurring_once": 215094,
-      "largest_caption_count": 138,
-      "entropy_bits": 17.631862893576617,
+      "n_distinct_captions": 223303,
+      "share_distinct": 0.9101072306294042,
+      "share_windows_with_unique_caption": 0.8724440513696258,
+      "n_captions_occurring_once": 214062,
+      "largest_caption_count": 139,
+      "entropy_bits": 17.614807137845432,
       "max_entropy_bits": 17.904534666231083,
-      "normalised_entropy": 0.9847707981392703,
-      "mean_statements_per_caption": 34.89372715082797
+      "normalised_entropy": 0.9838182039474004,
+      "mean_statements_per_caption": 34.19126667454628
     },
     "all": {
       "n_windows": 744757,
-      "n_distinct_captions": 676396,
-      "share_distinct": 0.9082103290066424,
-      "share_windows_with_unique_caption": 0.866949891038285,
-      "n_captions_occurring_once": 645667,
-      "largest_caption_count": 278,
-      "entropy_bits": 19.21751998121593,
+      "n_distinct_captions": 673888,
+      "share_distinct": 0.9048427876475146,
+      "share_windows_with_unique_caption": 0.864167775529468,
+      "n_captions_occurring_once": 643595,
+      "largest_caption_count": 293,
+      "entropy_bits": 19.201251250138704,
       "max_entropy_bits": 19.506410252922127,
-      "normalised_entropy": 0.9851899827820487,
-      "mean_statements_per_caption": 34.86337557082377
+      "normalised_entropy": 0.9843559630487261,
+      "mean_statements_per_caption": 34.18928992946692
     }
   },
   "statements": {
-    "n_statements": 173,
-    "reachable_labelled": 169,
-    "reachable_all": 169,
+    "n_statements": 175,
+    "reachable_labelled": 173,
+    "reachable_all": 173,
     "never_occurring_labelled": [
       "The number of movement peaks is low.",
-      "The number of movement drops is low.",
-      "The dominant frequency of overall movement is low.",
-      "The power share of the dominant frequency is low."
+      "The number of movement drops is low."
     ],
     "never_occurring_all": [
       "The number of movement peaks is low.",
-      "The number of movement drops is low.",
-      "The dominant frequency of overall movement is low.",
-      "The power share of the dominant frequency is low."
+      "The number of movement drops is low."
     ],
     "frequency_labelled": {
       "The mean of the x-axis is very low.": 0.20960035883203376,
@@ -133,26 +139,26 @@
       "The maximum of the z-axis is medium.": 0.20119023304058087,
       "The maximum of the z-axis is high.": 0.20239368199311972,
       "The maximum of the z-axis is very high.": 0.19837484331134686,
-      "The mean of overall movement is very low.": 0.20520907172235373,
-      "The mean of overall movement is low.": 0.20468844488764473,
-      "The mean of overall movement is medium.": 0.2028622461443578,
-      "The mean of overall movement is high.": 0.20153865253765535,
-      "The mean of overall movement is very high.": 0.18570158470798842,
-      "The variability of overall movement is very low.": 0.1951149183617075,
-      "The variability of overall movement is low.": 0.19694311951589713,
-      "The variability of overall movement is medium.": 0.21032322916791818,
-      "The variability of overall movement is high.": 0.208410926755814,
-      "The variability of overall movement is very high.": 0.1892078061986632,
-      "The minimum of overall movement is very low.": 0.1901689634319721,
-      "The minimum of overall movement is low.": 0.20894156564503663,
-      "The minimum of overall movement is medium.": 0.209364074345512,
-      "The minimum of overall movement is high.": 0.20013896731664924,
-      "The minimum of overall movement is very high.": 0.19138642926083005,
-      "The maximum of overall movement is very low.": 0.1973956643799134,
-      "The maximum of overall movement is low.": 0.1970532521155471,
-      "The maximum of overall movement is medium.": 0.20762397927104234,
-      "The maximum of overall movement is high.": 0.20768605400902687,
-      "The maximum of overall movement is very high.": 0.19024105022447027,
+      "The mean of acceleration magnitude is very low.": 0.20520907172235373,
+      "The mean of acceleration magnitude is low.": 0.20468844488764473,
+      "The mean of acceleration magnitude is medium.": 0.2028622461443578,
+      "The mean of acceleration magnitude is high.": 0.20153865253765535,
+      "The mean of acceleration magnitude is very high.": 0.18570158470798842,
+      "The variability of acceleration magnitude is very low.": 0.1951149183617075,
+      "The variability of acceleration magnitude is low.": 0.19694311951589713,
+      "The variability of acceleration magnitude is medium.": 0.21032322916791818,
+      "The variability of acceleration magnitude is high.": 0.208410926755814,
+      "The variability of acceleration magnitude is very high.": 0.1892078061986632,
+      "The minimum of acceleration magnitude is very low.": 0.1901689634319721,
+      "The minimum of acceleration magnitude is low.": 0.20894156564503663,
+      "The minimum of acceleration magnitude is medium.": 0.209364074345512,
+      "The minimum of acceleration magnitude is high.": 0.20013896731664924,
+      "The minimum of acceleration magnitude is very high.": 0.19138642926083005,
+      "The maximum of acceleration magnitude is very low.": 0.1973956643799134,
+      "The maximum of acceleration magnitude is low.": 0.1970532521155471,
+      "The maximum of acceleration magnitude is medium.": 0.20762397927104234,
+      "The maximum of acceleration magnitude is high.": 0.20768605400902687,
+      "The maximum of acceleration magnitude is very high.": 0.19024105022447027,
       "The mean of wrist pitch is very low.": 0.19744972947428704,
       "The mean of wrist pitch is low.": 0.20539129111450186,
       "The mean of wrist pitch is medium.": 0.20779818901957958,
@@ -173,26 +179,26 @@
       "The maximum of wrist pitch is medium.": 0.20675493293925887,
       "The maximum of wrist pitch is high.": 0.19868521700126954,
       "The maximum of wrist pitch is very high.": 0.18325263617395343,
-      "The mean of wrist roll is very low.": 0.19702722077381166,
-      "The mean of wrist roll is low.": 0.2006275555769146,
-      "The mean of wrist roll is medium.": 0.20449020620827477,
-      "The mean of wrist roll is high.": 0.20463838461507655,
-      "The mean of wrist roll is very high.": 0.1932166328259224,
-      "The variability of wrist roll is very low.": 0.195873832093841,
-      "The variability of wrist roll is low.": 0.19791829362552513,
-      "The variability of wrist roll is medium.": 0.2129924429012531,
-      "The variability of wrist roll is high.": 0.20540330557991823,
-      "The variability of wrist roll is very high.": 0.18781212579946255,
-      "The minimum of wrist roll is very low.": 0.1873015110192672,
-      "The minimum of wrist roll is low.": 0.20591792518191904,
-      "The minimum of wrist roll is medium.": 0.21312460202083308,
-      "The minimum of wrist roll is high.": 0.19790427674920605,
-      "The minimum of wrist roll is very high.": 0.19575168502877466,
-      "The maximum of wrist roll is very low.": 0.19616418167473637,
-      "The maximum of wrist roll is low.": 0.19771004289164154,
-      "The maximum of wrist roll is medium.": 0.2128122259200077,
-      "The maximum of wrist roll is high.": 0.20460834845153564,
-      "The maximum of wrist roll is very high.": 0.18870520106207875,
+      "The mean of wrist roll is very low.": 0.18805842234049797,
+      "The mean of wrist roll is low.": 0.19432997328783855,
+      "The mean of wrist roll is medium.": 0.195829779053981,
+      "The mean of wrist roll is high.": 0.1947344602901894,
+      "The mean of wrist roll is very high.": 0.18455019843892045,
+      "The variability of wrist roll is very low.": 0.1891557435151923,
+      "The variability of wrist roll is low.": 0.18914773387158137,
+      "The variability of wrist roll is medium.": 0.20533522360922551,
+      "The variability of wrist roll is high.": 0.1947504795774112,
+      "The variability of wrist roll is very high.": 0.17911365283801697,
+      "The minimum of wrist roll is very low.": 0.17866511279580616,
+      "The minimum of wrist roll is low.": 0.1951089111289993,
+      "The minimum of wrist roll is medium.": 0.20539329352540459,
+      "The minimum of wrist roll is high.": 0.18920179896595501,
+      "The minimum of wrist roll is very high.": 0.1891337169952623,
+      "The maximum of wrist roll is very low.": 0.18941405452164406,
+      "The maximum of wrist roll is low.": 0.189223825485885,
+      "The maximum of wrist roll is medium.": 0.204708468996672,
+      "The maximum of wrist roll is high.": 0.19416777800471768,
+      "The maximum of wrist roll is very high.": 0.1799887064025086,
       "The trend of the x-axis is very low.": 0.19783619477851333,
       "The trend of the x-axis is low.": 0.2035390610294795,
       "The trend of the x-axis is medium.": 0.19746374635060612,
@@ -208,21 +214,21 @@
       "The trend of the z-axis is medium.": 0.1953151594519802,
       "The trend of the z-axis is high.": 0.2038594467739158,
       "The trend of the z-axis is very high.": 0.1980784864977433,
-      "The trend of overall movement is very low.": 0.19815257570114417,
-      "The trend of overall movement is low.": 0.20238166752770337,
-      "The trend of overall movement is medium.": 0.1986151326196741,
-      "The trend of overall movement is high.": 0.20247978566193697,
-      "The trend of overall movement is very high.": 0.1983708384895414,
+      "The trend of acceleration magnitude is very low.": 0.19815257570114417,
+      "The trend of acceleration magnitude is low.": 0.20238166752770337,
+      "The trend of acceleration magnitude is medium.": 0.1986151326196741,
+      "The trend of acceleration magnitude is high.": 0.20247978566193697,
+      "The trend of acceleration magnitude is very high.": 0.1983708384895414,
       "The trend of wrist pitch is very low.": 0.1982206576718369,
       "The trend of wrist pitch is low.": 0.20443814352480386,
       "The trend of wrist pitch is medium.": 0.19621223953640182,
       "The trend of wrist pitch is high.": 0.20406369268599395,
       "The trend of wrist pitch is very high.": 0.1970652665809635,
-      "The trend of wrist roll is very low.": 0.19787424058566513,
-      "The trend of wrist roll is low.": 0.20428996511800207,
-      "The trend of wrist roll is medium.": 0.19642049027028544,
-      "The trend of wrist roll is high.": 0.20405167822057757,
-      "The trend of wrist roll is very high.": 0.1973636258054698,
+      "The trend of wrist roll is very low.": 0.18839482737215607,
+      "The trend of wrist roll is low.": 0.19593190201002006,
+      "The trend of wrist roll is medium.": 0.18956023051754312,
+      "The trend of wrist roll is high.": 0.19570963439981737,
+      "The trend of wrist roll is very high.": 0.18790623911189072,
       "The number of movement peaks is very low.": 0.5089768080769246,
       "The number of movement peaks is low.": 0.0,
       "The number of movement peaks is medium.": 0.09811613182271454,
@@ -233,19 +239,21 @@
       "The number of movement drops is medium.": 0.09891108895109713,
       "The number of movement drops is high.": 0.2018550334602862,
       "The number of movement drops is very high.": 0.18864512873499695,
-      "The dominant frequency of overall movement is very low.": 0.49015614800219465,
-      "The dominant frequency of overall movement is low.": 0.0,
-      "The dominant frequency of overall movement is medium.": 0.11621392156156012,
-      "The dominant frequency of overall movement is high.": 0.1911321230761837,
-      "The dominant frequency of overall movement is very high.": 0.2024978073600615,
-      "The power share of the dominant frequency is very low.": 0.49015614800219465,
-      "The power share of the dominant frequency is low.": 0.0,
-      "The power share of the dominant frequency is medium.": 0.11122391359196472,
-      "The power share of the dominant frequency is high.": 0.20304246312560323,
-      "The power share of the dominant frequency is very high.": 0.19557747528023742,
+      "The dominant frequency of acceleration magnitude is very low.": 0.09827231987312725,
+      "The dominant frequency of acceleration magnitude is low.": 0.10419545132339336,
+      "The dominant frequency of acceleration magnitude is medium.": 0.10487827344122323,
+      "The dominant frequency of acceleration magnitude is high.": 0.0936507555096336,
+      "The dominant frequency of acceleration magnitude is very high.": 0.10884705185042791,
+      "The power share of the dominant frequency is very low.": 0.10732922438616094,
+      "The power share of the dominant frequency is low.": 0.10369284618680892,
+      "The power share of the dominant frequency is medium.": 0.1014040905249921,
+      "The power share of the dominant frequency is high.": 0.09865478035554807,
+      "The power share of the dominant frequency is very high.": 0.09876291054429533,
       "There is a still period.": 0.556578120056548,
       "There is a large shift in wrist angle.": 0.25741793118915174,
-      "There is sustained rhythmic movement.": 0.03446749886863784
+      "There is sustained rhythmic movement.": 0.03446749886863784,
+      "Wrist roll is undefined.": 0.042497166588572645,
+      "There is no dominant rhythm.": 0.49015614800219465
     },
     "frequency_all": {
       "The mean of the x-axis is very low.": 0.2000008056319041,
@@ -308,26 +316,26 @@
       "The maximum of the z-axis is medium.": 0.19999946291206394,
       "The maximum of the z-axis is high.": 0.19999946291206394,
       "The maximum of the z-axis is very high.": 0.2000008056319041,
-      "The mean of overall movement is very low.": 0.2000008056319041,
-      "The mean of overall movement is low.": 0.19999946291206394,
-      "The mean of overall movement is medium.": 0.19999946291206394,
-      "The mean of overall movement is high.": 0.19999946291206394,
-      "The mean of overall movement is very high.": 0.2000008056319041,
-      "The variability of overall movement is very low.": 0.2000008056319041,
-      "The variability of overall movement is low.": 0.19999946291206394,
-      "The variability of overall movement is medium.": 0.19999946291206394,
-      "The variability of overall movement is high.": 0.19999946291206394,
-      "The variability of overall movement is very high.": 0.2000008056319041,
-      "The minimum of overall movement is very low.": 0.2000008056319041,
-      "The minimum of overall movement is low.": 0.19999946291206394,
-      "The minimum of overall movement is medium.": 0.19999946291206394,
-      "The minimum of overall movement is high.": 0.19999946291206394,
-      "The minimum of overall movement is very high.": 0.2000008056319041,
-      "The maximum of overall movement is very low.": 0.2000008056319041,
-      "The maximum of overall movement is low.": 0.19999946291206394,
-      "The maximum of overall movement is medium.": 0.19999946291206394,
-      "The maximum of overall movement is high.": 0.19999946291206394,
-      "The maximum of overall movement is very high.": 0.2000008056319041,
+      "The mean of acceleration magnitude is very low.": 0.2000008056319041,
+      "The mean of acceleration magnitude is low.": 0.19999946291206394,
+      "The mean of acceleration magnitude is medium.": 0.19999946291206394,
+      "The mean of acceleration magnitude is high.": 0.19999946291206394,
+      "The mean of acceleration magnitude is very high.": 0.2000008056319041,
+      "The variability of acceleration magnitude is very low.": 0.2000008056319041,
+      "The variability of acceleration magnitude is low.": 0.19999946291206394,
+      "The variability of acceleration magnitude is medium.": 0.19999946291206394,
+      "The variability of acceleration magnitude is high.": 0.19999946291206394,
+      "The variability of acceleration magnitude is very high.": 0.2000008056319041,
+      "The minimum of acceleration magnitude is very low.": 0.2000008056319041,
+      "The minimum of acceleration magnitude is low.": 0.19999946291206394,
+      "The minimum of acceleration magnitude is medium.": 0.19999946291206394,
+      "The minimum of acceleration magnitude is high.": 0.19999946291206394,
+      "The minimum of acceleration magnitude is very high.": 0.2000008056319041,
+      "The maximum of acceleration magnitude is very low.": 0.2000008056319041,
+      "The maximum of acceleration magnitude is low.": 0.19999946291206394,
+      "The maximum of acceleration magnitude is medium.": 0.19999946291206394,
+      "The maximum of acceleration magnitude is high.": 0.19999946291206394,
+      "The maximum of acceleration magnitude is very high.": 0.2000008056319041,
       "The mean of wrist pitch is very low.": 0.2000008056319041,
       "The mean of wrist pitch is low.": 0.19999946291206394,
       "The mean of wrist pitch is medium.": 0.19999946291206394,
@@ -348,26 +356,26 @@
       "The maximum of wrist pitch is medium.": 0.19999946291206394,
       "The maximum of wrist pitch is high.": 0.19999946291206394,
       "The maximum of wrist pitch is very high.": 0.2000008056319041,
-      "The mean of wrist roll is very low.": 0.2000008056319041,
-      "The mean of wrist roll is low.": 0.19999946291206394,
-      "The mean of wrist roll is medium.": 0.19999946291206394,
-      "The mean of wrist roll is high.": 0.19999946291206394,
-      "The mean of wrist roll is very high.": 0.2000008056319041,
-      "The variability of wrist roll is very low.": 0.2000008056319041,
-      "The variability of wrist roll is low.": 0.19999946291206394,
-      "The variability of wrist roll is medium.": 0.19999946291206394,
-      "The variability of wrist roll is high.": 0.19999946291206394,
-      "The variability of wrist roll is very high.": 0.2000008056319041,
-      "The minimum of wrist roll is very low.": 0.2000008056319041,
-      "The minimum of wrist roll is low.": 0.19999946291206394,
-      "The minimum of wrist roll is medium.": 0.19999946291206394,
-      "The minimum of wrist roll is high.": 0.19999946291206394,
-      "The minimum of wrist roll is very high.": 0.2000008056319041,
-      "The maximum of wrist roll is very low.": 0.2000008056319041,
-      "The maximum of wrist roll is low.": 0.19999946291206394,
-      "The maximum of wrist roll is medium.": 0.19999946291206394,
-      "The maximum of wrist roll is high.": 0.19999946291206394,
-      "The maximum of wrist roll is very high.": 0.2000008056319041,
+      "The mean of wrist roll is very low.": 0.1910569487765808,
+      "The mean of wrist roll is low.": 0.1910569487765808,
+      "The mean of wrist roll is medium.": 0.19105560605674066,
+      "The mean of wrist roll is high.": 0.1910569487765808,
+      "The mean of wrist roll is very high.": 0.1910569487765808,
+      "The variability of wrist roll is very low.": 0.1910569487765808,
+      "The variability of wrist roll is low.": 0.1910569487765808,
+      "The variability of wrist roll is medium.": 0.19105560605674066,
+      "The variability of wrist roll is high.": 0.1910569487765808,
+      "The variability of wrist roll is very high.": 0.1910569487765808,
+      "The minimum of wrist roll is very low.": 0.1910569487765808,
+      "The minimum of wrist roll is low.": 0.1910569487765808,
+      "The minimum of wrist roll is medium.": 0.19105560605674066,
+      "The minimum of wrist roll is high.": 0.1910569487765808,
+      "The minimum of wrist roll is very high.": 0.1910569487765808,
+      "The maximum of wrist roll is very low.": 0.1910569487765808,
+      "The maximum of wrist roll is low.": 0.1910569487765808,
+      "The maximum of wrist roll is medium.": 0.19105560605674066,
+      "The maximum of wrist roll is high.": 0.1910569487765808,
+      "The maximum of wrist roll is very high.": 0.1910569487765808,
       "The trend of the x-axis is very low.": 0.2000008056319041,
       "The trend of the x-axis is low.": 0.19999946291206394,
       "The trend of the x-axis is medium.": 0.19999946291206394,
@@ -383,21 +391,21 @@
       "The trend of the z-axis is medium.": 0.19999946291206394,
       "The trend of the z-axis is high.": 0.19999946291206394,
       "The trend of the z-axis is very high.": 0.2000008056319041,
-      "The trend of overall movement is very low.": 0.2000008056319041,
-      "The trend of overall movement is low.": 0.19999946291206394,
-      "The trend of overall movement is medium.": 0.19999946291206394,
-      "The trend of overall movement is high.": 0.19999946291206394,
-      "The trend of overall movement is very high.": 0.2000008056319041,
+      "The trend of acceleration magnitude is very low.": 0.2000008056319041,
+      "The trend of acceleration magnitude is low.": 0.19999946291206394,
+      "The trend of acceleration magnitude is medium.": 0.19999946291206394,
+      "The trend of acceleration magnitude is high.": 0.19999946291206394,
+      "The trend of acceleration magnitude is very high.": 0.2000008056319041,
       "The trend of wrist pitch is very low.": 0.2000008056319041,
       "The trend of wrist pitch is low.": 0.19999946291206394,
       "The trend of wrist pitch is medium.": 0.19999946291206394,
       "The trend of wrist pitch is high.": 0.19999946291206394,
       "The trend of wrist pitch is very high.": 0.2000008056319041,
-      "The trend of wrist roll is very low.": 0.2000008056319041,
-      "The trend of wrist roll is low.": 0.19999946291206394,
-      "The trend of wrist roll is medium.": 0.19999946291206394,
-      "The trend of wrist roll is high.": 0.19999946291206394,
-      "The trend of wrist roll is very high.": 0.2000008056319041,
+      "The trend of wrist roll is very low.": 0.1910569487765808,
+      "The trend of wrist roll is low.": 0.1910569487765808,
+      "The trend of wrist roll is medium.": 0.19105560605674066,
+      "The trend of wrist roll is high.": 0.1910569487765808,
+      "The trend of wrist roll is very high.": 0.1910569487765808,
       "The number of movement peaks is very low.": 0.5129471760587682,
       "The number of movement peaks is low.": 0.0,
       "The number of movement peaks is medium.": 0.09091153221789121,
@@ -408,160 +416,202 @@
       "The number of movement drops is medium.": 0.09159766205621431,
       "The number of movement drops is high.": 0.19621165024296516,
       "The number of movement drops is very high.": 0.19763761871321786,
-      "The dominant frequency of overall movement is very low.": 0.49521924600910094,
-      "The dominant frequency of overall movement is low.": 0.0,
-      "The dominant frequency of overall movement is medium.": 0.12012777321998988,
-      "The dominant frequency of overall movement is high.": 0.1908528553608761,
-      "The dominant frequency of overall movement is very high.": 0.19380012541003308,
-      "The power share of the dominant frequency is very low.": 0.49521924600910094,
-      "The power share of the dominant frequency is low.": 0.0,
-      "The power share of the dominant frequency is medium.": 0.10478048544693101,
-      "The power share of the dominant frequency is high.": 0.19999946291206394,
-      "The power share of the dominant frequency is very high.": 0.2000008056319041,
+      "The dominant frequency of acceleration magnitude is very low.": 0.10197688642067144,
+      "The dominant frequency of acceleration magnitude is low.": 0.10399230890075555,
+      "The dominant frequency of acceleration magnitude is medium.": 0.10501143325943899,
+      "The dominant frequency of acceleration magnitude is high.": 0.09362114085533939,
+      "The dominant frequency of acceleration magnitude is very high.": 0.10017898455469368,
+      "The power share of the dominant frequency is very low.": 0.10095641934214784,
+      "The power share of the dominant frequency is low.": 0.10095641934214784,
+      "The power share of the dominant frequency is medium.": 0.10095641934214784,
+      "The power share of the dominant frequency is high.": 0.10095507662230768,
+      "The power share of the dominant frequency is very high.": 0.10095641934214784,
       "There is a still period.": 0.5580209383731874,
       "There is a large shift in wrist angle.": 0.2703700670151472,
-      "There is sustained rhythmic movement.": 0.03498456543543733
+      "There is sustained rhythmic movement.": 0.03498456543543733,
+      "Wrist roll is undefined.": 0.04471659883693607,
+      "There is no dominant rhythm.": 0.49521924600910094
     }
   },
   "per_class": {
     "sleep": {
       "n_windows": 183462,
       "n_people": 79,
-      "n_distinct_captions": 144189,
-      "share_windows_caption_in_other_class": 0.005390762119676009,
-      "share_windows_caption_shared_in_class": 0.3044009113603907,
-      "share_windows_caption_shared_across_people_in_class": 0.0456225267357818,
-      "entropy_bits": 16.804853120853,
+      "n_distinct_captions": 141688,
+      "share_windows_caption_in_other_class": 0.005467072200237651,
+      "share_windows_caption_shared_in_class": 0.3205895498795391,
+      "share_windows_caption_shared_across_people_in_class": 0.050549977652047835,
+      "entropy_bits": 16.752091701243067,
       "event_prevalence": {
         "There is a still period.": 0.9700373919394752,
         "There is a large shift in wrist angle.": 0.026872049797778286,
         "There is sustained rhythmic movement.": 0.0012863699294676826
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.026741232516815473,
+        "There is no dominant rhythm.": 0.9494554730679923
       }
     },
     "sitting": {
       "n_windows": 183835,
       "n_people": 80,
-      "n_distinct_captions": 181264,
-      "share_windows_caption_in_other_class": 0.00408518508445073,
-      "share_windows_caption_shared_in_class": 0.024581826094051733,
-      "share_windows_caption_shared_across_people_in_class": 0.008850327739549052,
-      "entropy_bits": 17.455953286811383,
+      "n_distinct_captions": 181519,
+      "share_windows_caption_in_other_class": 0.0035357793673674765,
+      "share_windows_caption_shared_in_class": 0.022079582234068595,
+      "share_windows_caption_shared_across_people_in_class": 0.007653602415209291,
+      "entropy_bits": 17.4589517948504,
       "event_prevalence": {
         "There is a still period.": 0.4900862186199581,
         "There is a large shift in wrist angle.": 0.2656839013245573,
         "There is sustained rhythmic movement.": 0.00482497892131531
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.04151004977289417,
+        "There is no dominant rhythm.": 0.35447548073000246
       }
     },
     "standing": {
       "n_windows": 17336,
       "n_people": 78,
-      "n_distinct_captions": 17289,
-      "share_windows_caption_in_other_class": 0.007152745731425935,
-      "share_windows_caption_shared_in_class": 0.005191508998615597,
-      "share_windows_caption_shared_across_people_in_class": 0.0006922011998154131,
-      "entropy_bits": 14.075809434403283,
+      "n_distinct_captions": 17299,
+      "share_windows_caption_in_other_class": 0.004153207198892478,
+      "share_windows_caption_shared_in_class": 0.0040378403322565756,
+      "share_windows_caption_shared_across_people_in_class": 0.0005768343331795108,
+      "entropy_bits": 14.076963103069641,
       "event_prevalence": {
         "There is a still period.": 0.2142939547761883,
         "There is a large shift in wrist angle.": 0.4621596677434241,
         "There is sustained rhythmic movement.": 0.029937701892016614
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.0747577295800646,
+        "There is no dominant rhythm.": 0.13140286109829258
       }
     },
     "household-chores": {
       "n_windows": 33431,
       "n_people": 79,
-      "n_distinct_captions": 33327,
-      "share_windows_caption_in_other_class": 0.00744817684185337,
-      "share_windows_caption_shared_in_class": 0.006102120786096736,
-      "share_windows_caption_shared_across_people_in_class": 0.0047560647303401034,
-      "entropy_bits": 15.022586797488517,
+      "n_distinct_captions": 33393,
+      "share_windows_caption_in_other_class": 0.002931410965870001,
+      "share_windows_caption_shared_in_class": 0.0022434267595943884,
+      "share_windows_caption_shared_across_people_in_class": 0.001764829050880919,
+      "entropy_bits": 15.026602969978317,
       "event_prevalence": {
         "There is a still period.": 0.03523675630402919,
         "There is a large shift in wrist angle.": 0.808650653584996,
         "There is sustained rhythmic movement.": 0.027280069396667765
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.011127396727588166,
+        "There is no dominant rhythm.": 0.016661182734587658
       }
     },
     "manual-work": {
       "n_windows": 4051,
       "n_people": 13,
-      "n_distinct_captions": 4044,
-      "share_windows_caption_in_other_class": 0.00715872624043446,
-      "share_windows_caption_shared_in_class": 0.003455936805726981,
+      "n_distinct_captions": 4047,
+      "share_windows_caption_in_other_class": 0.0029622315477659837,
+      "share_windows_caption_shared_in_class": 0.001974821031843989,
       "share_windows_caption_shared_across_people_in_class": 0.0,
-      "entropy_bits": 11.980606432880709,
+      "entropy_bits": 11.982087548654594,
       "event_prevalence": {
         "There is a still period.": 0.03431251542828931,
         "There is a large shift in wrist angle.": 0.7677116761293508,
         "There is sustained rhythmic movement.": 0.0550481362626512
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.019501357689459393,
+        "There is no dominant rhythm.": 0.016785978770673907
       }
     },
     "walking": {
       "n_windows": 32556,
       "n_people": 80,
-      "n_distinct_captions": 32435,
-      "share_windows_caption_in_other_class": 0.008293402137854773,
-      "share_windows_caption_shared_in_class": 0.007310480402997911,
-      "share_windows_caption_shared_across_people_in_class": 0.0031944956382848016,
-      "entropy_bits": 14.98310973796651,
+      "n_distinct_captions": 32469,
+      "share_windows_caption_in_other_class": 0.0037781054183560633,
+      "share_windows_caption_shared_in_class": 0.005221771716427079,
+      "share_windows_caption_shared_across_people_in_class": 0.001474382602285293,
+      "entropy_bits": 14.98519844665308,
       "event_prevalence": {
         "There is a still period.": 0.052279149772699346,
         "There is a large shift in wrist angle.": 0.6202850473031085,
         "There is sustained rhythmic movement.": 0.25660400540606954
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.10990293647868289,
+        "There is no dominant rhythm.": 0.023712986853421797
       }
     },
     "mixed-activity": {
       "n_windows": 18061,
       "n_people": 66,
-      "n_distinct_captions": 17946,
-      "share_windows_caption_in_other_class": 0.005924367421515974,
-      "share_windows_caption_shared_in_class": 0.012125574442168208,
-      "share_windows_caption_shared_across_people_in_class": 0.0009966225568905375,
-      "entropy_bits": 14.127341484508566,
+      "n_distinct_captions": 17953,
+      "share_windows_caption_in_other_class": 0.00370965062842589,
+      "share_windows_caption_shared_in_class": 0.011461159404241182,
+      "share_windows_caption_shared_across_people_in_class": 0.0007751508775815293,
+      "entropy_bits": 14.128227371225801,
       "event_prevalence": {
         "There is a still period.": 0.072919550412491,
         "There is a large shift in wrist angle.": 0.4325895576103206,
         "There is sustained rhythmic movement.": 0.284867947511212
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.16770942915674658,
+        "There is no dominant rhythm.": 0.03637672332650462
       }
     },
     "vehicle": {
       "n_windows": 19257,
       "n_people": 48,
-      "n_distinct_captions": 19248,
-      "share_windows_caption_in_other_class": 0.003375395959910682,
-      "share_windows_caption_shared_in_class": 0.0008827958664381783,
-      "share_windows_caption_shared_across_people_in_class": 0.0003115750116840629,
-      "entropy_bits": 14.232121420658377,
+      "n_distinct_captions": 19251,
+      "share_windows_caption_in_other_class": 0.002025237575946409,
+      "share_windows_caption_shared_in_class": 0.0005712208547541154,
+      "share_windows_caption_shared_across_people_in_class": 0.00010385833722802097,
+      "entropy_bits": 14.232432995670063,
       "event_prevalence": {
         "There is a still period.": 0.08537155320143325,
         "There is a large shift in wrist angle.": 0.34932751726644856,
         "There is sustained rhythmic movement.": 0.017707846497377576
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.011891779612608401,
+        "There is no dominant rhythm.": 0.05130601859064236
       }
     },
     "sports": {
       "n_windows": 2194,
       "n_people": 10,
-      "n_distinct_captions": 2184,
-      "share_windows_caption_in_other_class": 0.004102096627164996,
-      "share_windows_caption_shared_in_class": 0.008659981768459436,
+      "n_distinct_captions": 2190,
+      "share_windows_caption_in_other_class": 0.0022789425706472195,
+      "share_windows_caption_shared_in_class": 0.0036463081130355514,
       "share_windows_caption_shared_across_people_in_class": 0.0,
-      "entropy_bits": 11.089887971067657,
+      "entropy_bits": 11.095701502290156,
       "event_prevalence": {
         "There is a still period.": 0.043299908842297175,
         "There is a large shift in wrist angle.": 0.545123062898815,
         "There is sustained rhythmic movement.": 0.24567000911577028
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.0414767547857794,
+        "There is no dominant rhythm.": 0.02552415679124886
       }
     },
     "bicycling": {
       "n_windows": 5215,
       "n_people": 24,
-      "n_distinct_captions": 5202,
-      "share_windows_caption_in_other_class": 0.0009587727708533077,
-      "share_windows_caption_shared_in_class": 0.0049856184084372005,
-      "share_windows_caption_shared_across_people_in_class": 0.0015340364333652923,
-      "entropy_bits": 12.343465918998689,
+      "n_distinct_captions": 5206,
+      "share_windows_caption_in_other_class": 0.0003835091083413231,
+      "share_windows_caption_shared_in_class": 0.0034515819750719078,
+      "share_windows_caption_shared_across_people_in_class": 0.0011505273250239693,
+      "entropy_bits": 12.344999955432055,
       "event_prevalence": {
         "There is a still period.": 0.019942473633748802,
         "There is a large shift in wrist angle.": 0.13346116970278044,
         "There is sustained rhythmic movement.": 0.010930009587727708
+      },
+      "undefined_prevalence": {
+        "Wrist roll is undefined.": 0.0023010546500479385,
+        "There is no dominant rhythm.": 0.010162991371045062
       }
     }
   },
@@ -601,9 +651,9 @@
       "people_a": 80,
       "people_b": 48,
       "enough_data": true,
-      "exact_a_in_b": 0.00022846574373759076,
-      "exact_b_in_a": 0.0016617333956483356,
-      "slot_overlap": 0.7875136587516848,
+      "exact_a_in_b": 0.00017950879865096417,
+      "exact_b_in_a": 0.0012463000467362517,
+      "slot_overlap": 0.7883319505713337,
       "least_overlapping_slots": [
         {
           "slot": 31,
@@ -619,25 +669,67 @@
         }
       ],
       "nn": {
-        "a_to_a": 7.49,
-        "a_to_b": 8.673,
-        "b_to_b": 7.626,
-        "b_to_a": 8.698,
+        "a_to_a": 7.732,
+        "a_to_b": 8.931,
+        "b_to_b": 7.975,
+        "b_to_a": 9.009,
         "reference_size": 5000
       },
       "separability": {
-        "balanced_accuracy": 0.759427013553513,
+        "balanced_accuracy": 0.7615405969257932,
         "fold_balanced_accuracy": [
-          0.708799084608521,
-          0.8058112519891074,
-          0.7193506686311503,
-          0.7876967801040813,
-          0.7909502206055486
+          0.7132496264191175,
+          0.8056964434491731,
+          0.7241513803874622,
+          0.7886535734554296,
+          0.791375788942766
         ],
         "n_windows": 39257,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.7637428428623358,
+          0.764811659396583,
+          0.7641664031261359
+        ],
+        "mean": 0.7642403017950183,
+        "min": 0.7637428428623358,
+        "max": 0.764811659396583,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.7804763138921555,
+            0.8126754440072548,
+            0.8110400679639364,
+            0.6879098902364158,
+            0.7251241009960095
+          ],
+          [
+            0.7977208646616541,
+            0.7981038552321007,
+            0.8064286250812455,
+            0.6827894662916871,
+            0.7295670661126784
+          ],
+          [
+            0.8064781955063092,
+            0.7962700320232081,
+            0.804855851026639,
+            0.6780352797461542,
+            0.7361653776452477
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -648,9 +740,9 @@
       "people_a": 78,
       "people_b": 79,
       "enough_data": true,
-      "exact_a_in_b": 0.0011536686663590216,
-      "exact_b_in_a": 0.0005992329817833174,
-      "slot_overlap": 0.7618806546460876,
+      "exact_a_in_b": 0.00046146746654360867,
+      "exact_b_in_a": 0.00023969319271332693,
+      "slot_overlap": 0.762174869153926,
       "least_overlapping_slots": [
         {
           "slot": 31,
@@ -666,25 +758,67 @@
         }
       ],
       "nn": {
-        "a_to_a": 7.306,
-        "a_to_b": 8.202,
-        "b_to_b": 6.351,
-        "b_to_a": 6.786,
+        "a_to_a": 7.651,
+        "a_to_b": 8.558,
+        "b_to_b": 6.779,
+        "b_to_a": 7.213,
         "reference_size": 5000
       },
       "separability": {
-        "balanced_accuracy": 0.7261367789570835,
+        "balanced_accuracy": 0.7265386709736963,
         "fold_balanced_accuracy": [
-          0.7465362915230586,
-          0.703305403655664,
-          0.7640130921425732,
-          0.7064566602520685,
-          0.7091770820121985
+          0.7443070920936553,
+          0.7034374732742001,
+          0.7655714714281162,
+          0.7077355483406259,
+          0.7103737417993566
         ],
         "n_windows": 37336,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.7235368366405168,
+          0.7238945777572681,
+          0.7239195777572681
+        ],
+        "mean": 0.7237836640516844,
+        "min": 0.7235368366405168,
+        "max": 0.7239195777572681,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.7291406643355611,
+            0.7105195154704542,
+            0.7072803526854428,
+            0.715184934242014,
+            0.7543075248491609
+          ],
+          [
+            0.7456703304176782,
+            0.7021731328252458,
+            0.7033405269123036,
+            0.7157389991669537,
+            0.7511134772492134
+          ],
+          [
+            0.7479360254966148,
+            0.7180008747703545,
+            0.7191934396858501,
+            0.7063917082562291,
+            0.7291245131576742
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -697,7 +831,7 @@
       "enough_data": true,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.7579731588365987,
+      "slot_overlap": 0.7533641544578586,
       "least_overlapping_slots": [
         {
           "slot": 30,
@@ -713,24 +847,66 @@
         }
       ],
       "nn": {
-        "a_to_a": 9.659,
-        "a_to_b": 11.314,
-        "b_to_b": 11.8371335504886,
-        "b_to_a": 8.89413680781759,
+        "a_to_a": 10.081,
+        "a_to_b": 11.696,
+        "b_to_b": 12.27198697068404,
+        "b_to_a": 9.319218241042345,
         "reference_size": 615
       },
       "separability": {
-        "balanced_accuracy": 0.4171616146179677,
+        "balanced_accuracy": 0.4149224976842143,
         "fold_balanced_accuracy": [
-          0.4478346456692913,
-          0.5166102841677943,
-          0.49222150342543847,
-          0.6727531233929274
+          0.4491469816272966,
+          0.5157983761840325,
+          0.48862070333025986,
+          0.6407810751126841
         ],
         "n_windows": 18565,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": true
+      "prediction_cannot_separate": true,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.4447817238231735,
+          0.44388152902307454,
+          0.4448394072564914
+        ],
+        "mean": 0.4445008867009131,
+        "min": 0.44388152902307454,
+        "max": 0.4448394072564914,
+        "n_below_threshold": 3,
+        "fold_balanced_accuracy": [
+          [
+            0.47528003089996135,
+            0.4485117044606517,
+            0.501231884057971,
+            0.44833000930727296,
+            0.7216661927779358
+          ],
+          [
+            0.4761490923136346,
+            0.44595070986764096,
+            0.500072463768116,
+            0.44876479191596863,
+            0.7216661927779358
+          ],
+          [
+            0.4720934723831595,
+            0.44595070986764096,
+            0.501231884057971,
+            0.44876479191596863,
+            0.7474425804821028
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -741,9 +917,9 @@
       "people_a": 78,
       "people_b": 80,
       "enough_data": true,
-      "exact_a_in_b": 0.001442085832948777,
-      "exact_b_in_a": 0.0008556955093099671,
-      "slot_overlap": 0.8138130212640181,
+      "exact_a_in_b": 0.0005191508998615597,
+      "exact_b_in_a": 0.0003080503833515882,
+      "slot_overlap": 0.813252138625969,
       "least_overlapping_slots": [
         {
           "slot": 13,
@@ -759,25 +935,67 @@
         }
       ],
       "nn": {
-        "a_to_a": 7.239,
-        "a_to_b": 7.84,
-        "b_to_b": 6.453,
-        "b_to_a": 6.996,
+        "a_to_a": 7.603,
+        "a_to_b": 8.196,
+        "b_to_b": 6.84,
+        "b_to_a": 7.414,
         "reference_size": 5000
       },
       "separability": {
-        "balanced_accuracy": 0.7020357521919705,
+        "balanced_accuracy": 0.7031971619750808,
         "fold_balanced_accuracy": [
-          0.7251700730692745,
-          0.7028561873629399,
-          0.6869546553274279,
-          0.7000913207185206,
-          0.7036322250207276
+          0.7273100974256992,
+          0.7017773457385299,
+          0.6884580379383023,
+          0.7003874938968827,
+          0.7059420828820663
         ],
         "n_windows": 37336,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.703051061375173,
+          0.7029664859252422,
+          0.7039320258421782
+        ],
+        "mean": 0.7033165243808644,
+        "min": 0.7029664859252422,
+        "max": 0.7039320258421782,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.6916324260337751,
+            0.6782321083987478,
+            0.7048761083536454,
+            0.7203099310062497,
+            0.719956606934979
+          ],
+          [
+            0.6916324260337751,
+            0.6668682090458455,
+            0.7119486350142622,
+            0.7203099310062497,
+            0.7229216399190925
+          ],
+          [
+            0.713636039471686,
+            0.6593676841890537,
+            0.7048146360656322,
+            0.7160824485688316,
+            0.7239501747068295
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -788,9 +1006,9 @@
       "people_a": 78,
       "people_b": 56,
       "enough_data": true,
-      "exact_a_in_b": 0.00017305029995385326,
-      "exact_b_in_a": 0.0003015378429992964,
-      "slot_overlap": 0.9144857836378119,
+      "exact_a_in_b": 5.7683433317951084e-05,
+      "exact_b_in_a": 0.0001005126143330988,
+      "slot_overlap": 0.914046772897406,
       "least_overlapping_slots": [
         {
           "slot": 5,
@@ -806,25 +1024,67 @@
         }
       ],
       "nn": {
-        "a_to_a": 7.218,
-        "a_to_b": 7.491,
-        "b_to_b": 7.45,
-        "b_to_a": 7.522,
+        "a_to_a": 7.62,
+        "a_to_b": 7.916,
+        "b_to_b": 7.874,
+        "b_to_a": 7.958,
         "reference_size": 5000
       },
       "separability": {
-        "balanced_accuracy": 0.5527491458167155,
+        "balanced_accuracy": 0.5527871482354192,
         "fold_balanced_accuracy": [
-          0.5926815610354518,
-          0.6062543691244343,
-          0.503764579426242,
-          0.5272150111858422,
-          0.5431572427411777
+          0.5973578090186968,
+          0.6020051988817231,
+          0.5079608327976135,
+          0.5222032714121322,
+          0.5428114985496324
         ],
         "n_windows": 27285,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": true
+      "prediction_cannot_separate": true,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.5589643400771716,
+          0.5699624325407061,
+          0.5684055915209099
+        ],
+        "mean": 0.5657774547129292,
+        "min": 0.5589643400771716,
+        "max": 0.5699624325407061,
+        "n_below_threshold": 3,
+        "fold_balanced_accuracy": [
+          [
+            0.5384236671586418,
+            0.5267833586671935,
+            0.5831064051539109,
+            0.5566762417229707,
+            0.5862177315366002
+          ],
+          [
+            0.5467555824770793,
+            0.5464371110903172,
+            0.5729325238440168,
+            0.5943029113127973,
+            0.5903566150311301
+          ],
+          [
+            0.5142595841576767,
+            0.5637355121401562,
+            0.5699124653305435,
+            0.5953117569839574,
+            0.597032163803201
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -837,7 +1097,7 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.7630409993354157,
+      "slot_overlap": 0.7591994163060154,
       "least_overlapping_slots": [
         {
           "slot": 6,
@@ -848,19 +1108,20 @@
           "overlap": 0.6170083723383215
         },
         {
-          "slot": 20,
-          "overlap": 0.639394488759971
+          "slot": 18,
+          "overlap": 0.6508125123607357
         }
       ],
       "nn": {
-        "a_to_a": 13.979,
-        "a_to_b": 16.574,
-        "b_to_b": 16.314285714285713,
-        "b_to_a": 12.285714285714286,
+        "a_to_a": 14.413,
+        "a_to_b": 16.96,
+        "b_to_b": 16.685714285714287,
+        "b_to_a": 12.771428571428572,
         "reference_size": 35
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "light",
@@ -871,13 +1132,13 @@
       "people_a": 79,
       "people_b": 5,
       "enough_data": true,
-      "exact_a_in_b": 5.992329817833173e-05,
-      "exact_b_in_a": 0.0016273393002441008,
-      "slot_overlap": 0.896421771960009,
+      "exact_a_in_b": 2.9961649089165866e-05,
+      "exact_b_in_a": 0.0008136696501220504,
+      "slot_overlap": 0.8955367967081874,
       "least_overlapping_slots": [
         {
           "slot": 20,
-          "overlap": 0.6945458389339757
+          "overlap": 0.6943923007191967
         },
         {
           "slot": 0,
@@ -889,24 +1150,63 @@
         }
       ],
       "nn": {
-        "a_to_a": 8.129,
-        "a_to_b": 9.018,
-        "b_to_b": 11.988599348534201,
-        "b_to_a": 8.57328990228013,
+        "a_to_a": 8.607,
+        "a_to_b": 9.45,
+        "b_to_b": 12.439739413680782,
+        "b_to_a": 8.990228013029316,
         "reference_size": 615
       },
       "separability": {
-        "balanced_accuracy": 0.39977357607811226,
+        "balanced_accuracy": 0.3998417412530513,
         "fold_balanced_accuracy": [
-          0.5932478632478633,
-          0.46421883360085603,
-          0.5312721056354633,
-          0.439415505350888
+          0.5958514135437213,
+          0.4667937399678973,
+          0.46983317613770337,
+          0.4354365312786698
         ],
         "n_windows": 21229,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": true
+      "prediction_cannot_separate": true,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.39220522782750206,
+          0.3938938974776241,
+          0.39220522782750206
+        ],
+        "mean": 0.3927681177108761,
+        "min": 0.39220522782750206,
+        "max": 0.3938938974776241,
+        "n_below_threshold": 3,
+        "fold_balanced_accuracy": [
+          [
+            0.6140855212141354,
+            0.5408311383692538,
+            0.4062985842394736,
+            0.3785192147034252
+          ],
+          [
+            0.6140855212141354,
+            0.5408311383692538,
+            0.41106811649117975,
+            0.3798872180451128
+          ],
+          [
+            0.6140855212141354,
+            0.5408311383692538,
+            0.4062985842394736,
+            0.3785192147034252
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -917,10 +1217,14 @@
       "people_a": 79,
       "people_b": 80,
       "enough_data": true,
-      "exact_a_in_b": 0.0035354745925215724,
-      "exact_b_in_a": 0.0040731106243154435,
-      "slot_overlap": 0.8846120839101148,
+      "exact_a_in_b": 0.001168504314477469,
+      "exact_b_in_a": 0.001403340635268346,
+      "slot_overlap": 0.8839803552976715,
       "least_overlapping_slots": [
+        {
+          "slot": 33,
+          "overlap": 0.7837942132865113
+        },
         {
           "slot": 4,
           "overlap": 0.7857173376675883
@@ -928,32 +1232,70 @@
         {
           "slot": 16,
           "overlap": 0.7863956917183246
-        },
-        {
-          "slot": 23,
-          "overlap": 0.7945161518557451
         }
       ],
       "nn": {
-        "a_to_a": 6.339,
-        "a_to_b": 6.629,
-        "b_to_b": 6.557,
-        "b_to_a": 7.235,
+        "a_to_a": 6.759,
+        "a_to_b": 7.104,
+        "b_to_b": 6.969,
+        "b_to_a": 7.679,
         "reference_size": 5000
       },
       "separability": {
-        "balanced_accuracy": 0.6554249999999999,
+        "balanced_accuracy": 0.6562,
         "fold_balanced_accuracy": [
-          0.6424576318268969,
-          0.6408250492609278,
-          0.6603582416224245,
-          0.6449914581988009,
-          0.6934756803557074
+          0.6447029815417211,
+          0.6413316606793256,
+          0.661531338156614,
+          0.6441791119257746,
+          0.693882419854678
         ],
         "n_windows": 40000,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.6504000000000001,
+          0.65175,
+          0.6523
+        ],
+        "mean": 0.6514833333333333,
+        "min": 0.6504000000000001,
+        "max": 0.6523,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.6607508130606666,
+            0.6442347362441025,
+            0.6694224582700489,
+            0.6902677580340402,
+            0.5843363150802798
+          ],
+          [
+            0.6465055733137542,
+            0.6519233321630716,
+            0.6844102249084001,
+            0.6734627221754759,
+            0.6016228349625258
+          ],
+          [
+            0.6500633214278478,
+            0.6958088820140313,
+            0.6471222337666588,
+            0.6724060369521818,
+            0.5930607127823204
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -964,43 +1306,85 @@
       "people_a": 79,
       "people_b": 56,
       "enough_data": true,
-      "exact_a_in_b": 0.000449424736337488,
-      "exact_b_in_a": 0.001507689214996482,
-      "slot_overlap": 0.815508255362565,
+      "exact_a_in_b": 0.0001797698945349952,
+      "exact_b_in_a": 0.0006030756859985928,
+      "slot_overlap": 0.8145980230629137,
       "least_overlapping_slots": [
         {
           "slot": 9,
           "overlap": 0.682940619402481
         },
         {
-          "slot": 23,
-          "overlap": 0.7023069542249365
-        },
-        {
           "slot": 30,
           "overlap": 0.7032047195490867
+        },
+        {
+          "slot": 5,
+          "overlap": 0.7044399381476403
         }
       ],
       "nn": {
-        "a_to_a": 6.347,
-        "a_to_b": 6.695,
-        "b_to_b": 7.482,
-        "b_to_a": 7.869,
+        "a_to_a": 6.786,
+        "a_to_b": 7.127,
+        "b_to_b": 7.919,
+        "b_to_a": 8.316,
         "reference_size": 5000
       },
       "separability": {
-        "balanced_accuracy": 0.6761944868831038,
+        "balanced_accuracy": 0.6762885918182733,
         "fold_balanced_accuracy": [
-          0.7055847228897845,
-          0.6972937762473561,
-          0.6736143244607747,
-          0.6451557991239214,
-          0.5974522265181033
+          0.7056100995909478,
+          0.696343279938874,
+          0.6751856632414158,
+          0.6457839998072394,
+          0.5974819192482499
         ],
         "n_windows": 29949,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.6698337420846316,
+          0.6710151497637953,
+          0.6729524525077897
+        ],
+        "mean": 0.6712671147854055,
+        "min": 0.6698337420846316,
+        "max": 0.6729524525077897,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.6494202951005585,
+            0.6860371215949923,
+            0.6769371096941628,
+            0.6523113591628786,
+            0.679873841435593
+          ],
+          [
+            0.654216133905556,
+            0.6860371215949923,
+            0.6769371096941628,
+            0.6523113591628786,
+            0.6803102203520278
+          ],
+          [
+            0.6561864754913004,
+            0.6860371215949923,
+            0.6769371096941628,
+            0.6619861540963073,
+            0.679873841435593
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -1013,7 +1397,7 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.7947850535098857,
+      "slot_overlap": 0.7945965380529139,
       "least_overlapping_slots": [
         {
           "slot": 0,
@@ -1021,7 +1405,7 @@
         },
         {
           "slot": 20,
-          "overlap": 0.5840843720038351
+          "overlap": 0.6156639501438159
         },
         {
           "slot": 2,
@@ -1029,14 +1413,15 @@
         }
       ],
       "nn": {
-        "a_to_a": 12.049,
-        "a_to_b": 13.137,
-        "b_to_b": 14.571428571428571,
-        "b_to_a": 15.085714285714285,
+        "a_to_a": 12.514,
+        "a_to_b": 13.521,
+        "b_to_b": 14.771428571428572,
+        "b_to_a": 15.342857142857143,
         "reference_size": 35
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "light",
@@ -1047,10 +1432,14 @@
       "people_a": 5,
       "people_b": 80,
       "enough_data": true,
-      "exact_a_in_b": 0.0016273393002441008,
-      "exact_b_in_a": 6.845564074479737e-05,
-      "slot_overlap": 0.8832314780500323,
+      "exact_a_in_b": 0.0008136696501220504,
+      "exact_b_in_a": 3.4227820372398685e-05,
+      "slot_overlap": 0.8786773571436023,
       "least_overlapping_slots": [
+        {
+          "slot": 20,
+          "overlap": 0.6515168410902282
+        },
         {
           "slot": 11,
           "overlap": 0.7161914634646285
@@ -1058,31 +1447,69 @@
         {
           "slot": 3,
           "overlap": 0.7162378339454423
-        },
-        {
-          "slot": 20,
-          "overlap": 0.7389126091614034
         }
       ],
       "nn": {
-        "a_to_a": 11.607491856677525,
-        "a_to_b": 8.389250814332248,
-        "b_to_b": 8.602,
-        "b_to_a": 9.806,
+        "a_to_a": 11.996742671009772,
+        "a_to_b": 8.830618892508143,
+        "b_to_b": 9.017,
+        "b_to_a": 10.2,
         "reference_size": 615
       },
       "separability": {
-        "balanced_accuracy": 0.3906480268510985,
+        "balanced_accuracy": 0.39186619202603745,
         "fold_balanced_accuracy": [
-          0.4778916149905635,
-          0.4329501379876184,
-          0.5152241072363598,
-          0.3478157644824311
+          0.4777568077648962,
+          0.43620912074425167,
+          0.46284951303801447,
+          0.3466286799620133
         ],
         "n_windows": 21229,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": true
+      "prediction_cannot_separate": true,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.412646786004882,
+          0.412671786004882,
+          0.41690362082994303
+        ],
+        "mean": 0.41407406427990234,
+        "min": 0.412646786004882,
+        "max": 0.41690362082994303,
+        "n_below_threshold": 3,
+        "fold_balanced_accuracy": [
+          [
+            0.47640753632797395,
+            0.4208942711723294,
+            0.39499875590943023,
+            0.42450918964076856,
+            0.5267308766052485
+          ],
+          [
+            0.47553732250400577,
+            0.4261587484849391,
+            0.39611843742224434,
+            0.42739139515455304,
+            0.5184394193188162
+          ],
+          [
+            0.4658164815735676,
+            0.42390254392239207,
+            0.3964133433659393,
+            0.5601218602337728,
+            0.5348572385497781
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -1093,9 +1520,9 @@
       "people_a": 5,
       "people_b": 56,
       "enough_data": true,
-      "exact_a_in_b": 0.0008136696501220504,
-      "exact_b_in_a": 0.0001005126143330988,
-      "slot_overlap": 0.8070632749176806,
+      "exact_a_in_b": 0.0,
+      "exact_b_in_a": 0.0,
+      "slot_overlap": 0.8024712610965805,
       "least_overlapping_slots": [
         {
           "slot": 11,
@@ -1111,23 +1538,65 @@
         }
       ],
       "nn": {
-        "a_to_a": 11.677524429967427,
-        "a_to_b": 8.615635179153095,
-        "b_to_b": 9.683,
-        "b_to_a": 11.38,
+        "a_to_a": 12.102605863192183,
+        "a_to_b": 9.070032573289902,
+        "b_to_b": 10.097,
+        "b_to_a": 11.814,
         "reference_size": 615
       },
       "separability": {
-        "balanced_accuracy": 0.3879571412249666,
+        "balanced_accuracy": 0.39028328445781374,
         "fold_balanced_accuracy": [
-          0.46509533407469184,
-          0.37796208530805686,
-          0.463228121516165
+          0.4651793160967473,
+          0.37825829383886256,
+          0.4686629041248606
         ],
         "n_windows": 11178,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": true
+      "prediction_cannot_separate": true,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.425479301639337,
+          0.42557981425367014,
+          0.4257808394823363
+        ],
+        "mean": 0.42561331845844785,
+        "min": 0.425479301639337,
+        "max": 0.4257808394823363,
+        "n_below_threshold": 3,
+        "fold_balanced_accuracy": [
+          [
+            0.49372489959839355,
+            0.6577331099944165,
+            0.43701089151948297,
+            0.4131036217303823,
+            0.4401687905209032
+          ],
+          [
+            0.49322289156626503,
+            0.6562255723059742,
+            0.4402755826294779,
+            0.4126006036217304,
+            0.4399172814665772
+          ],
+          [
+            0.49322289156626503,
+            0.6544667783361251,
+            0.4375131516902514,
+            0.4173792756539235,
+            0.4406718086295551
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -1140,7 +1609,7 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.8132496206540144,
+      "slot_overlap": 0.8124177298302602,
       "least_overlapping_slots": [
         {
           "slot": 0,
@@ -1148,7 +1617,7 @@
         },
         {
           "slot": 20,
-          "overlap": 0.6519586190863651
+          "overlap": 0.6656980123212832
         },
         {
           "slot": 6,
@@ -1156,14 +1625,15 @@
         }
       ],
       "nn": {
-        "a_to_a": 16.08957654723127,
-        "a_to_b": 12.73615635179153,
-        "b_to_b": 15.142857142857142,
-        "b_to_a": 14.314285714285715,
+        "a_to_a": 16.465798045602607,
+        "a_to_b": 13.060260586319218,
+        "b_to_b": 15.514285714285714,
+        "b_to_a": 14.714285714285714,
         "reference_size": 35
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "light",
@@ -1174,9 +1644,9 @@
       "people_a": 80,
       "people_b": 56,
       "enough_data": true,
-      "exact_a_in_b": 0.0004791894852135816,
-      "exact_b_in_a": 0.0013066639863302844,
-      "slot_overlap": 0.8668075942115183,
+      "exact_a_in_b": 0.00034227820372398685,
+      "exact_b_in_a": 0.0009046135289978892,
+      "slot_overlap": 0.8662843302231213,
       "least_overlapping_slots": [
         {
           "slot": 13,
@@ -1192,25 +1662,67 @@
         }
       ],
       "nn": {
-        "a_to_a": 6.499,
-        "a_to_b": 6.912,
-        "b_to_b": 7.434,
-        "b_to_a": 7.645,
+        "a_to_a": 6.875,
+        "a_to_b": 7.285,
+        "b_to_b": 7.849,
+        "b_to_a": 8.024,
         "reference_size": 5000
       },
       "separability": {
-        "balanced_accuracy": 0.62592889235099,
+        "balanced_accuracy": 0.6252781234294904,
         "fold_balanced_accuracy": [
-          0.6585461724942598,
-          0.6056541190447122,
-          0.6238940032385911,
-          0.6028714853323996,
-          0.641714459214248
+          0.6541258659545924,
+          0.609536443121308,
+          0.6226530651803741,
+          0.6084652681575302,
+          0.6337096385756844
         ],
         "n_windows": 29949,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.6211965976480048,
+          0.6248665896069956,
+          0.6177269800985024
+        ],
+        "mean": 0.6212633891178342,
+        "min": 0.6177269800985024,
+        "max": 0.6248665896069956,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.5967738956157121,
+            0.614806299075962,
+            0.6229166666666666,
+            0.6368314982643257,
+            0.6316260430390865
+          ],
+          [
+            0.5894346671022767,
+            0.6190207628180355,
+            0.6070790048631548,
+            0.6666909115768254,
+            0.6500577283879347
+          ],
+          [
+            0.5749751094111495,
+            0.6308709764196316,
+            0.6003936789267946,
+            0.6586995082189784,
+            0.625688731711427
+          ]
+        ]
+      }
     },
     {
       "intensity": "light",
@@ -1223,11 +1735,11 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.8444749161616631,
+      "slot_overlap": 0.8454774344834586,
       "least_overlapping_slots": [
         {
           "slot": 20,
-          "overlap": 0.6284511422312627
+          "overlap": 0.6470026208731028
         },
         {
           "slot": 0,
@@ -1235,18 +1747,19 @@
         },
         {
           "slot": 32,
-          "overlap": 0.6774908073853857
+          "overlap": 0.6955454936629635
         }
       ],
       "nn": {
-        "a_to_a": 12.496,
-        "a_to_b": 13.345,
-        "b_to_b": 15.114285714285714,
-        "b_to_a": 13.742857142857142,
+        "a_to_a": 13.024,
+        "a_to_b": 13.775,
+        "b_to_b": 15.571428571428571,
+        "b_to_a": 14.2,
         "reference_size": 35
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "light",
@@ -1259,7 +1772,7 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.8106148694247999,
+      "slot_overlap": 0.8097569418707221,
       "least_overlapping_slots": [
         {
           "slot": 6,
@@ -1275,14 +1788,15 @@
         }
       ],
       "nn": {
-        "a_to_a": 14.135,
-        "a_to_b": 15.749,
-        "b_to_b": 14.857142857142858,
-        "b_to_a": 13.285714285714286,
+        "a_to_a": 14.522,
+        "a_to_b": 16.114,
+        "b_to_b": 15.2,
+        "b_to_a": 13.485714285714286,
         "reference_size": 35
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "moderate-vigorous",
@@ -1295,7 +1809,7 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.8024676245087301,
+      "slot_overlap": 0.7994471309141756,
       "least_overlapping_slots": [
         {
           "slot": 0,
@@ -1303,7 +1817,7 @@
         },
         {
           "slot": 20,
-          "overlap": 0.5056246375877842
+          "overlap": 0.52026286966046
         },
         {
           "slot": 2,
@@ -1311,14 +1825,15 @@
         }
       ],
       "nn": {
-        "a_to_a": 14.851851851851851,
-        "a_to_b": 11.851851851851851,
-        "b_to_b": 12.598,
-        "b_to_a": 13.133,
+        "a_to_a": 15.037037037037036,
+        "a_to_b": 12.37037037037037,
+        "b_to_b": 13.014,
+        "b_to_a": 13.624,
         "reference_size": 28
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "moderate-vigorous",
@@ -1331,30 +1846,31 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.6825619032205859,
+      "slot_overlap": 0.6716024952551899,
       "least_overlapping_slots": [
         {
           "slot": 23,
-          "overlap": 0.35939031028851387
-        },
-        {
-          "slot": 21,
-          "overlap": 0.3942569406641263
+          "overlap": 0.34352204681546
         },
         {
           "slot": 36,
           "overlap": 0.3946652150244965
+        },
+        {
+          "slot": 21,
+          "overlap": 0.3953728905824714
         }
       ],
       "nn": {
-        "a_to_a": 15.407407407407407,
-        "a_to_b": 13.481481481481481,
-        "b_to_b": 12.35,
-        "b_to_a": 16.96,
+        "a_to_a": 15.851851851851851,
+        "a_to_b": 13.814814814814815,
+        "b_to_b": 12.639,
+        "b_to_a": 17.507,
         "reference_size": 28
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "moderate-vigorous",
@@ -1367,30 +1883,31 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.6891112266112267,
+      "slot_overlap": 0.683681348104425,
       "least_overlapping_slots": [
         {
           "slot": 23,
-          "overlap": 0.2936323292092523
+          "overlap": 0.28377039627039624
         },
         {
           "slot": 21,
-          "overlap": 0.3301192397346243
+          "overlap": 0.3389322216245293
         },
         {
-          "slot": 35,
-          "overlap": 0.3500358615743231
+          "slot": 22,
+          "overlap": 0.3449726555495786
         }
       ],
       "nn": {
-        "a_to_a": 14.666666666666666,
-        "a_to_b": 13.592592592592593,
-        "b_to_b": 13.0,
-        "b_to_a": 16.909,
+        "a_to_a": 14.925925925925926,
+        "a_to_b": 13.925925925925926,
+        "b_to_b": 13.391,
+        "b_to_a": 17.404,
         "reference_size": 28
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "moderate-vigorous",
@@ -1403,30 +1920,31 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.7646890341805596,
+      "slot_overlap": 0.7606868039071428,
       "least_overlapping_slots": [
         {
           "slot": 23,
-          "overlap": 0.46596473206642697
+          "overlap": 0.453723677452491
         },
         {
           "slot": 21,
-          "overlap": 0.4990326998801575
+          "overlap": 0.49885293614107173
         },
         {
           "slot": 22,
-          "overlap": 0.5172145180619757
+          "overlap": 0.5040318438623523
         }
       ],
       "nn": {
-        "a_to_a": 14.592592592592593,
-        "a_to_b": 12.62962962962963,
-        "b_to_b": 15.306,
-        "b_to_a": 15.528,
+        "a_to_a": 14.851851851851851,
+        "a_to_b": 12.814814814814815,
+        "b_to_b": 15.699,
+        "b_to_a": 15.878,
         "reference_size": 28
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "moderate-vigorous",
@@ -1439,7 +1957,7 @@
       "enough_data": false,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.6170246948770438,
+      "slot_overlap": 0.6164833533961053,
       "least_overlapping_slots": [
         {
           "slot": 35,
@@ -1447,22 +1965,23 @@
         },
         {
           "slot": 23,
-          "overlap": 0.20458467706789854
+          "overlap": 0.19921554955112003
         },
         {
           "slot": 21,
-          "overlap": 0.23615444957726836
+          "overlap": 0.24935064935064935
         }
       ],
       "nn": {
-        "a_to_a": 15.074074074074074,
-        "a_to_b": 15.148148148148149,
-        "b_to_b": 11.755,
-        "b_to_a": 17.688,
+        "a_to_a": 15.407407407407407,
+        "a_to_b": 15.777777777777779,
+        "b_to_b": 11.931,
+        "b_to_a": 17.989,
         "reference_size": 28
       },
       "separability": null,
-      "prediction_cannot_separate": null
+      "prediction_cannot_separate": null,
+      "secondary_stratified_group_kfold": null
     },
     {
       "intensity": "moderate-vigorous",
@@ -1475,40 +1994,82 @@
       "enough_data": true,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.7746701322200925,
+      "slot_overlap": 0.7657562037990409,
       "least_overlapping_slots": [
         {
           "slot": 36,
           "overlap": 0.3939822693380072
         },
         {
-          "slot": 23,
-          "overlap": 0.5979251985044793
+          "slot": 33,
+          "overlap": 0.40920441187080125
         },
         {
-          "slot": 35,
-          "overlap": 0.6041712464511091
+          "slot": 32,
+          "overlap": 0.5711861889261873
         }
       ],
       "nn": {
-        "a_to_a": 8.174,
-        "a_to_b": 8.018,
-        "b_to_b": 6.769,
-        "b_to_a": 8.797,
+        "a_to_a": 8.619,
+        "a_to_b": 8.491,
+        "b_to_b": 7.0,
+        "b_to_a": 9.233,
         "reference_size": 1822
       },
       "separability": {
-        "balanced_accuracy": 0.6712758395328408,
+        "balanced_accuracy": 0.6734389123949125,
         "fold_balanced_accuracy": [
-          0.5979393115942029,
-          0.555498934835479,
-          0.4516090610440477,
-          0.8634301603743783
+          0.5896739130434783,
+          0.5553407238703554,
+          0.44471743791168306,
+          0.8731220476200972
         ],
         "n_windows": 6162,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.6898132508901403,
+          0.6898132508901403,
+          0.6898132508901403
+        ],
+        "mean": 0.6898132508901403,
+        "min": 0.6898132508901403,
+        "max": 0.6898132508901403,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.447744066278549,
+            0.6066327075837994,
+            0.87648176429948,
+            0.5274245283018868,
+            0.871957475453216
+          ],
+          [
+            0.447744066278549,
+            0.6066327075837994,
+            0.87648176429948,
+            0.5274245283018868,
+            0.871957475453216
+          ],
+          [
+            0.447744066278549,
+            0.6066327075837994,
+            0.87648176429948,
+            0.5274245283018868,
+            0.871957475453216
+          ]
+        ]
+      }
     },
     {
       "intensity": "moderate-vigorous",
@@ -1519,43 +2080,85 @@
       "people_a": 11,
       "people_b": 52,
       "enough_data": true,
-      "exact_a_in_b": 0.0007087172218284905,
-      "exact_b_in_a": 0.0002465483234714004,
-      "slot_overlap": 0.7625583801986244,
+      "exact_a_in_b": 0.00035435861091424523,
+      "exact_b_in_a": 0.0001232741617357002,
+      "slot_overlap": 0.7555167708018932,
       "least_overlapping_slots": [
         {
           "slot": 20,
-          "overlap": 0.48937282369995116
+          "overlap": 0.4441319052751207
+        },
+        {
+          "slot": 33,
+          "overlap": 0.4762349956736099
         },
         {
           "slot": 3,
           "overlap": 0.49599852595205046
-        },
-        {
-          "slot": 23,
-          "overlap": 0.5321672174252178
         }
       ],
       "nn": {
-        "a_to_a": 8.179,
-        "a_to_b": 8.338,
-        "b_to_b": 7.505,
-        "b_to_a": 9.404,
+        "a_to_a": 8.562,
+        "a_to_b": 8.771,
+        "b_to_b": 7.881,
+        "b_to_a": 9.789,
         "reference_size": 1822
       },
       "separability": {
-        "balanced_accuracy": 0.7042351008629016,
+        "balanced_accuracy": 0.7029873322038589,
         "fold_balanced_accuracy": [
-          0.5667551202319601,
-          0.7675961172440047,
-          0.6065182592044044,
-          0.8619249067370376,
-          0.506899599958048
+          0.5695461888125024,
+          0.7659925770841264,
+          0.5764216148287779,
+          0.8598079990206113,
+          0.5550544626402769
         ],
         "n_windows": 10934,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.713488176513922,
+          0.7147518458798647,
+          0.7147518458798647
+        ],
+        "mean": 0.7143306227578838,
+        "min": 0.713488176513922,
+        "max": 0.7147518458798647,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.8938220965693047,
+            0.6294157166263342,
+            0.7761750618636021,
+            0.5616712340876945,
+            0.5673071800008525
+          ],
+          [
+            0.8997120228807334,
+            0.6273499090357793,
+            0.7757621246845039,
+            0.5553210757987406,
+            0.5764600328001533
+          ],
+          [
+            0.8997120228807334,
+            0.6273499090357793,
+            0.7757621246845039,
+            0.5553210757987406,
+            0.5764600328001533
+          ]
+        ]
+      }
     },
     {
       "intensity": "moderate-vigorous",
@@ -1568,15 +2171,15 @@
       "enough_data": true,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.8152899563186774,
+      "slot_overlap": 0.8124613911079813,
       "least_overlapping_slots": [
-        {
-          "slot": 20,
-          "overlap": 0.43815407859420397
-        },
         {
           "slot": 0,
           "overlap": 0.4440770726642028
+        },
+        {
+          "slot": 20,
+          "overlap": 0.447018048932186
         },
         {
           "slot": 2,
@@ -1584,24 +2187,66 @@
         }
       ],
       "nn": {
-        "a_to_a": 8.508,
-        "a_to_b": 9.138,
-        "b_to_b": 9.247,
-        "b_to_a": 10.032,
+        "a_to_a": 8.958,
+        "a_to_b": 9.531,
+        "b_to_b": 9.609,
+        "b_to_a": 10.49,
         "reference_size": 1124
       },
       "separability": {
-        "balanced_accuracy": 0.6152674840271688,
+        "balanced_accuracy": 0.6265669190554174,
         "fold_balanced_accuracy": [
-          0.6501564129301356,
-          0.6910925844668714,
-          0.36410545079275725,
-          0.3781278962001854
+          0.6491136600625651,
+          0.7076020184291356,
+          0.36552611475212093,
+          0.41050214845395566
         ],
         "n_windows": 4946,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.6367525602576474,
+          0.6367525602576474,
+          0.6367525602576474
+        ],
+        "mean": 0.6367525602576474,
+        "min": 0.6367525602576474,
+        "max": 0.6367525602576474,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.6730891239868669,
+            0.3895256916996047,
+            0.7559802274000393,
+            0.4976625962068292,
+            0.6297211480765385
+          ],
+          [
+            0.6730891239868669,
+            0.3895256916996047,
+            0.7559802274000393,
+            0.4976625962068292,
+            0.6297211480765385
+          ],
+          [
+            0.6730891239868669,
+            0.3895256916996047,
+            0.7559802274000393,
+            0.4976625962068292,
+            0.6297211480765385
+          ]
+        ]
+      }
     },
     {
       "intensity": "moderate-vigorous",
@@ -1614,41 +2259,83 @@
       "enough_data": true,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.6983389927929238,
+      "slot_overlap": 0.6948437998519096,
       "least_overlapping_slots": [
         {
           "slot": 35,
           "overlap": 0.3418240329203566
         },
         {
-          "slot": 23,
-          "overlap": 0.42522217911179994
+          "slot": 20,
+          "overlap": 0.43854348078683236
         },
         {
-          "slot": 21,
-          "overlap": 0.43495701830501743
+          "slot": 23,
+          "overlap": 0.4414689268607904
         }
       ],
       "nn": {
-        "a_to_a": 8.297,
-        "a_to_b": 9.399,
-        "b_to_b": 7.144,
-        "b_to_a": 10.749,
+        "a_to_a": 8.721,
+        "a_to_b": 9.767,
+        "b_to_b": 7.314,
+        "b_to_a": 11.084,
         "reference_size": 1822
       },
       "separability": {
-        "balanced_accuracy": 0.7709155498538058,
+        "balanced_accuracy": 0.7726934923722866,
         "fold_balanced_accuracy": [
-          0.803553188384649,
-          0.6869990536590977,
-          0.6537385174108097,
-          0.7357535728029087,
-          0.9223607760524617
+          0.8119578611151645,
+          0.6934805302994655,
+          0.648323007904294,
+          0.726201218136702,
+          0.9233291427406476
         ],
         "n_windows": 8037,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.7729059716390801,
+          0.7729059716390801,
+          0.7729059716390801
+        ],
+        "mean": 0.7729059716390801,
+        "min": 0.7729059716390801,
+        "max": 0.7729059716390801,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.6729813644735496,
+            0.7737329153260182,
+            0.9144661855719209,
+            0.5326508017616858,
+            0.8768263944774382
+          ],
+          [
+            0.6729813644735496,
+            0.7737329153260182,
+            0.9144661855719209,
+            0.5326508017616858,
+            0.8768263944774382
+          ],
+          [
+            0.6729813644735496,
+            0.7737329153260182,
+            0.9144661855719209,
+            0.5326508017616858,
+            0.8768263944774382
+          ]
+        ]
+      }
     },
     {
       "intensity": "moderate-vigorous",
@@ -1659,43 +2346,85 @@
       "people_a": 38,
       "people_b": 52,
       "enough_data": true,
-      "exact_a_in_b": 0.0017964071856287425,
-      "exact_b_in_a": 0.0007396449704142012,
-      "slot_overlap": 0.9067692577423117,
+      "exact_a_in_b": 0.0014970059880239522,
+      "exact_b_in_a": 0.000616370808678501,
+      "slot_overlap": 0.9004664028731281,
       "least_overlapping_slots": [
+        {
+          "slot": 32,
+          "overlap": 0.724078175010925
+        },
         {
           "slot": 2,
           "overlap": 0.7994184707508062
         },
         {
           "slot": 20,
-          "overlap": 0.8229501057057482
-        },
-        {
-          "slot": 0,
-          "overlap": 0.8239777840768168
+          "overlap": 0.8226641391772668
         }
       ],
       "nn": {
-        "a_to_a": 6.524,
-        "a_to_b": 6.634,
-        "b_to_b": 7.316,
-        "b_to_a": 7.008,
+        "a_to_a": 6.791,
+        "a_to_b": 6.967,
+        "b_to_b": 7.691,
+        "b_to_a": 7.372,
         "reference_size": 2340
       },
       "separability": {
-        "balanced_accuracy": 0.49822167794588335,
+        "balanced_accuracy": 0.5363410014290946,
         "fold_balanced_accuracy": [
-          0.3645896464646464,
-          0.6343749094269989,
-          0.5787248039778161,
-          0.4571165492001984,
-          0.4567210464107649
+          0.4013708513708514,
+          0.6722642123127756,
+          0.62558424172882,
+          0.5031460889749998,
+          0.5275983958835542
         ],
         "n_windows": 11452,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": true
+      "prediction_cannot_separate": true,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.5660773866468247,
+          0.5640346525883144,
+          0.5640346525883144
+        ],
+        "mean": 0.5647155639411512,
+        "min": 0.5640346525883144,
+        "max": 0.5660773866468247,
+        "n_below_threshold": 3,
+        "fold_balanced_accuracy": [
+          [
+            0.4421250311332503,
+            0.552889793227678,
+            0.6568693418155126,
+            0.5765222230066924,
+            0.5525497512437811
+          ],
+          [
+            0.47434334780661613,
+            0.5442407806329179,
+            0.6543817796264579,
+            0.5550824352952013,
+            0.5399301087376143
+          ],
+          [
+            0.47434334780661613,
+            0.5442407806329179,
+            0.6543817796264579,
+            0.5550824352952013,
+            0.5399301087376143
+          ]
+        ]
+      }
     },
     {
       "intensity": "moderate-vigorous",
@@ -1708,41 +2437,83 @@
       "enough_data": true,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.8041845763351905,
+      "slot_overlap": 0.8010286039617208,
       "least_overlapping_slots": [
         {
           "slot": 32,
-          "overlap": 0.4465695727189688
+          "overlap": 0.47520890422544737
+        },
+        {
+          "slot": 20,
+          "overlap": 0.5435625923294652
         },
         {
           "slot": 36,
           "overlap": 0.5910613800647293
-        },
-        {
-          "slot": 20,
-          "overlap": 0.5932163920746079
         }
       ],
       "nn": {
-        "a_to_a": 7.289,
-        "a_to_b": 10.115,
-        "b_to_b": 9.317,
-        "b_to_a": 9.95,
+        "a_to_a": 7.545,
+        "a_to_b": 10.408,
+        "b_to_b": 9.611,
+        "b_to_a": 10.339,
         "reference_size": 1124
       },
       "separability": {
-        "balanced_accuracy": 0.7233651341385026,
+        "balanced_accuracy": 0.7197689367028655,
         "fold_balanced_accuracy": [
-          0.6290596981229439,
-          0.7159417078215355,
-          0.649248693379791,
-          0.7797761328295679,
-          0.759301662953945
+          0.6244880023221312,
+          0.6941137984888777,
+          0.6382730836236934,
+          0.7794805561981135,
+          0.7652938230672262
         ],
         "n_windows": 5464,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.7292206547357263,
+          0.7252827677977378,
+          0.7276585247583929
+        ],
+        "mean": 0.7273873157639524,
+        "min": 0.7252827677977378,
+        "max": 0.7292206547357263,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.6504829810914242,
+            0.6692197641147324,
+            0.8097039827163008,
+            0.7187784251080624,
+            0.7655566811259167
+          ],
+          [
+            0.6504829810914242,
+            0.6722999765256726,
+            0.8061013268180122,
+            0.7187784251080624,
+            0.7498246707706693
+          ],
+          [
+            0.6504829810914242,
+            0.6721191607610757,
+            0.8061013268180122,
+            0.7096147340725427,
+            0.7687515693048304
+          ]
+        ]
+      }
     },
     {
       "intensity": "moderate-vigorous",
@@ -1755,15 +2526,15 @@
       "enough_data": true,
       "exact_a_in_b": 0.0002994011976047904,
       "exact_b_in_a": 0.00019175455417066154,
-      "slot_overlap": 0.7333233897575014,
+      "slot_overlap": 0.7266609120646013,
       "least_overlapping_slots": [
         {
           "slot": 33,
-          "overlap": 0.23875279163628638
+          "overlap": 0.2367565922804439
         },
         {
           "slot": 32,
-          "overlap": 0.3151299510279537
+          "overlap": 0.319701919267888
         },
         {
           "slot": 36,
@@ -1771,25 +2542,67 @@
         }
       ],
       "nn": {
-        "a_to_a": 6.495,
-        "a_to_b": 10.413,
-        "b_to_b": 6.818,
-        "b_to_a": 10.445,
+        "a_to_a": 6.74,
+        "a_to_b": 10.961,
+        "b_to_b": 7.061,
+        "b_to_a": 10.661,
         "reference_size": 2340
       },
       "separability": {
-        "balanced_accuracy": 0.9100206107439962,
+        "balanced_accuracy": 0.9120290100527613,
         "fold_balanced_accuracy": [
-          0.9371224219944019,
-          0.847129497063845,
-          0.897875816993464,
-          0.9615930201460707,
-          0.8947192276321856
+          0.9380394278158433,
+          0.8523079632195876,
+          0.8914202292939033,
+          0.9610650370415301,
+          0.9008674953012518
         ],
         "n_windows": 8555,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.9126563746906953,
+          0.9084597344142014,
+          0.9080056091077672
+        ],
+        "mean": 0.9097072394042213,
+        "min": 0.9080056091077672,
+        "max": 0.9126563746906953,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.9444530449630051,
+            0.8870324377210808,
+            0.8788191234682026,
+            0.9457668570630462,
+            0.8962778981071664
+          ],
+          [
+            0.9461241646187548,
+            0.8865806667783549,
+            0.8714826839826839,
+            0.9175394666088813,
+            0.9131936558407147
+          ],
+          [
+            0.9444530449630051,
+            0.8966359654049196,
+            0.8464373464373465,
+            0.961386827458256,
+            0.8796886895808962
+          ]
+        ]
+      }
     },
     {
       "intensity": "moderate-vigorous",
@@ -1802,40 +2615,82 @@
       "enough_data": true,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.8261768437778869,
+      "slot_overlap": 0.822127676267181,
       "least_overlapping_slots": [
         {
           "slot": 32,
-          "overlap": 0.554472553739177
+          "overlap": 0.579238123892622
+        },
+        {
+          "slot": 20,
+          "overlap": 0.6829583570131158
         },
         {
           "slot": 9,
           "overlap": 0.7127753819409621
-        },
-        {
-          "slot": 21,
-          "overlap": 0.7398469450294745
         }
       ],
       "nn": {
-        "a_to_a": 8.057,
-        "a_to_b": 9.973,
-        "b_to_b": 9.317,
-        "b_to_a": 9.499,
+        "a_to_a": 8.406,
+        "a_to_b": 10.289,
+        "b_to_b": 9.634,
+        "b_to_a": 9.868,
         "reference_size": 1124
       },
       "separability": {
-        "balanced_accuracy": 0.6953320880553606,
+        "balanced_accuracy": 0.6929787355553327,
         "fold_balanced_accuracy": [
-          0.7551041574065843,
-          0.6666998099783463,
-          0.7190541814753029,
-          0.6698910407007421
+          0.758041279154267,
+          0.6582206460736224,
+          0.7108754623921085,
+          0.6713591122756263
         ],
         "n_windows": 10236,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.6857257574744537,
+          0.6853388716165769,
+          0.6852772345357091
+        ],
+        "mean": 0.6854472878755798,
+        "min": 0.6852772345357091,
+        "max": 0.6857257574744537,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.7202171945701357,
+            0.6850578050115477,
+            0.739178585683145,
+            0.6486322654901209,
+            0.6403497328784993
+          ],
+          [
+            0.7202171945701357,
+            0.6808083690442815,
+            0.739178585683145,
+            0.6486322654901209,
+            0.6426917703169615
+          ],
+          [
+            0.7202171945701357,
+            0.6790845648604269,
+            0.739178585683145,
+            0.6486322654901209,
+            0.6444796921823985
+          ]
+        ]
+      }
     },
     {
       "intensity": "moderate-vigorous",
@@ -1848,11 +2703,11 @@
       "enough_data": true,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.765387590626362,
+      "slot_overlap": 0.7577790592762198,
       "least_overlapping_slots": [
         {
           "slot": 33,
-          "overlap": 0.2844446918595086
+          "overlap": 0.28551300489219955
         },
         {
           "slot": 8,
@@ -1864,25 +2719,67 @@
         }
       ],
       "nn": {
-        "a_to_a": 6.836,
-        "a_to_b": 9.242,
-        "b_to_b": 6.266,
-        "b_to_a": 9.488,
+        "a_to_a": 7.142,
+        "a_to_b": 9.663,
+        "b_to_b": 6.508,
+        "b_to_a": 9.654,
         "reference_size": 4215
       },
       "separability": {
-        "balanced_accuracy": 0.8524361361835548,
+        "balanced_accuracy": 0.8691259093685526,
         "fold_balanced_accuracy": [
-          0.8986882639001701,
-          0.8695135517799353,
-          0.84562219015774,
-          0.8571806867879035,
-          0.8577769236400907
+          0.9098417093777618,
+          0.8817758899676376,
+          0.8517414181909295,
+          0.8743066632268564,
+          0.8638728229657288
         ],
         "n_windows": 13327,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.8594147893063742,
+          0.8591682409829028,
+          0.8591682409829028
+        ],
+        "mean": 0.8592504237573934,
+        "min": 0.8591682409829028,
+        "max": 0.8594147893063742,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.923896471279781,
+            0.7816877773708016,
+            0.8933317741580453,
+            0.8396995558519911,
+            0.8590393642361316
+          ],
+          [
+            0.923896471279781,
+            0.7816877773708016,
+            0.8933317741580453,
+            0.8386336006305992,
+            0.8588684985144839
+          ],
+          [
+            0.923896471279781,
+            0.7816877773708016,
+            0.8933317741580453,
+            0.8386336006305992,
+            0.8588684985144839
+          ]
+        ]
+      }
     },
     {
       "intensity": "moderate-vigorous",
@@ -1895,41 +2792,83 @@
       "enough_data": true,
       "exact_a_in_b": 0.0,
       "exact_b_in_a": 0.0,
-      "slot_overlap": 0.7373094928947505,
+      "slot_overlap": 0.7301925387694924,
       "least_overlapping_slots": [
         {
           "slot": 33,
-          "overlap": 0.3779486776699835
+          "overlap": 0.37883730294150036
+        },
+        {
+          "slot": 32,
+          "overlap": 0.48703119893541913
         },
         {
           "slot": 8,
           "overlap": 0.5098504422813376
-        },
-        {
-          "slot": 35,
-          "overlap": 0.5915590981396919
         }
       ],
       "nn": {
-        "a_to_a": 9.406,
-        "a_to_b": 10.21,
-        "b_to_b": 7.519,
-        "b_to_a": 11.596,
+        "a_to_a": 9.698,
+        "a_to_b": 10.632,
+        "b_to_b": 7.738,
+        "b_to_a": 11.955,
         "reference_size": 1124
       },
       "separability": {
-        "balanced_accuracy": 0.8308465277439228,
+        "balanced_accuracy": 0.8369054841441373,
         "fold_balanced_accuracy": [
-          0.7045824005969512,
-          0.8993352032036008,
-          0.9119705310103706,
-          0.9340193017314788,
-          0.7543674659584994
+          0.7028635006928898,
+          0.9075448437913689,
+          0.9098024447964085,
+          0.927065001419245,
+          0.7724101122132834
         ],
         "n_windows": 7339,
-        "n_folds": 5
+        "n_folds": 5,
+        "cv": "group",
+        "cv_seed": null
       },
-      "prediction_cannot_separate": false
+      "prediction_cannot_separate": false,
+      "secondary_stratified_group_kfold": {
+        "label": "SECONDARY sensitivity analysis (not pre-registered): StratifiedGroupKFold by person",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "balanced_accuracy": [
+          0.8572290293283354,
+          0.8572290293283354,
+          0.8572290293283354
+        ],
+        "mean": 0.8572290293283354,
+        "min": 0.8572290293283354,
+        "max": 0.8572290293283354,
+        "n_below_threshold": 0,
+        "fold_balanced_accuracy": [
+          [
+            0.9036662148182499,
+            0.7451586874663798,
+            0.8613600554366214,
+            0.9320026684829767,
+            0.8077008222643896
+          ],
+          [
+            0.9036662148182499,
+            0.7451586874663798,
+            0.8613600554366214,
+            0.9320026684829767,
+            0.8077008222643896
+          ],
+          [
+            0.9036662148182499,
+            0.7451586874663798,
+            0.8613600554366214,
+            0.9320026684829767,
+            0.8077008222643896
+          ]
+        ]
+      }
     }
   ],
   "predictions_cannot_separate": [
@@ -1941,8 +2880,1157 @@
     "walking vs mixed-activity (moderate-vigorous)"
   ],
   "text_proximity": {
+    "model": "openai/clip-vit-large-patch14",
+    "embedding_dim": 768,
+    "n_statements": 175,
+    "prompts": [
+      {
+        "class": "sleep",
+        "kind": "name",
+        "prompt": "sleep"
+      },
+      {
+        "class": "sleep",
+        "kind": "template",
+        "prompt": "The person is sleeping."
+      },
+      {
+        "class": "sitting",
+        "kind": "name",
+        "prompt": "sitting"
+      },
+      {
+        "class": "sitting",
+        "kind": "template",
+        "prompt": "The person is sitting."
+      },
+      {
+        "class": "standing",
+        "kind": "name",
+        "prompt": "standing"
+      },
+      {
+        "class": "standing",
+        "kind": "template",
+        "prompt": "The person is standing."
+      },
+      {
+        "class": "household-chores",
+        "kind": "name",
+        "prompt": "household chores"
+      },
+      {
+        "class": "household-chores",
+        "kind": "template",
+        "prompt": "The person is doing household chores."
+      },
+      {
+        "class": "manual-work",
+        "kind": "name",
+        "prompt": "manual work"
+      },
+      {
+        "class": "manual-work",
+        "kind": "template",
+        "prompt": "The person is doing manual work."
+      },
+      {
+        "class": "walking",
+        "kind": "name",
+        "prompt": "walking"
+      },
+      {
+        "class": "walking",
+        "kind": "template",
+        "prompt": "The person is walking."
+      },
+      {
+        "class": "mixed-activity",
+        "kind": "name",
+        "prompt": "mixed activity"
+      },
+      {
+        "class": "mixed-activity",
+        "kind": "template",
+        "prompt": "The person is doing a mixed activity."
+      },
+      {
+        "class": "vehicle",
+        "kind": "name",
+        "prompt": "vehicle"
+      },
+      {
+        "class": "vehicle",
+        "kind": "template",
+        "prompt": "The person is in a vehicle."
+      },
+      {
+        "class": "sports",
+        "kind": "name",
+        "prompt": "sports"
+      },
+      {
+        "class": "sports",
+        "kind": "template",
+        "prompt": "The person is doing sports."
+      },
+      {
+        "class": "bicycling",
+        "kind": "name",
+        "prompt": "bicycling"
+      },
+      {
+        "class": "bicycling",
+        "kind": "template",
+        "prompt": "The person is bicycling."
+      }
+    ],
+    "z_threshold": 3.0,
+    "similarity_summary": {
+      "min": 0.5348028929113955,
+      "median": 0.6833227069342556,
+      "max": 0.8404536492995878
+    },
+    "flagged": [
+      {
+        "statement": "There is a still period.",
+        "class": "sitting",
+        "prompt_kind": "name",
+        "prompt": "sitting",
+        "cosine": 0.7389023029472832,
+        "z": 3.5507803494532997
+      },
+      {
+        "statement": "There is a still period.",
+        "class": "sitting",
+        "prompt_kind": "template",
+        "prompt": "The person is sitting.",
+        "cosine": 0.7610762505605339,
+        "z": 3.2231121015054898
+      },
+      {
+        "statement": "There is a still period.",
+        "class": "sleep",
+        "prompt_kind": "template",
+        "prompt": "The person is sleeping.",
+        "cosine": 0.8145185117299955,
+        "z": 3.073620310166574
+      },
+      {
+        "statement": "There is a still period.",
+        "class": "sports",
+        "prompt_kind": "template",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.8404536492995878,
+        "z": 3.027964406007236
+      }
+    ],
+    "max_z_per_prompt": [
+      {
+        "prompt": "sleep",
+        "statement": "The number of movement drops is low.",
+        "z": 2.755135211873474,
+        "cosine": 0.8081048432636428
+      },
+      {
+        "prompt": "The person is sleeping.",
+        "statement": "There is a still period.",
+        "z": 3.073620310166574,
+        "cosine": 0.8145185117299955
+      },
+      {
+        "prompt": "sitting",
+        "statement": "There is a still period.",
+        "z": 3.5507803494532997,
+        "cosine": 0.7389023029472832
+      },
+      {
+        "prompt": "The person is sitting.",
+        "statement": "There is a still period.",
+        "z": 3.2231121015054898,
+        "cosine": 0.7610762505605339
+      },
+      {
+        "prompt": "standing",
+        "statement": "There is a still period.",
+        "z": 2.260875669836869,
+        "cosine": 0.7621933681747136
+      },
+      {
+        "prompt": "The person is standing.",
+        "statement": "There is a still period.",
+        "z": 2.4525095487761415,
+        "cosine": 0.786929681197229
+      },
+      {
+        "prompt": "household chores",
+        "statement": "There is a still period.",
+        "z": 2.5379830517205244,
+        "cosine": 0.747846441310688
+      },
+      {
+        "prompt": "The person is doing household chores.",
+        "statement": "There is a still period.",
+        "z": 2.880235554535929,
+        "cosine": 0.8103790630878299
+      },
+      {
+        "prompt": "manual work",
+        "statement": "There is a still period.",
+        "z": 2.6159513456784276,
+        "cosine": 0.7955049086959338
+      },
+      {
+        "prompt": "The person is doing manual work.",
+        "statement": "There is a still period.",
+        "z": 2.657259437603091,
+        "cosine": 0.8240874525403172
+      },
+      {
+        "prompt": "walking",
+        "statement": "There is a still period.",
+        "z": 2.2833686796890995,
+        "cosine": 0.751635470627148
+      },
+      {
+        "prompt": "The person is walking.",
+        "statement": "There is a still period.",
+        "z": 2.507327451315309,
+        "cosine": 0.7793987716066755
+      },
+      {
+        "prompt": "mixed activity",
+        "statement": "The number of movement drops is high.",
+        "z": 2.4865293170143645,
+        "cosine": 0.834751360035971
+      },
+      {
+        "prompt": "The person is doing a mixed activity.",
+        "statement": "The number of movement drops is high.",
+        "z": 2.596212361286851,
+        "cosine": 0.8280996196701831
+      },
+      {
+        "prompt": "vehicle",
+        "statement": "There is a still period.",
+        "z": 1.8922131281029706,
+        "cosine": 0.7503385998080263
+      },
+      {
+        "prompt": "The person is in a vehicle.",
+        "statement": "There is a still period.",
+        "z": 2.9479512309028437,
+        "cosine": 0.7865064833517946
+      },
+      {
+        "prompt": "sports",
+        "statement": "There is a still period.",
+        "z": 2.7013568237851353,
+        "cosine": 0.8065235687886427
+      },
+      {
+        "prompt": "The person is doing sports.",
+        "statement": "There is a still period.",
+        "z": 3.027964406007236,
+        "cosine": 0.8404536492995878
+      },
+      {
+        "prompt": "bicycling",
+        "statement": "There is sustained rhythmic movement.",
+        "z": 2.812212321278489,
+        "cosine": 0.7023127433611001
+      },
+      {
+        "prompt": "The person is bicycling.",
+        "statement": "There is a still period.",
+        "z": 2.9177279784294003,
+        "cosine": 0.7620752599044137
+      }
+    ],
+    "top_1_percent_pairs": [
+      {
+        "statement": "There is a still period.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.8404536492995878
+      },
+      {
+        "statement": "The number of movement drops is high.",
+        "prompt": "mixed activity",
+        "cosine": 0.834751360035971
+      },
+      {
+        "statement": "The number of movement drops is low.",
+        "prompt": "mixed activity",
+        "cosine": 0.8292340926257187
+      },
+      {
+        "statement": "The number of movement drops is high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8280996196701831
+      },
+      {
+        "statement": "The number of movement drops is very high.",
+        "prompt": "mixed activity",
+        "cosine": 0.8273160362136621
+      },
+      {
+        "statement": "The number of movement drops is very high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8249589956500819
+      },
+      {
+        "statement": "There is a still period.",
+        "prompt": "The person is doing manual work.",
+        "cosine": 0.8240874525403172
+      },
+      {
+        "statement": "There is a still period.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8229031071688572
+      },
+      {
+        "statement": "The number of movement drops is low.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8224896681070744
+      },
+      {
+        "statement": "The number of movement drops is medium.",
+        "prompt": "mixed activity",
+        "cosine": 0.8194273429529229
+      },
+      {
+        "statement": "The number of movement drops is medium.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8186518780102865
+      },
+      {
+        "statement": "There is a still period.",
+        "prompt": "mixed activity",
+        "cosine": 0.8183695497493934
+      },
+      {
+        "statement": "The number of movement drops is very low.",
+        "prompt": "mixed activity",
+        "cosine": 0.8171021601174887
+      },
+      {
+        "statement": "The number of movement drops is very low.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8158599530881183
+      },
+      {
+        "statement": "There is a still period.",
+        "prompt": "The person is sleeping.",
+        "cosine": 0.8145185117299955
+      },
+      {
+        "statement": "The number of movement drops is medium.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.8129242787054745
+      },
+      {
+        "statement": "There is a still period.",
+        "prompt": "The person is doing household chores.",
+        "cosine": 0.8103790630878299
+      },
+      {
+        "statement": "The number of movement drops is low.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.8086134412689937
+      },
+      {
+        "statement": "The number of movement drops is low.",
+        "prompt": "sleep",
+        "cosine": 0.8081048432636428
+      },
+      {
+        "statement": "There is a still period.",
+        "prompt": "sports",
+        "cosine": 0.8065235687886427
+      },
+      {
+        "statement": "The number of movement drops is high.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.8062726018917036
+      },
+      {
+        "statement": "There is sustained rhythmic movement.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8039286118172878
+      },
+      {
+        "statement": "The number of movement drops is medium.",
+        "prompt": "The person is doing manual work.",
+        "cosine": 0.8026300927649118
+      },
+      {
+        "statement": "There is a still period.",
+        "prompt": "sleep",
+        "cosine": 0.801249039714153
+      },
+      {
+        "statement": "The number of movement drops is very high.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.7992039981786366
+      },
+      {
+        "statement": "The number of movement drops is high.",
+        "prompt": "The person is doing manual work.",
+        "cosine": 0.7980274153636434
+      },
+      {
+        "statement": "There is a still period.",
+        "prompt": "manual work",
+        "cosine": 0.7955049086959338
+      },
+      {
+        "statement": "The number of movement drops is very low.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.7953897483273613
+      },
+      {
+        "statement": "The number of movement drops is high.",
+        "prompt": "sleep",
+        "cosine": 0.7951260348819648
+      },
+      {
+        "statement": "The number of movement drops is low.",
+        "prompt": "The person is doing manual work.",
+        "cosine": 0.7947936988767654
+      },
+      {
+        "statement": "The number of movement drops is very high.",
+        "prompt": "The person is doing manual work.",
+        "cosine": 0.7942903015155124
+      },
+      {
+        "statement": "The number of movement peaks is very high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.793589516446551
+      },
+      {
+        "statement": "The number of movement peaks is very low.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.7933111668278348
+      },
+      {
+        "statement": "The number of movement peaks is high.",
+        "prompt": "mixed activity",
+        "cosine": 0.7930447663249856
+      },
+      {
+        "statement": "The number of movement peaks is high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.7923631688376578
+      }
+    ],
+    "max_cosine_per_statement": {
+      "The mean of the x-axis is very low.": {
+        "cosine": 0.7750541357497034,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The mean of the x-axis is low.": {
+        "cosine": 0.7634878638034368,
+        "prompt": "mixed activity"
+      },
+      "The mean of the x-axis is medium.": {
+        "cosine": 0.7246094528091732,
+        "prompt": "The person is standing."
+      },
+      "The mean of the x-axis is high.": {
+        "cosine": 0.7597468993181908,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of the x-axis is very high.": {
+        "cosine": 0.7580483187835123,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The variability of the x-axis is very low.": {
+        "cosine": 0.770851470638708,
+        "prompt": "mixed activity"
+      },
+      "The variability of the x-axis is low.": {
+        "cosine": 0.7586026016588308,
+        "prompt": "mixed activity"
+      },
+      "The variability of the x-axis is medium.": {
+        "cosine": 0.708309481244831,
+        "prompt": "mixed activity"
+      },
+      "The variability of the x-axis is high.": {
+        "cosine": 0.7756760123648544,
+        "prompt": "mixed activity"
+      },
+      "The variability of the x-axis is very high.": {
+        "cosine": 0.7728223407644095,
+        "prompt": "mixed activity"
+      },
+      "The minimum of the x-axis is very low.": {
+        "cosine": 0.7273700658800655,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of the x-axis is low.": {
+        "cosine": 0.7253985818218904,
+        "prompt": "sleep"
+      },
+      "The minimum of the x-axis is medium.": {
+        "cosine": 0.6989947994238154,
+        "prompt": "The person is standing."
+      },
+      "The minimum of the x-axis is high.": {
+        "cosine": 0.7270378175031963,
+        "prompt": "The person is doing sports."
+      },
+      "The minimum of the x-axis is very high.": {
+        "cosine": 0.712721704271126,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of the x-axis is very low.": {
+        "cosine": 0.7232159195668271,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of the x-axis is low.": {
+        "cosine": 0.7264433214179159,
+        "prompt": "sleep"
+      },
+      "The maximum of the x-axis is medium.": {
+        "cosine": 0.663721320716678,
+        "prompt": "The person is standing."
+      },
+      "The maximum of the x-axis is high.": {
+        "cosine": 0.7298971192037613,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of the x-axis is very high.": {
+        "cosine": 0.7210267975037385,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The mean of the y-axis is very low.": {
+        "cosine": 0.7766885705132204,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The mean of the y-axis is low.": {
+        "cosine": 0.7662553818784343,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of the y-axis is medium.": {
+        "cosine": 0.7247113387871502,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of the y-axis is high.": {
+        "cosine": 0.764083543199261,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of the y-axis is very high.": {
+        "cosine": 0.7687227488352611,
+        "prompt": "The person is doing sports."
+      },
+      "The variability of the y-axis is very low.": {
+        "cosine": 0.7482951666528157,
+        "prompt": "mixed activity"
+      },
+      "The variability of the y-axis is low.": {
+        "cosine": 0.7450576662097496,
+        "prompt": "mixed activity"
+      },
+      "The variability of the y-axis is medium.": {
+        "cosine": 0.696437875293491,
+        "prompt": "mixed activity"
+      },
+      "The variability of the y-axis is high.": {
+        "cosine": 0.7442890882486827,
+        "prompt": "mixed activity"
+      },
+      "The variability of the y-axis is very high.": {
+        "cosine": 0.7437766556974206,
+        "prompt": "mixed activity"
+      },
+      "The minimum of the y-axis is very low.": {
+        "cosine": 0.742749524860485,
+        "prompt": "The person is doing sports."
+      },
+      "The minimum of the y-axis is low.": {
+        "cosine": 0.7328777169140456,
+        "prompt": "The person is doing sports."
+      },
+      "The minimum of the y-axis is medium.": {
+        "cosine": 0.7009759776898886,
+        "prompt": "The person is standing."
+      },
+      "The minimum of the y-axis is high.": {
+        "cosine": 0.7419468677402568,
+        "prompt": "The person is doing sports."
+      },
+      "The minimum of the y-axis is very high.": {
+        "cosine": 0.7337912952173018,
+        "prompt": "The person is doing sports."
+      },
+      "The maximum of the y-axis is very low.": {
+        "cosine": 0.7306757288731335,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of the y-axis is low.": {
+        "cosine": 0.7280360992951379,
+        "prompt": "sleep"
+      },
+      "The maximum of the y-axis is medium.": {
+        "cosine": 0.6740930441688816,
+        "prompt": "The person is standing."
+      },
+      "The maximum of the y-axis is high.": {
+        "cosine": 0.7389740899690803,
+        "prompt": "The person is doing sports."
+      },
+      "The maximum of the y-axis is very high.": {
+        "cosine": 0.7298442891719554,
+        "prompt": "The person is doing manual work."
+      },
+      "The mean of the z-axis is very low.": {
+        "cosine": 0.7645414930090033,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The mean of the z-axis is low.": {
+        "cosine": 0.7609474301436271,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of the z-axis is medium.": {
+        "cosine": 0.725412226354477,
+        "prompt": "The person is standing."
+      },
+      "The mean of the z-axis is high.": {
+        "cosine": 0.7607420506242061,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of the z-axis is very high.": {
+        "cosine": 0.7510419583468796,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The variability of the z-axis is very low.": {
+        "cosine": 0.7638892917775264,
+        "prompt": "mixed activity"
+      },
+      "The variability of the z-axis is low.": {
+        "cosine": 0.7738681834967361,
+        "prompt": "mixed activity"
+      },
+      "The variability of the z-axis is medium.": {
+        "cosine": 0.7220965778609553,
+        "prompt": "mixed activity"
+      },
+      "The variability of the z-axis is high.": {
+        "cosine": 0.7749061617262345,
+        "prompt": "mixed activity"
+      },
+      "The variability of the z-axis is very high.": {
+        "cosine": 0.7668088425400398,
+        "prompt": "mixed activity"
+      },
+      "The minimum of the z-axis is very low.": {
+        "cosine": 0.7420892670064142,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of the z-axis is low.": {
+        "cosine": 0.7379493753691728,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of the z-axis is medium.": {
+        "cosine": 0.7157808613362376,
+        "prompt": "sleep"
+      },
+      "The minimum of the z-axis is high.": {
+        "cosine": 0.740761384119426,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of the z-axis is very high.": {
+        "cosine": 0.7391079069870254,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of the z-axis is very low.": {
+        "cosine": 0.7299513284742333,
+        "prompt": "sleep"
+      },
+      "The maximum of the z-axis is low.": {
+        "cosine": 0.7416704684434554,
+        "prompt": "sleep"
+      },
+      "The maximum of the z-axis is medium.": {
+        "cosine": 0.693656792347212,
+        "prompt": "sleep"
+      },
+      "The maximum of the z-axis is high.": {
+        "cosine": 0.7446061093254718,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of the z-axis is very high.": {
+        "cosine": 0.730095523756825,
+        "prompt": "The person is doing manual work."
+      },
+      "The mean of acceleration magnitude is very low.": {
+        "cosine": 0.6780426118770001,
+        "prompt": "sleep"
+      },
+      "The mean of acceleration magnitude is low.": {
+        "cosine": 0.6776257503028649,
+        "prompt": "sleep"
+      },
+      "The mean of acceleration magnitude is medium.": {
+        "cosine": 0.6659879220234898,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of acceleration magnitude is high.": {
+        "cosine": 0.6861458491358973,
+        "prompt": "sleep"
+      },
+      "The mean of acceleration magnitude is very high.": {
+        "cosine": 0.675410943298083,
+        "prompt": "sleep"
+      },
+      "The variability of acceleration magnitude is very low.": {
+        "cosine": 0.6782931557326668,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The variability of acceleration magnitude is low.": {
+        "cosine": 0.6898425436700734,
+        "prompt": "mixed activity"
+      },
+      "The variability of acceleration magnitude is medium.": {
+        "cosine": 0.6556480736647907,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The variability of acceleration magnitude is high.": {
+        "cosine": 0.6808263526528748,
+        "prompt": "mixed activity"
+      },
+      "The variability of acceleration magnitude is very high.": {
+        "cosine": 0.6715933835343084,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The minimum of acceleration magnitude is very low.": {
+        "cosine": 0.6929256214070063,
+        "prompt": "The person is doing household chores."
+      },
+      "The minimum of acceleration magnitude is low.": {
+        "cosine": 0.7058702633768902,
+        "prompt": "sleep"
+      },
+      "The minimum of acceleration magnitude is medium.": {
+        "cosine": 0.6857112125487835,
+        "prompt": "sleep"
+      },
+      "The minimum of acceleration magnitude is high.": {
+        "cosine": 0.6953377656243079,
+        "prompt": "The person is doing household chores."
+      },
+      "The minimum of acceleration magnitude is very high.": {
+        "cosine": 0.6810763402110246,
+        "prompt": "sleep"
+      },
+      "The maximum of acceleration magnitude is very low.": {
+        "cosine": 0.6789929232236207,
+        "prompt": "sleep"
+      },
+      "The maximum of acceleration magnitude is low.": {
+        "cosine": 0.6875820664377348,
+        "prompt": "sleep"
+      },
+      "The maximum of acceleration magnitude is medium.": {
+        "cosine": 0.6820843868724787,
+        "prompt": "sleep"
+      },
+      "The maximum of acceleration magnitude is high.": {
+        "cosine": 0.6951897893265507,
+        "prompt": "sleep"
+      },
+      "The maximum of acceleration magnitude is very high.": {
+        "cosine": 0.6775679191331778,
+        "prompt": "sleep"
+      },
+      "The mean of wrist pitch is very low.": {
+        "cosine": 0.7078915207956202,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of wrist pitch is low.": {
+        "cosine": 0.7428081754711253,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of wrist pitch is medium.": {
+        "cosine": 0.6959862154932208,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of wrist pitch is high.": {
+        "cosine": 0.7315885063358614,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of wrist pitch is very high.": {
+        "cosine": 0.7017009126799958,
+        "prompt": "The person is doing sports."
+      },
+      "The variability of wrist pitch is very low.": {
+        "cosine": 0.730668131393762,
+        "prompt": "The person is doing sports."
+      },
+      "The variability of wrist pitch is low.": {
+        "cosine": 0.768425453270604,
+        "prompt": "The person is doing sports."
+      },
+      "The variability of wrist pitch is medium.": {
+        "cosine": 0.7015226174296608,
+        "prompt": "sports"
+      },
+      "The variability of wrist pitch is high.": {
+        "cosine": 0.737969398748534,
+        "prompt": "The person is doing sports."
+      },
+      "The variability of wrist pitch is very high.": {
+        "cosine": 0.7261690066041905,
+        "prompt": "The person is doing sports."
+      },
+      "The minimum of wrist pitch is very low.": {
+        "cosine": 0.7270613940985824,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of wrist pitch is low.": {
+        "cosine": 0.7429110828843876,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of wrist pitch is medium.": {
+        "cosine": 0.6967795413752469,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of wrist pitch is high.": {
+        "cosine": 0.7209759993388468,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of wrist pitch is very high.": {
+        "cosine": 0.7149731932339498,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of wrist pitch is very low.": {
+        "cosine": 0.7041427831447782,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of wrist pitch is low.": {
+        "cosine": 0.7312404777704153,
+        "prompt": "The person is doing sports."
+      },
+      "The maximum of wrist pitch is medium.": {
+        "cosine": 0.664913955250211,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of wrist pitch is high.": {
+        "cosine": 0.7465222837094677,
+        "prompt": "The person is doing sports."
+      },
+      "The maximum of wrist pitch is very high.": {
+        "cosine": 0.7170341678597654,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of wrist roll is very low.": {
+        "cosine": 0.7180748011030478,
+        "prompt": "The person is doing manual work."
+      },
+      "The mean of wrist roll is low.": {
+        "cosine": 0.7560879734341291,
+        "prompt": "The person is doing manual work."
+      },
+      "The mean of wrist roll is medium.": {
+        "cosine": 0.6943637039248123,
+        "prompt": "The person is doing manual work."
+      },
+      "The mean of wrist roll is high.": {
+        "cosine": 0.7278211862579854,
+        "prompt": "The person is doing sports."
+      },
+      "The mean of wrist roll is very high.": {
+        "cosine": 0.7224758351470415,
+        "prompt": "The person is doing manual work."
+      },
+      "The variability of wrist roll is very low.": {
+        "cosine": 0.7309696984756724,
+        "prompt": "The person is doing manual work."
+      },
+      "The variability of wrist roll is low.": {
+        "cosine": 0.7675657201499767,
+        "prompt": "The person is doing sports."
+      },
+      "The variability of wrist roll is medium.": {
+        "cosine": 0.7122830724730167,
+        "prompt": "The person is doing manual work."
+      },
+      "The variability of wrist roll is high.": {
+        "cosine": 0.7396701908072307,
+        "prompt": "The person is doing manual work."
+      },
+      "The variability of wrist roll is very high.": {
+        "cosine": 0.7352160251201868,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of wrist roll is very low.": {
+        "cosine": 0.7554092143311409,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of wrist roll is low.": {
+        "cosine": 0.7592880478996766,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of wrist roll is medium.": {
+        "cosine": 0.7099026648623903,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of wrist roll is high.": {
+        "cosine": 0.7394246882741984,
+        "prompt": "The person is doing manual work."
+      },
+      "The minimum of wrist roll is very high.": {
+        "cosine": 0.7458387187109914,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of wrist roll is very low.": {
+        "cosine": 0.721819289758099,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of wrist roll is low.": {
+        "cosine": 0.7533280020932505,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of wrist roll is medium.": {
+        "cosine": 0.6859261526640366,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of wrist roll is high.": {
+        "cosine": 0.7287724983632904,
+        "prompt": "The person is doing manual work."
+      },
+      "The maximum of wrist roll is very high.": {
+        "cosine": 0.7287562870627761,
+        "prompt": "The person is doing manual work."
+      },
+      "The trend of the x-axis is very low.": {
+        "cosine": 0.782194941867392,
+        "prompt": "mixed activity"
+      },
+      "The trend of the x-axis is low.": {
+        "cosine": 0.7789419233510912,
+        "prompt": "mixed activity"
+      },
+      "The trend of the x-axis is medium.": {
+        "cosine": 0.7264619955834756,
+        "prompt": "mixed activity"
+      },
+      "The trend of the x-axis is high.": {
+        "cosine": 0.789669252656184,
+        "prompt": "mixed activity"
+      },
+      "The trend of the x-axis is very high.": {
+        "cosine": 0.7840025415726529,
+        "prompt": "mixed activity"
+      },
+      "The trend of the y-axis is very low.": {
+        "cosine": 0.7719740296930251,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The trend of the y-axis is low.": {
+        "cosine": 0.7695127589036161,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of the y-axis is medium.": {
+        "cosine": 0.7063229367234813,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of the y-axis is high.": {
+        "cosine": 0.7683478408922404,
+        "prompt": "mixed activity"
+      },
+      "The trend of the y-axis is very high.": {
+        "cosine": 0.7705043119697856,
+        "prompt": "mixed activity"
+      },
+      "The trend of the z-axis is very low.": {
+        "cosine": 0.7742097549956882,
+        "prompt": "mixed activity"
+      },
+      "The trend of the z-axis is low.": {
+        "cosine": 0.7801722668938946,
+        "prompt": "mixed activity"
+      },
+      "The trend of the z-axis is medium.": {
+        "cosine": 0.7229185963329082,
+        "prompt": "mixed activity"
+      },
+      "The trend of the z-axis is high.": {
+        "cosine": 0.7912343821510405,
+        "prompt": "mixed activity"
+      },
+      "The trend of the z-axis is very high.": {
+        "cosine": 0.7784914806324016,
+        "prompt": "mixed activity"
+      },
+      "The trend of acceleration magnitude is very low.": {
+        "cosine": 0.6878063702829584,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The trend of acceleration magnitude is low.": {
+        "cosine": 0.6816310890983754,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The trend of acceleration magnitude is medium.": {
+        "cosine": 0.6751639547367758,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The trend of acceleration magnitude is high.": {
+        "cosine": 0.6913951741896119,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of acceleration magnitude is very high.": {
+        "cosine": 0.6923171957764098,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The trend of wrist pitch is very low.": {
+        "cosine": 0.7020091175942897,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of wrist pitch is low.": {
+        "cosine": 0.7419124891478631,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of wrist pitch is medium.": {
+        "cosine": 0.6997220519532716,
+        "prompt": "sports"
+      },
+      "The trend of wrist pitch is high.": {
+        "cosine": 0.715743816419004,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of wrist pitch is very high.": {
+        "cosine": 0.7030687822499748,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of wrist roll is very low.": {
+        "cosine": 0.7159155412647816,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of wrist roll is low.": {
+        "cosine": 0.7429225338058166,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of wrist roll is medium.": {
+        "cosine": 0.6885307815058322,
+        "prompt": "The person is doing manual work."
+      },
+      "The trend of wrist roll is high.": {
+        "cosine": 0.7198749080181734,
+        "prompt": "The person is doing sports."
+      },
+      "The trend of wrist roll is very high.": {
+        "cosine": 0.7194641027714944,
+        "prompt": "The person is doing sports."
+      },
+      "The number of movement peaks is very low.": {
+        "cosine": 0.7933111668278348,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The number of movement peaks is low.": {
+        "cosine": 0.7868981321953001,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The number of movement peaks is medium.": {
+        "cosine": 0.7609767009902784,
+        "prompt": "The person is doing sports."
+      },
+      "The number of movement peaks is high.": {
+        "cosine": 0.7930447663249856,
+        "prompt": "mixed activity"
+      },
+      "The number of movement peaks is very high.": {
+        "cosine": 0.793589516446551,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The number of movement drops is very low.": {
+        "cosine": 0.8171021601174887,
+        "prompt": "mixed activity"
+      },
+      "The number of movement drops is low.": {
+        "cosine": 0.8292340926257187,
+        "prompt": "mixed activity"
+      },
+      "The number of movement drops is medium.": {
+        "cosine": 0.8194273429529229,
+        "prompt": "mixed activity"
+      },
+      "The number of movement drops is high.": {
+        "cosine": 0.834751360035971,
+        "prompt": "mixed activity"
+      },
+      "The number of movement drops is very high.": {
+        "cosine": 0.8273160362136621,
+        "prompt": "mixed activity"
+      },
+      "The dominant frequency of acceleration magnitude is very low.": {
+        "cosine": 0.6675749330978645,
+        "prompt": "The person is doing household chores."
+      },
+      "The dominant frequency of acceleration magnitude is low.": {
+        "cosine": 0.6629365935935223,
+        "prompt": "sleep"
+      },
+      "The dominant frequency of acceleration magnitude is medium.": {
+        "cosine": 0.6536869167494471,
+        "prompt": "sleep"
+      },
+      "The dominant frequency of acceleration magnitude is high.": {
+        "cosine": 0.6637472450850695,
+        "prompt": "The person is doing household chores."
+      },
+      "The dominant frequency of acceleration magnitude is very high.": {
+        "cosine": 0.654035929785535,
+        "prompt": "The person is doing household chores."
+      },
+      "The power share of the dominant frequency is very low.": {
+        "cosine": 0.726746790051399,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The power share of the dominant frequency is low.": {
+        "cosine": 0.7406661203049044,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The power share of the dominant frequency is medium.": {
+        "cosine": 0.7427100258044814,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The power share of the dominant frequency is high.": {
+        "cosine": 0.748150828698847,
+        "prompt": "mixed activity"
+      },
+      "The power share of the dominant frequency is very high.": {
+        "cosine": 0.7346159856453605,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "There is a still period.": {
+        "cosine": 0.8404536492995878,
+        "prompt": "The person is doing sports."
+      },
+      "There is a large shift in wrist angle.": {
+        "cosine": 0.7173149228756749,
+        "prompt": "The person is doing manual work."
+      },
+      "There is sustained rhythmic movement.": {
+        "cosine": 0.8039286118172878,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "Wrist roll is undefined.": {
+        "cosine": 0.7068268884117856,
+        "prompt": "The person is doing manual work."
+      },
+      "There is no dominant rhythm.": {
+        "cosine": 0.7854826246361722,
+        "prompt": "The person is doing manual work."
+      }
+    }
+  },
+  "text_proximity_secondary": {
     "model": "openai/clip-vit-base-patch32",
-    "n_statements": 173,
+    "embedding_dim": 512,
+    "n_statements": 175,
     "prompts": [
       {
         "class": "sleep",
@@ -2048,188 +4136,133 @@
     "z_threshold": 3.0,
     "similarity_summary": {
       "min": 0.6942428672746025,
-      "median": 0.8101545984145442,
-      "max": 0.9053322892283666
+      "median": 0.8051093934397601,
+      "max": 0.8967834815353086
     },
     "flagged": [],
     "max_z_per_prompt": [
       {
         "prompt": "sleep",
         "statement": "The number of movement drops is very low.",
-        "z": 1.4178900888867285,
+        "z": 1.5910312269000049,
         "cosine": 0.8490876618708941
       },
       {
         "prompt": "The person is sleeping.",
         "statement": "There is a still period.",
-        "z": 2.241939167744576,
+        "z": 2.359321403170964,
         "cosine": 0.8521107835277968
       },
       {
         "prompt": "sitting",
         "statement": "There is a still period.",
-        "z": 1.9606429696380707,
+        "z": 2.207791009446937,
         "cosine": 0.805477096314822
       },
       {
         "prompt": "The person is sitting.",
         "statement": "There is a still period.",
-        "z": 2.409812826754886,
+        "z": 2.4305828182239435,
         "cosine": 0.8465461111434094
       },
       {
         "prompt": "standing",
         "statement": "The number of movement drops is very high.",
-        "z": 1.8052279135148461,
+        "z": 2.1600075659469855,
         "cosine": 0.8218542694068814
       },
       {
         "prompt": "The person is standing.",
         "statement": "There is a still period.",
-        "z": 1.5558984548866692,
+        "z": 1.749817791316208,
         "cosine": 0.8588890542650705
       },
       {
         "prompt": "household chores",
         "statement": "There is sustained rhythmic movement.",
-        "z": 2.1365660316609207,
+        "z": 2.5030371129623874,
         "cosine": 0.8186049324436182
       },
       {
         "prompt": "The person is doing household chores.",
         "statement": "There is a still period.",
-        "z": 2.2397350424177858,
+        "z": 2.4890386401627187,
         "cosine": 0.8594425102436215
       },
       {
         "prompt": "manual work",
-        "statement": "The minimum of overall movement is high.",
-        "z": 2.023072647730124,
-        "cosine": 0.8624960724493154
+        "statement": "The minimum of wrist pitch is high.",
+        "z": 2.0666598706924266,
+        "cosine": 0.8499541083981931
       },
       {
         "prompt": "The person is doing manual work.",
         "statement": "There is a still period.",
-        "z": 1.7859500567811277,
+        "z": 2.023169093402478,
         "cosine": 0.8649612518920315
       },
       {
         "prompt": "walking",
-        "statement": "The minimum of overall movement is low.",
-        "z": 1.963053985105985,
-        "cosine": 0.8286416729588847
+        "statement": "The number of movement drops is high.",
+        "z": 2.667201025662144,
+        "cosine": 0.8284088473385914
       },
       {
         "prompt": "The person is walking.",
-        "statement": "The minimum of overall movement is low.",
-        "z": 1.7821549631924074,
-        "cosine": 0.8398367937936161
+        "statement": "There is a still period.",
+        "z": 2.2621605547966315,
+        "cosine": 0.839632091954187
       },
       {
         "prompt": "mixed activity",
-        "statement": "The trend of overall movement is low.",
-        "z": 2.0602533911478282,
-        "cosine": 0.9053322892283666
+        "statement": "The number of movement drops is high.",
+        "z": 2.289250953917628,
+        "cosine": 0.8892741773357655
       },
       {
         "prompt": "The person is doing a mixed activity.",
-        "statement": "The minimum of overall movement is very high.",
-        "z": 1.764308857171974,
-        "cosine": 0.903834355253105
+        "statement": "The number of movement drops is high.",
+        "z": 1.9672727873329594,
+        "cosine": 0.8967834815353086
       },
       {
         "prompt": "vehicle",
         "statement": "The number of movement drops is very high.",
-        "z": 1.3898971703453773,
+        "z": 1.6068831077071646,
         "cosine": 0.8373082427291122
       },
       {
         "prompt": "The person is in a vehicle.",
         "statement": "There is a still period.",
-        "z": 1.403693793508189,
+        "z": 1.6036019559146082,
         "cosine": 0.862949248028936
       },
       {
         "prompt": "sports",
         "statement": "The minimum of wrist pitch is high.",
-        "z": 1.5636128037323969,
+        "z": 1.868185589280755,
         "cosine": 0.8598892594979747
       },
       {
         "prompt": "The person is doing sports.",
         "statement": "There is a still period.",
-        "z": 1.800526853015767,
+        "z": 2.010062926178911,
         "cosine": 0.8865079974691817
       },
       {
         "prompt": "bicycling",
         "statement": "There is sustained rhythmic movement.",
-        "z": 1.882615894472322,
+        "z": 2.177598783057987,
         "cosine": 0.8217510492353912
       },
       {
         "prompt": "The person is bicycling.",
         "statement": "There is a still period.",
-        "z": 1.998962231841939,
+        "z": 2.1634715612194704,
         "cosine": 0.8347213593096701
       }
     ],
     "top_1_percent_pairs": [
-      {
-        "statement": "The trend of overall movement is low.",
-        "prompt": "mixed activity",
-        "cosine": 0.9053322892283666
-      },
-      {
-        "statement": "The minimum of overall movement is very high.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.903834355253105
-      },
-      {
-        "statement": "The trend of overall movement is high.",
-        "prompt": "mixed activity",
-        "cosine": 0.9037434516624402
-      },
-      {
-        "statement": "The minimum of overall movement is very low.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.9023734954445584
-      },
-      {
-        "statement": "The trend of overall movement is very low.",
-        "prompt": "mixed activity",
-        "cosine": 0.902301990420472
-      },
-      {
-        "statement": "The minimum of overall movement is high.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.9017572636513164
-      },
-      {
-        "statement": "The mean of overall movement is very high.",
-        "prompt": "mixed activity",
-        "cosine": 0.9000442583701472
-      },
-      {
-        "statement": "The trend of overall movement is very high.",
-        "prompt": "mixed activity",
-        "cosine": 0.8999641106373547
-      },
-      {
-        "statement": "The minimum of overall movement is low.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.899840713838653
-      },
-      {
-        "statement": "The variability of overall movement is high.",
-        "prompt": "mixed activity",
-        "cosine": 0.8991114506668468
-      },
-      {
-        "statement": "The variability of overall movement is low.",
-        "prompt": "mixed activity",
-        "cosine": 0.896935926327161
-      },
       {
         "statement": "The number of movement drops is high.",
         "prompt": "The person is doing a mixed activity.",
@@ -2241,54 +4274,9 @@
         "cosine": 0.8966977910463286
       },
       {
-        "statement": "The mean of overall movement is very low.",
-        "prompt": "mixed activity",
-        "cosine": 0.8964713220248447
-      },
-      {
-        "statement": "The mean of overall movement is high.",
-        "prompt": "mixed activity",
-        "cosine": 0.8964030342246975
-      },
-      {
-        "statement": "The mean of overall movement is very low.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8960452048089301
-      },
-      {
-        "statement": "The minimum of overall movement is very high.",
-        "prompt": "mixed activity",
-        "cosine": 0.8955471747684565
-      },
-      {
-        "statement": "The mean of overall movement is very high.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8954434845341679
-      },
-      {
         "statement": "The number of movement drops is low.",
         "prompt": "The person is doing a mixed activity.",
         "cosine": 0.894883486458878
-      },
-      {
-        "statement": "The minimum of overall movement is very low.",
-        "prompt": "mixed activity",
-        "cosine": 0.892941333099234
-      },
-      {
-        "statement": "The minimum of overall movement is high.",
-        "prompt": "mixed activity",
-        "cosine": 0.8926694034089714
-      },
-      {
-        "statement": "The variability of overall movement is high.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8922993640795017
-      },
-      {
-        "statement": "The maximum of overall movement is very high.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8912658344651693
       },
       {
         "statement": "The number of movement drops is very low.",
@@ -2296,39 +4284,9 @@
         "cosine": 0.8911028132767945
       },
       {
-        "statement": "The trend of overall movement is high.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8903538558891512
-      },
-      {
-        "statement": "The trend of overall movement is low.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8903214572211118
-      },
-      {
-        "statement": "The mean of overall movement is high.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8899744341431947
-      },
-      {
-        "statement": "The trend of overall movement is very low.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8899078932485026
-      },
-      {
-        "statement": "The maximum of overall movement is very low.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8896223921011512
-      },
-      {
         "statement": "There is a still period.",
         "prompt": "The person is doing a mixed activity.",
         "cosine": 0.8895712137661221
-      },
-      {
-        "statement": "The variability of overall movement is low.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8895154681263328
       },
       {
         "statement": "The number of movement drops is high.",
@@ -2336,19 +4294,149 @@
         "cosine": 0.8892741773357655
       },
       {
-        "statement": "The trend of overall movement is very high.",
-        "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8885994557932624
+        "statement": "There is a still period.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.8865079974691817
       },
       {
-        "statement": "The mean of overall movement is low.",
+        "statement": "There is sustained rhythmic movement.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8852212395352175
+      },
+      {
+        "statement": "The number of movement drops is very high.",
         "prompt": "mixed activity",
-        "cosine": 0.8884414835949371
+        "cosine": 0.8849150117997989
       },
       {
-        "statement": "The minimum of overall movement is medium.",
+        "statement": "The number of movement drops is low.",
+        "prompt": "mixed activity",
+        "cosine": 0.8843420221302777
+      },
+      {
+        "statement": "The variability of the z-axis is high.",
         "prompt": "The person is doing a mixed activity.",
-        "cosine": 0.8883228559616487
+        "cosine": 0.8836607930170385
+      },
+      {
+        "statement": "The number of movement peaks is high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8833841877127895
+      },
+      {
+        "statement": "The number of movement peaks is very high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8832335394535239
+      },
+      {
+        "statement": "The mean of the y-axis is medium.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8826770199490636
+      },
+      {
+        "statement": "The mean of the x-axis is medium.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8824547076438978
+      },
+      {
+        "statement": "The variability of the z-axis is low.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8817995296123933
+      },
+      {
+        "statement": "The minimum of wrist pitch is high.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.8806134203077257
+      },
+      {
+        "statement": "The number of movement peaks is low.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8779837686636847
+      },
+      {
+        "statement": "The number of movement peaks is very low.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8777496629103797
+      },
+      {
+        "statement": "The minimum of wrist pitch is low.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.8775892826512925
+      },
+      {
+        "statement": "The variability of the z-axis is very high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8773903035831665
+      },
+      {
+        "statement": "The minimum of the y-axis is medium.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8772752428126602
+      },
+      {
+        "statement": "The minimum of the z-axis is high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8768395989313942
+      },
+      {
+        "statement": "The number of movement drops is very low.",
+        "prompt": "mixed activity",
+        "cosine": 0.8760648747971437
+      },
+      {
+        "statement": "The minimum of the z-axis is low.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8755983891701238
+      },
+      {
+        "statement": "The minimum of wrist pitch is high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8752453347090765
+      },
+      {
+        "statement": "The minimum of wrist pitch is very high.",
+        "prompt": "The person is doing sports.",
+        "cosine": 0.8751188599316188
+      },
+      {
+        "statement": "The variability of the z-axis is very low.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8747545163185472
+      },
+      {
+        "statement": "The mean of the y-axis is high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8746276979927955
+      },
+      {
+        "statement": "The minimum of wrist pitch is low.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8746034936232838
+      },
+      {
+        "statement": "The number of movement drops is medium.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8740057673126213
+      },
+      {
+        "statement": "The minimum of the x-axis is high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8738294898609531
+      },
+      {
+        "statement": "There is sustained rhythmic movement.",
+        "prompt": "mixed activity",
+        "cosine": 0.8737763874264195
+      },
+      {
+        "statement": "The mean of the y-axis is very high.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8736997722153745
+      },
+      {
+        "statement": "The minimum of the x-axis is medium.",
+        "prompt": "The person is doing a mixed activity.",
+        "cosine": 0.8735083004586812
       }
     ],
     "max_cosine_per_statement": {
@@ -2429,7 +4517,7 @@
         "prompt": "The person is doing a mixed activity."
       },
       "The maximum of the x-axis is very high.": {
-        "cosine": 0.8568499824090346,
+        "cosine": 0.8568499112692116,
         "prompt": "The person is doing a mixed activity."
       },
       "The mean of the y-axis is very low.": {
@@ -2505,7 +4593,7 @@
         "prompt": "The person is doing a mixed activity."
       },
       "The maximum of the y-axis is high.": {
-        "cosine": 0.8651516460144122,
+        "cosine": 0.8651516703322417,
         "prompt": "The person is doing a mixed activity."
       },
       "The maximum of the y-axis is very high.": {
@@ -2592,84 +4680,84 @@
         "cosine": 0.818233411292957,
         "prompt": "The person is doing a mixed activity."
       },
-      "The mean of overall movement is very low.": {
-        "cosine": 0.8964713220248447,
-        "prompt": "mixed activity"
-      },
-      "The mean of overall movement is low.": {
-        "cosine": 0.8884414835949371,
-        "prompt": "mixed activity"
-      },
-      "The mean of overall movement is medium.": {
-        "cosine": 0.8805807116958497,
+      "The mean of acceleration magnitude is very low.": {
+        "cosine": 0.8430807463187153,
         "prompt": "The person is doing a mixed activity."
       },
-      "The mean of overall movement is high.": {
-        "cosine": 0.8964030342246975,
-        "prompt": "mixed activity"
-      },
-      "The mean of overall movement is very high.": {
-        "cosine": 0.9000442583701472,
-        "prompt": "mixed activity"
-      },
-      "The variability of overall movement is very low.": {
-        "cosine": 0.8848620989623238,
-        "prompt": "mixed activity"
-      },
-      "The variability of overall movement is low.": {
-        "cosine": 0.896935926327161,
-        "prompt": "mixed activity"
-      },
-      "The variability of overall movement is medium.": {
-        "cosine": 0.880158607189489,
+      "The mean of acceleration magnitude is low.": {
+        "cosine": 0.8484100410647035,
         "prompt": "The person is doing a mixed activity."
       },
-      "The variability of overall movement is high.": {
-        "cosine": 0.8991114506668468,
-        "prompt": "mixed activity"
-      },
-      "The variability of overall movement is very high.": {
-        "cosine": 0.8856138880942058,
-        "prompt": "mixed activity"
-      },
-      "The minimum of overall movement is very low.": {
-        "cosine": 0.9023734954445584,
+      "The mean of acceleration magnitude is medium.": {
+        "cosine": 0.8356863012772491,
         "prompt": "The person is doing a mixed activity."
       },
-      "The minimum of overall movement is low.": {
-        "cosine": 0.899840713838653,
+      "The mean of acceleration magnitude is high.": {
+        "cosine": 0.8521650635464008,
         "prompt": "The person is doing a mixed activity."
       },
-      "The minimum of overall movement is medium.": {
-        "cosine": 0.8883228559616487,
+      "The mean of acceleration magnitude is very high.": {
+        "cosine": 0.847092632978436,
         "prompt": "The person is doing a mixed activity."
       },
-      "The minimum of overall movement is high.": {
-        "cosine": 0.9017572636513164,
+      "The variability of acceleration magnitude is very low.": {
+        "cosine": 0.8565598246857649,
         "prompt": "The person is doing a mixed activity."
       },
-      "The minimum of overall movement is very high.": {
-        "cosine": 0.903834355253105,
+      "The variability of acceleration magnitude is low.": {
+        "cosine": 0.864006237814235,
         "prompt": "The person is doing a mixed activity."
       },
-      "The maximum of overall movement is very low.": {
-        "cosine": 0.8896223921011512,
+      "The variability of acceleration magnitude is medium.": {
+        "cosine": 0.8541809096675471,
         "prompt": "The person is doing a mixed activity."
       },
-      "The maximum of overall movement is low.": {
-        "cosine": 0.8798484508963645,
+      "The variability of acceleration magnitude is high.": {
+        "cosine": 0.8706271523712057,
         "prompt": "The person is doing a mixed activity."
       },
-      "The maximum of overall movement is medium.": {
-        "cosine": 0.8740710799997203,
+      "The variability of acceleration magnitude is very high.": {
+        "cosine": 0.8668563522817069,
         "prompt": "The person is doing a mixed activity."
       },
-      "The maximum of overall movement is high.": {
-        "cosine": 0.8845197265332685,
+      "The minimum of acceleration magnitude is very low.": {
+        "cosine": 0.8612902064682693,
         "prompt": "The person is doing a mixed activity."
       },
-      "The maximum of overall movement is very high.": {
-        "cosine": 0.8912658344651693,
+      "The minimum of acceleration magnitude is low.": {
+        "cosine": 0.8660902244155567,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The minimum of acceleration magnitude is medium.": {
+        "cosine": 0.854553700194355,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The minimum of acceleration magnitude is high.": {
+        "cosine": 0.8677149523069989,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The minimum of acceleration magnitude is very high.": {
+        "cosine": 0.8641362654575615,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The maximum of acceleration magnitude is very low.": {
+        "cosine": 0.8321995033415579,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The maximum of acceleration magnitude is low.": {
+        "cosine": 0.8382033280593904,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The maximum of acceleration magnitude is medium.": {
+        "cosine": 0.8275466944280769,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The maximum of acceleration magnitude is high.": {
+        "cosine": 0.843239528664162,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "The maximum of acceleration magnitude is very high.": {
+        "cosine": 0.8378101627479697,
         "prompt": "The person is doing a mixed activity."
       },
       "The mean of wrist pitch is very low.": {
@@ -2737,7 +4825,7 @@
         "prompt": "The person is doing sports."
       },
       "The maximum of wrist pitch is low.": {
-        "cosine": 0.8438718608132769,
+        "cosine": 0.8438718352244796,
         "prompt": "The person is doing sports."
       },
       "The maximum of wrist pitch is medium.": {
@@ -2892,25 +4980,25 @@
         "cosine": 0.8474230635539503,
         "prompt": "The person is doing a mixed activity."
       },
-      "The trend of overall movement is very low.": {
-        "cosine": 0.902301990420472,
-        "prompt": "mixed activity"
+      "The trend of acceleration magnitude is very low.": {
+        "cosine": 0.8312512954637181,
+        "prompt": "The person is doing a mixed activity."
       },
-      "The trend of overall movement is low.": {
-        "cosine": 0.9053322892283666,
-        "prompt": "mixed activity"
+      "The trend of acceleration magnitude is low.": {
+        "cosine": 0.8400848822950644,
+        "prompt": "The person is doing a mixed activity."
       },
-      "The trend of overall movement is medium.": {
-        "cosine": 0.8882524356291778,
-        "prompt": "mixed activity"
+      "The trend of acceleration magnitude is medium.": {
+        "cosine": 0.8365025053223265,
+        "prompt": "The person is doing a mixed activity."
       },
-      "The trend of overall movement is high.": {
-        "cosine": 0.9037434516624402,
-        "prompt": "mixed activity"
+      "The trend of acceleration magnitude is high.": {
+        "cosine": 0.8465755478538648,
+        "prompt": "The person is doing a mixed activity."
       },
-      "The trend of overall movement is very high.": {
-        "cosine": 0.8999641106373547,
-        "prompt": "mixed activity"
+      "The trend of acceleration magnitude is very high.": {
+        "cosine": 0.8397252424308256,
+        "prompt": "The person is doing a mixed activity."
       },
       "The trend of wrist pitch is very low.": {
         "cosine": 0.8343493321688982,
@@ -2969,7 +5057,7 @@
         "prompt": "The person is doing a mixed activity."
       },
       "The number of movement peaks is very high.": {
-        "cosine": 0.8832334699741036,
+        "cosine": 0.8832335394535239,
         "prompt": "The person is doing a mixed activity."
       },
       "The number of movement drops is very low.": {
@@ -2992,24 +5080,24 @@
         "cosine": 0.8966977910463286,
         "prompt": "The person is doing a mixed activity."
       },
-      "The dominant frequency of overall movement is very low.": {
-        "cosine": 0.8650224210808606,
+      "The dominant frequency of acceleration magnitude is very low.": {
+        "cosine": 0.8316678745067819,
         "prompt": "The person is doing a mixed activity."
       },
-      "The dominant frequency of overall movement is low.": {
-        "cosine": 0.8570902182208552,
+      "The dominant frequency of acceleration magnitude is low.": {
+        "cosine": 0.8374690288772298,
         "prompt": "The person is doing a mixed activity."
       },
-      "The dominant frequency of overall movement is medium.": {
-        "cosine": 0.8520353935906577,
+      "The dominant frequency of acceleration magnitude is medium.": {
+        "cosine": 0.8295048609403011,
         "prompt": "The person is doing a mixed activity."
       },
-      "The dominant frequency of overall movement is high.": {
-        "cosine": 0.8622327846595297,
+      "The dominant frequency of acceleration magnitude is high.": {
+        "cosine": 0.8408258814628793,
         "prompt": "The person is doing a mixed activity."
       },
-      "The dominant frequency of overall movement is very high.": {
-        "cosine": 0.8655102312106887,
+      "The dominant frequency of acceleration magnitude is very high.": {
+        "cosine": 0.8380728046376958,
         "prompt": "The person is doing a mixed activity."
       },
       "The power share of the dominant frequency is very low.": {
@@ -3043,14 +5131,63 @@
       "There is sustained rhythmic movement.": {
         "cosine": 0.8852212395352175,
         "prompt": "The person is doing a mixed activity."
+      },
+      "Wrist roll is undefined.": {
+        "cosine": 0.8185148912947026,
+        "prompt": "The person is doing a mixed activity."
+      },
+      "There is no dominant rhythm.": {
+        "cosine": 0.859304088031097,
+        "prompt": "The person is doing a mixed activity."
       }
     }
   },
   "percentiles_meta": {
-    "sha256": "0acd1cd4fc0f63605a7d420945d6efc42a87d934d0c18b62d55c104728d74279",
-    "feature_params_hash": "039d493637fc5d93",
-    "window_params_hash": "7615180ef6c499f2",
-    "n_windows": 744757
+    "sha256": "af676af3a28aa7cb573789646cb2d3ca7693e46d2ff14cf2e8fb16f97d85aca4",
+    "feature_params_hash": "b75e4b1cbe637841",
+    "window_params_hash": "0f72685585614cde",
+    "caption_rules_hash": "67bb84badc7c07c1",
+    "n_windows": 744757,
+    "n_windows_undefined": {
+      "roll": 33303,
+      "no_rhythm": 368818
+    },
+    "nan_aware": {
+      "method": "numpy.nanpercentile: features that can be undefined (NaN) are fitted on the windows where they are defined only",
+      "undefined_feature_groups": {
+        "roll": [
+          20,
+          21,
+          22,
+          23,
+          29
+        ],
+        "no_rhythm": [
+          32,
+          33
+        ]
+      },
+      "n_defined_windows": {
+        "20": 711454,
+        "21": 711454,
+        "22": 711454,
+        "23": 711454,
+        "29": 711454,
+        "32": 375939,
+        "33": 375939
+      }
+    }
   },
-  "git_commit": "99c1345d8aa734eddecbc33dd7f996b191c28e58"
+  "git_commit": "acf4480a1c843a4f92af8c13aadd3d8eace03806-dirty",
+  "git_state": {
+    "commit": "acf4480a1c843a4f92af8c13aadd3d8eace03806",
+    "dirty": true,
+    "status_porcelain": [
+      " M results/caption_audit/metrics.json",
+      " M results/caption_audit/report.md",
+      "?? docs/",
+      "?? updated_sensor_language_proposal.pdf",
+      "?? updated_sensor_language_proposal.tex"
+    ]
+  }
 }
