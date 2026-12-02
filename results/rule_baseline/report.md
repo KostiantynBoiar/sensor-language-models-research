@@ -19,7 +19,13 @@ It was chosen as the best of eight candidates (four classifiers × two inputs) b
 | `mlp/features` | hidden=512, weight_decay=0.1 | 0.413 | 0.411 ± 0.004 | 0.491 | 0.500 | 0.400 / 0.398 / 0.407 / 0.413 |
 | `mlp/indicators` | hidden=128, weight_decay=0.1 | 0.368 | 0.376 ± 0.008 | 0.464 | 0.469 | 0.365 / 0.368 / 0.362 / 0.367 |
 
-Trials in the order of `TRIAL_GRIDS` in `src/rule_baseline.py`.
+Trials in the order of `TRIAL_GRIDS` in `src/rule_baseline.py`. "Macro-F1 (tuning seed)", "Bal. acc." and "Kappa" are the best trial's validation scores at the tuning seed 0; "Macro-F1, 5 seeds" is the mean ± sd over seeds [0, 1, 2, 3, 4], which include the tuning seed that chose the trial and the candidate. The `features` input has 39 columns: the 37 caption features plus 2 missing indicators (roll undefined, no rhythm); `indicators` has 175.
+
+## Grid edges and random-feature scaling (disclosure)
+
+Apart from the four C values of `logreg`, every grid has two values per parameter, so most best trials sit at an edge of their grid; a best trial at the least regularised end (highest C) or at the strongest weight decay may be bettered outside the grid. The grids were pre-declared and are not changed after seeing these results. Best trials: `logreg/features`: highest C (1.0); `logreg/indicators`: no numeric grid edge; `rff/features`: highest bandwidth (2.0), highest C (1.0); `rff/indicators`: highest bandwidth (2.0), highest C (1.0); `brf/features`: lowest min_samples_leaf (1); `brf/indicators`: lowest min_samples_leaf (1); `mlp/features`: highest hidden (512), highest weight_decay (0.1); `mlp/indicators`: lowest hidden (128), highest weight_decay (0.1).
+
+The random Fourier features z(x) = sqrt(2/D) cos(...) with D = 1024 go to the logistic regression unstandardised, so each column has a standard deviation of about 0.01-0.03 (at most 1/sqrt(D) = 0.031). The same C therefore means a far stronger L2 penalty (roughly 1000 times) than on standardised inputs, and the RFF trials with C = 0.001 are close to useless. An off-grid check reported by an independent review on 2026-12-02 (`rff/features`, bandwidth 1.0, C = 100; not run by this script and not used for selection) gave validation macro-F1 0.388, below the selected 0.420, so the selection would not change. The RFF scaling is kept here because the candidates were pre-declared; for the frozen-encoder probes the random features should be standardised (or C rescaled) before this readout is reused.
 
 ## Per-class F1 of the rule baseline (mean over seeds)
 

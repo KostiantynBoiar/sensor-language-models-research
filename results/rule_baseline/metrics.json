@@ -398,7 +398,7 @@
               "bicycling": 0.5144561725562184
             }
           },
-          "fit_seconds": 2.5,
+          "fit_seconds": 2.4,
           "predict_seconds": 0.0,
           "converged": true,
           "n_iter": 70,
@@ -460,7 +460,7 @@
               "bicycling": 0.5758951084215834
             }
           },
-          "fit_seconds": 7.0,
+          "fit_seconds": 6.9,
           "predict_seconds": 0.0,
           "converged": true,
           "n_iter": 228,
@@ -604,7 +604,7 @@
                 "bicycling": 0.5704967385850477
               }
             },
-            "fit_seconds": 12.2,
+            "fit_seconds": 12.1,
             "predict_seconds": 0.0,
             "converged": true,
             "n_iter": 388,
@@ -635,7 +635,7 @@
                 "bicycling": 0.5704967385850477
               }
             },
-            "fit_seconds": 12.1,
+            "fit_seconds": 12.0,
             "predict_seconds": 0.0,
             "converged": true,
             "n_iter": 388,
@@ -666,7 +666,7 @@
                 "bicycling": 0.5704967385850477
               }
             },
-            "fit_seconds": 12.1,
+            "fit_seconds": 12.0,
             "predict_seconds": 0.0,
             "converged": true,
             "n_iter": 388,
@@ -842,7 +842,7 @@
               "bicycling": 0.5431096250298543
             }
           },
-          "fit_seconds": 8.7,
+          "fit_seconds": 8.5,
           "predict_seconds": 0.1,
           "converged": true,
           "n_iter": 218,
@@ -955,7 +955,7 @@
                 "bicycling": 0.5444071051368219
               }
             },
-            "fit_seconds": 8.1,
+            "fit_seconds": 7.1,
             "predict_seconds": 0.1,
             "converged": true,
             "n_iter": 161,
@@ -986,8 +986,8 @@
                 "bicycling": 0.5444071051368219
               }
             },
-            "fit_seconds": 7.2,
-            "predict_seconds": 0.1,
+            "fit_seconds": 6.9,
+            "predict_seconds": 0.2,
             "converged": true,
             "n_iter": 161,
             "from_cache": false
@@ -1017,8 +1017,8 @@
                 "bicycling": 0.5444071051368219
               }
             },
-            "fit_seconds": 7.0,
-            "predict_seconds": 0.1,
+            "fit_seconds": 8.8,
+            "predict_seconds": 0.2,
             "converged": true,
             "n_iter": 161,
             "from_cache": false
@@ -1048,8 +1048,8 @@
                 "bicycling": 0.5444071051368219
               }
             },
-            "fit_seconds": 6.7,
-            "predict_seconds": 0.1,
+            "fit_seconds": 8.2,
+            "predict_seconds": 0.2,
             "converged": true,
             "n_iter": 161,
             "from_cache": false
@@ -1101,8 +1101,8 @@
               "bicycling": 0.49793388429752067
             }
           },
-          "fit_seconds": 4.4,
-          "predict_seconds": 0.6,
+          "fit_seconds": 3.8,
+          "predict_seconds": 0.3,
           "converged": true,
           "n_iter": 23,
           "from_cache": false
@@ -1133,8 +1133,8 @@
               "bicycling": 0.5966819221967964
             }
           },
-          "fit_seconds": 26.6,
-          "predict_seconds": 0.6,
+          "fit_seconds": 25.7,
+          "predict_seconds": 0.3,
           "converged": true,
           "n_iter": 256,
           "from_cache": false
@@ -1165,7 +1165,7 @@
               "bicycling": 0.4064516129032258
             }
           },
-          "fit_seconds": 3.8,
+          "fit_seconds": 3.7,
           "predict_seconds": 0.3,
           "converged": true,
           "n_iter": 26,
@@ -1197,8 +1197,8 @@
               "bicycling": 0.6648951874815471
             }
           },
-          "fit_seconds": 38.1,
-          "predict_seconds": 0.5,
+          "fit_seconds": 36.6,
+          "predict_seconds": 0.4,
           "converged": true,
           "n_iter": 380,
           "from_cache": false
@@ -1231,8 +1231,8 @@
             "bicycling": 0.6648951874815471
           }
         },
-        "fit_seconds": 38.1,
-        "predict_seconds": 0.5,
+        "fit_seconds": 36.6,
+        "predict_seconds": 0.4,
         "converged": true,
         "n_iter": 380,
         "from_cache": false
@@ -1281,8 +1281,8 @@
                 "bicycling": 0.6648951874815471
               }
             },
-            "fit_seconds": 38.1,
-            "predict_seconds": 0.5,
+            "fit_seconds": 36.6,
+            "predict_seconds": 0.4,
             "converged": true,
             "n_iter": 380,
             "from_cache": true
@@ -1313,8 +1313,8 @@
                 "bicycling": 0.6642814549791294
               }
             },
-            "fit_seconds": 46.7,
-            "predict_seconds": 0.5,
+            "fit_seconds": 44.4,
+            "predict_seconds": 0.6,
             "converged": true,
             "n_iter": 413,
             "from_cache": false
@@ -1345,8 +1345,8 @@
                 "bicycling": 0.664126611957796
               }
             },
-            "fit_seconds": 38.1,
-            "predict_seconds": 0.7,
+            "fit_seconds": 42.1,
+            "predict_seconds": 0.6,
             "converged": true,
             "n_iter": 375,
             "from_cache": false
@@ -1377,7 +1377,7 @@
                 "bicycling": 0.6538124452234881
               }
             },
-            "fit_seconds": 41.5,
+            "fit_seconds": 43.1,
             "predict_seconds": 0.6,
             "converged": true,
             "n_iter": 419,
@@ -1409,7 +1409,7 @@
                 "bicycling": 0.6471610660486674
               }
             },
-            "fit_seconds": 35.6,
+            "fit_seconds": 38.1,
             "predict_seconds": 0.5,
             "converged": true,
             "n_iter": 351,
@@ -1462,7 +1462,7 @@
               "bicycling": 0.4179278230500582
             }
           },
-          "fit_seconds": 4.7,
+          "fit_seconds": 3.3,
           "predict_seconds": 0.3,
           "converged": true,
           "n_iter": 15,
@@ -1494,8 +1494,8 @@
               "bicycling": 0.4934210526315789
             }
           },
-          "fit_seconds": 16.0,
-          "predict_seconds": 0.4,
+          "fit_seconds": 14.8,
+          "predict_seconds": 0.3,
           "converged": true,
           "n_iter": 140,
           "from_cache": false
@@ -1526,8 +1526,8 @@
               "bicycling": 0.37978560490045943
             }
           },
-          "fit_seconds": 4.5,
-          "predict_seconds": 0.4,
+          "fit_seconds": 3.8,
+          "predict_seconds": 0.3,
           "converged": true,
           "n_iter": 22,
           "from_cache": false
@@ -1558,8 +1558,8 @@
               "bicycling": 0.5673149785299318
             }
           },
-          "fit_seconds": 30.5,
-          "predict_seconds": 0.6,
+          "fit_seconds": 29.7,
+          "predict_seconds": 0.3,
           "converged": true,
           "n_iter": 296,
           "from_cache": false
@@ -1592,8 +1592,8 @@
             "bicycling": 0.5673149785299318
           }
         },
-        "fit_seconds": 30.5,
-        "predict_seconds": 0.6,
+        "fit_seconds": 29.7,
+        "predict_seconds": 0.3,
         "converged": true,
         "n_iter": 296,
         "from_cache": false
@@ -1642,8 +1642,8 @@
                 "bicycling": 0.5673149785299318
               }
             },
-            "fit_seconds": 30.5,
-            "predict_seconds": 0.6,
+            "fit_seconds": 29.7,
+            "predict_seconds": 0.3,
             "converged": true,
             "n_iter": 296,
             "from_cache": true
@@ -1674,8 +1674,8 @@
                 "bicycling": 0.5688532799198798
               }
             },
-            "fit_seconds": 34.2,
-            "predict_seconds": 0.7,
+            "fit_seconds": 33.9,
+            "predict_seconds": 0.5,
             "converged": true,
             "n_iter": 328,
             "from_cache": false
@@ -1706,8 +1706,8 @@
                 "bicycling": 0.5612449799196787
               }
             },
-            "fit_seconds": 38.4,
-            "predict_seconds": 0.7,
+            "fit_seconds": 38.9,
+            "predict_seconds": 0.9,
             "converged": true,
             "n_iter": 374,
             "from_cache": false
@@ -1738,8 +1738,8 @@
                 "bicycling": 0.562
               }
             },
-            "fit_seconds": 34.8,
-            "predict_seconds": 0.7,
+            "fit_seconds": 34.0,
+            "predict_seconds": 0.8,
             "converged": true,
             "n_iter": 328,
             "from_cache": false
@@ -1770,8 +1770,8 @@
                 "bicycling": 0.5748656257998465
               }
             },
-            "fit_seconds": 34.5,
-            "predict_seconds": 0.5,
+            "fit_seconds": 50.0,
+            "predict_seconds": 3.0,
             "converged": true,
             "n_iter": 334,
             "from_cache": false
@@ -1823,8 +1823,8 @@
               "bicycling": 0.7245355541319667
             }
           },
-          "fit_seconds": 90.8,
-          "predict_seconds": 6.1,
+          "fit_seconds": 62.5,
+          "predict_seconds": 2.6,
           "from_cache": false
         },
         {
@@ -1853,8 +1853,8 @@
               "bicycling": 0.704445835942392
             }
           },
-          "fit_seconds": 63.0,
-          "predict_seconds": 2.1,
+          "fit_seconds": 59.1,
+          "predict_seconds": 1.9,
           "from_cache": false
         },
         {
@@ -1883,8 +1883,8 @@
               "bicycling": 0.7247499193288157
             }
           },
-          "fit_seconds": 82.2,
-          "predict_seconds": 3.8,
+          "fit_seconds": 74.8,
+          "predict_seconds": 2.5,
           "from_cache": false
         },
         {
@@ -1913,7 +1913,7 @@
               "bicycling": 0.7061774851050486
             }
           },
-          "fit_seconds": 70.9,
+          "fit_seconds": 69.5,
           "predict_seconds": 1.9,
           "from_cache": false
         }
@@ -1945,8 +1945,8 @@
             "bicycling": 0.7245355541319667
           }
         },
-        "fit_seconds": 90.8,
-        "predict_seconds": 6.1,
+        "fit_seconds": 62.5,
+        "predict_seconds": 2.6,
         "from_cache": false
       },
       "seeds": {
@@ -1993,8 +1993,8 @@
                 "bicycling": 0.7245355541319667
               }
             },
-            "fit_seconds": 90.8,
-            "predict_seconds": 6.1,
+            "fit_seconds": 62.5,
+            "predict_seconds": 2.6,
             "from_cache": true
           },
           {
@@ -2023,8 +2023,8 @@
                 "bicycling": 0.72914653784219
               }
             },
-            "fit_seconds": 64.7,
-            "predict_seconds": 3.1,
+            "fit_seconds": 77.5,
+            "predict_seconds": 2.9,
             "from_cache": false
           },
           {
@@ -2053,7 +2053,7 @@
                 "bicycling": 0.7258116361298618
               }
             },
-            "fit_seconds": 66.3,
+            "fit_seconds": 68.3,
             "predict_seconds": 2.8,
             "from_cache": false
           },
@@ -2083,8 +2083,8 @@
                 "bicycling": 0.7274478330658106
               }
             },
-            "fit_seconds": 66.7,
-            "predict_seconds": 2.7,
+            "fit_seconds": 65.7,
+            "predict_seconds": 2.9,
             "from_cache": false
           },
           {
@@ -2113,8 +2113,8 @@
                 "bicycling": 0.7233770386952351
               }
             },
-            "fit_seconds": 64.8,
-            "predict_seconds": 2.7,
+            "fit_seconds": 66.3,
+            "predict_seconds": 2.8,
             "from_cache": false
           }
         ],
@@ -2164,8 +2164,8 @@
               "bicycling": 0.616532721010333
             }
           },
-          "fit_seconds": 68.4,
-          "predict_seconds": 6.8,
+          "fit_seconds": 55.0,
+          "predict_seconds": 4.1,
           "from_cache": false
         },
         {
@@ -2194,8 +2194,8 @@
               "bicycling": 0.5601900739176346
             }
           },
-          "fit_seconds": 55.3,
-          "predict_seconds": 2.5,
+          "fit_seconds": 51.5,
+          "predict_seconds": 2.2,
           "from_cache": false
         },
         {
@@ -2224,8 +2224,8 @@
               "bicycling": 0.6197429906542056
             }
           },
-          "fit_seconds": 75.8,
-          "predict_seconds": 3.5,
+          "fit_seconds": 61.7,
+          "predict_seconds": 3.4,
           "from_cache": false
         },
         {
@@ -2254,7 +2254,7 @@
               "bicycling": 0.5750763252844852
             }
           },
-          "fit_seconds": 59.3,
+          "fit_seconds": 57.0,
           "predict_seconds": 2.4,
           "from_cache": false
         }
@@ -2286,8 +2286,8 @@
             "bicycling": 0.6197429906542056
           }
         },
-        "fit_seconds": 75.8,
-        "predict_seconds": 3.5,
+        "fit_seconds": 61.7,
+        "predict_seconds": 3.4,
         "from_cache": false
       },
       "seeds": {
@@ -2334,8 +2334,8 @@
                 "bicycling": 0.6197429906542056
               }
             },
-            "fit_seconds": 75.8,
-            "predict_seconds": 3.5,
+            "fit_seconds": 61.7,
+            "predict_seconds": 3.4,
             "from_cache": true
           },
           {
@@ -2364,8 +2364,8 @@
                 "bicycling": 0.6203271028037384
               }
             },
-            "fit_seconds": 60.0,
-            "predict_seconds": 3.3,
+            "fit_seconds": 65.5,
+            "predict_seconds": 3.4,
             "from_cache": false
           },
           {
@@ -2394,8 +2394,8 @@
                 "bicycling": 0.6175869120654397
               }
             },
-            "fit_seconds": 60.2,
-            "predict_seconds": 3.1,
+            "fit_seconds": 60.7,
+            "predict_seconds": 3.4,
             "from_cache": false
           },
           {
@@ -2424,8 +2424,8 @@
                 "bicycling": 0.6203051643192489
               }
             },
-            "fit_seconds": 60.4,
-            "predict_seconds": 3.1,
+            "fit_seconds": 60.3,
+            "predict_seconds": 3.6,
             "from_cache": false
           },
           {
@@ -2454,8 +2454,8 @@
                 "bicycling": 0.6165062700495771
               }
             },
-            "fit_seconds": 58.9,
-            "predict_seconds": 3.0,
+            "fit_seconds": 59.9,
+            "predict_seconds": 3.2,
             "from_cache": false
           }
         ],
@@ -2505,7 +2505,7 @@
               "bicycling": 0.6879710581851071
             }
           },
-          "fit_seconds": 7.3,
+          "fit_seconds": 6.6,
           "predict_seconds": 0.1,
           "from_cache": false
         },
@@ -2565,7 +2565,7 @@
               "bicycling": 0.7024743512371756
             }
           },
-          "fit_seconds": 7.4,
+          "fit_seconds": 7.5,
           "predict_seconds": 0.0,
           "from_cache": false
         },
@@ -2595,7 +2595,7 @@
               "bicycling": 0.7140677448886177
             }
           },
-          "fit_seconds": 7.4,
+          "fit_seconds": 7.5,
           "predict_seconds": 0.0,
           "from_cache": false
         }
@@ -2627,7 +2627,7 @@
             "bicycling": 0.7140677448886177
           }
         },
-        "fit_seconds": 7.4,
+        "fit_seconds": 7.5,
         "predict_seconds": 0.0,
         "from_cache": false
       },
@@ -2675,7 +2675,7 @@
                 "bicycling": 0.7140677448886177
               }
             },
-            "fit_seconds": 7.4,
+            "fit_seconds": 7.5,
             "predict_seconds": 0.0,
             "from_cache": true
           },
@@ -2705,8 +2705,8 @@
                 "bicycling": 0.7205240174672489
               }
             },
-            "fit_seconds": 7.9,
-            "predict_seconds": 0.0,
+            "fit_seconds": 8.5,
+            "predict_seconds": 0.2,
             "from_cache": false
           },
           {
@@ -2735,7 +2735,7 @@
                 "bicycling": 0.7419146183699871
               }
             },
-            "fit_seconds": 7.4,
+            "fit_seconds": 7.9,
             "predict_seconds": 0.0,
             "from_cache": false
           },
@@ -2765,7 +2765,7 @@
                 "bicycling": 0.695078031212485
               }
             },
-            "fit_seconds": 7.4,
+            "fit_seconds": 7.6,
             "predict_seconds": 0.0,
             "from_cache": false
           },
@@ -2795,7 +2795,7 @@
                 "bicycling": 0.7431192660550459
               }
             },
-            "fit_seconds": 7.4,
+            "fit_seconds": 7.6,
             "predict_seconds": 0.0,
             "from_cache": false
           }
@@ -2846,7 +2846,7 @@
               "bicycling": 0.552020202020202
             }
           },
-          "fit_seconds": 6.6,
+          "fit_seconds": 6.3,
           "predict_seconds": 0.1,
           "from_cache": false
         },
@@ -2876,8 +2876,8 @@
               "bicycling": 0.567553735926305
             }
           },
-          "fit_seconds": 6.3,
-          "predict_seconds": 0.1,
+          "fit_seconds": 6.0,
+          "predict_seconds": 0.0,
           "from_cache": false
         },
         {
@@ -2906,8 +2906,8 @@
               "bicycling": 0.6102517440097058
             }
           },
-          "fit_seconds": 11.2,
-          "predict_seconds": 0.2,
+          "fit_seconds": 10.3,
+          "predict_seconds": 0.1,
           "from_cache": false
         },
         {
@@ -2936,7 +2936,7 @@
               "bicycling": 0.6053463638976717
             }
           },
-          "fit_seconds": 11.4,
+          "fit_seconds": 10.6,
           "predict_seconds": 0.1,
           "from_cache": false
         }
@@ -2968,8 +2968,8 @@
             "bicycling": 0.567553735926305
           }
         },
-        "fit_seconds": 6.3,
-        "predict_seconds": 0.1,
+        "fit_seconds": 6.0,
+        "predict_seconds": 0.0,
         "from_cache": false
       },
       "seeds": {
@@ -3016,8 +3016,8 @@
                 "bicycling": 0.567553735926305
               }
             },
-            "fit_seconds": 6.3,
-            "predict_seconds": 0.1,
+            "fit_seconds": 6.0,
+            "predict_seconds": 0.0,
             "from_cache": true
           },
           {
@@ -3046,8 +3046,8 @@
                 "bicycling": 0.6544270062185371
               }
             },
-            "fit_seconds": 6.1,
-            "predict_seconds": 0.1,
+            "fit_seconds": 6.5,
+            "predict_seconds": 0.0,
             "from_cache": false
           },
           {
@@ -3076,7 +3076,7 @@
                 "bicycling": 0.6391509433962265
               }
             },
-            "fit_seconds": 5.8,
+            "fit_seconds": 6.2,
             "predict_seconds": 0.0,
             "from_cache": false
           },
@@ -3106,7 +3106,7 @@
                 "bicycling": 0.651705565529623
               }
             },
-            "fit_seconds": 5.8,
+            "fit_seconds": 6.2,
             "predict_seconds": 0.0,
             "from_cache": false
           },
@@ -3136,7 +3136,7 @@
                 "bicycling": 0.6216445323537723
               }
             },
-            "fit_seconds": 5.8,
+            "fit_seconds": 6.0,
             "predict_seconds": 0.0,
             "from_cache": false
           }
@@ -3186,8 +3186,8 @@
           "bicycling": 0.6082949308755761
         }
       },
-      "fit_seconds": 60.7,
-      "predict_seconds": 3.2,
+      "fit_seconds": 57.2,
+      "predict_seconds": 4.0,
       "from_cache": false
     },
     "time_only": {
@@ -3216,7 +3216,7 @@
           "bicycling": 0.04488232074438971
         }
       },
-      "fit_seconds": 51.7,
+      "fit_seconds": 52.6,
       "predict_seconds": 1.9,
       "from_cache": false
     }
@@ -3224,17 +3224,17 @@
   "hashes": {
     "split_file_sha256": "69e8e21c529cd66a6f2008c2b2cd634795bd089ba0d5a232b5d068820d408245",
     "percentiles_sha256": "af676af3a28aa7cb573789646cb2d3ca7693e46d2ff14cf2e8fb16f97d85aca4",
-    "feature_params_hash": "b75e4b1cbe637841",
-    "window_params_hash": "0f72685585614cde",
-    "caption_rules_hash": "67bb84badc7c07c1",
-    "readouts_source_sha256": "4556459ebd4cf9a123850744b42f1cd288b0599b2c8abed254db04998b2a58cd",
-    "rule_baseline_source_sha256": "71089df2da1be209444bd4407e536eb81cc4725940b4b45f1eaacc3b01e614b1"
+    "feature_params_hash": "6b2c32b8736e223e",
+    "window_params_hash": "1a6698aee96e86a4",
+    "caption_rules_hash": "458a8a7ef30e8f47",
+    "readouts_source_sha256": "95e7f21f7f9370469faed25958494f90ffb4a3972c1501288e2b96478481c5a6",
+    "rule_baseline_source_sha256": "2510ec70086180854b4c1e306ae877fe4db3ecf48c7af5c7e69faf516dc95306"
   },
   "percentiles_meta": {
     "sha256": "af676af3a28aa7cb573789646cb2d3ca7693e46d2ff14cf2e8fb16f97d85aca4",
-    "feature_params_hash": "b75e4b1cbe637841",
-    "window_params_hash": "0f72685585614cde",
-    "caption_rules_hash": "67bb84badc7c07c1",
+    "feature_params_hash": "6b2c32b8736e223e",
+    "window_params_hash": "1a6698aee96e86a4",
+    "caption_rules_hash": "458a8a7ef30e8f47",
     "n_windows": 744757
   },
   "package_versions": {
@@ -3245,15 +3245,15 @@
   },
   "timing": {
     "load_seconds": 1.3,
-    "sum_fit_seconds": 2125.9,
-    "sum_predict_seconds": 78.7,
-    "total_seconds": 1938.8,
-    "started_utc": "2026-12-02T10:49:35+00:00",
-    "finished_utc": "2026-12-02T11:21:54+00:00"
+    "sum_fit_seconds": 2040.9,
+    "sum_predict_seconds": 70.1,
+    "total_seconds": 1893.5,
+    "started_utc": "2026-12-02T11:40:55+00:00",
+    "finished_utc": "2026-12-02T12:12:28+00:00"
   },
-  "git_commit": "c0db2ea352ea4c59cd9d72fbdcef41eb00bc7c2c",
+  "git_commit": "5ac2746d02ce7248d586bfc28cf0ef51ce9a444b",
   "git_state": {
-    "commit": "c0db2ea352ea4c59cd9d72fbdcef41eb00bc7c2c",
+    "commit": "5ac2746d02ce7248d586bfc28cf0ef51ce9a444b",
     "dirty": true,
     "status_porcelain": [
       "?? docs/",
