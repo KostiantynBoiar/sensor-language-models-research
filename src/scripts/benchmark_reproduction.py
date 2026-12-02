@@ -27,7 +27,8 @@ Modes:
 * ``--mode final --include-test``: train P001-P100, test P101-P151. Runs once.
   The re-run guard is tied to fixed paths of the repository, not to --out-dir:
   it refuses if TEST_ACCESS_LOG.md already logs the benchmark forest
-  reproduction, if <repo>/results/benchmark_reproduction/metrics.json exists,
+  reproduction, if <repo>/results/benchmark_reproduction/metrics.json or
+  final_run.lock exists (the lock is written before any test person is read),
   if --out-dir is anything other than that folder, or if no dry run was done.
   There is no override flag: redoing it would need a deliberate edit of the
   access log. On the test people it computes ONLY the
@@ -80,6 +81,9 @@ TEST_ACCESS_LOG = REPO_ROOT / "TEST_ACCESS_LOG.md"
 FINAL_RUN_LOG_MARKER = "benchmark forest reproduction"
 """A '## ' heading of TEST_ACCESS_LOG.md containing this text means the one-time run is spent."""
 FINAL_NAME = "metrics.json"
+FINAL_LOCK_NAME = "final_run.lock"
+"""Created in FIXED_OUT_DIR before any test person is read; its existence refuses
+--mode final, so a crashed or interrupted final run cannot be silently redone."""
 DRY_NAME = "dry_run_metrics.json"
 DRY_ANNOMODE_NAME = "dry_run_annomode_metrics.json"
 DEV_FEATURE_CACHE = Path("data/benchmark_reproduction/dev_features")
@@ -124,11 +128,29 @@ def final_run_refusals(out_dir: Path) -> list[str]:
                        "its one-time use is spent")
     if (FIXED_OUT_DIR / FINAL_NAME).exists():
         reasons.append(f"{FIXED_OUT_DIR / FINAL_NAME} exists: the final run has already been done")
+    if (FIXED_OUT_DIR / FINAL_LOCK_NAME).exists():
+        reasons.append(f"{FIXED_OUT_DIR / FINAL_LOCK_NAME} exists: a final run has already been started")
     if Path(out_dir).resolve() != FIXED_OUT_DIR.resolve():
         reasons.append(f"--out-dir must be {FIXED_OUT_DIR} for --mode final (got {out_dir})")
     if not (FIXED_OUT_DIR / DRY_NAME).exists():
         reasons.append(f"no dry run found ({FIXED_OUT_DIR / DRY_NAME}); run --mode dry-run first")
     return reasons
+
+
+def write_final_lock() -> Path:
+    """Records that the final run has started, before any test person is read.
+
+    Raises:
+        FileExistsError: If the lock already exists (exclusive create).
+    """
+    FIXED_OUT_DIR.mkdir(parents=True, exist_ok=True)
+    lock = FIXED_OUT_DIR / FINAL_LOCK_NAME
+    with open(lock, "x", encoding="utf-8") as file:
+        json.dump({"started_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                   "our_git_state": pc.git_state(),
+                   "note": "final run on P101-P151 started; this file refuses any further --mode final"},
+                  file, indent=2)
+    return lock
 
 
 def _init_worker(third_party_dir: str) -> None:
@@ -408,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         train_pids = check_pids(DEV_PIDS, include_test=False)
         test_pids = check_pids(TEST_PIDS, include_test=args.include_test)
+        write_final_lock()
         out_name = FINAL_NAME
     else:
         split = load_split(args.split_file)

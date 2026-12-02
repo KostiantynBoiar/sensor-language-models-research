@@ -69,6 +69,31 @@ def test_guards_pass_only_with_all_conditions_met(isolated):
         final(isolated, "--include-test")
 
 
+def test_final_run_writes_lock_before_reading_and_lock_blocks_rerun(isolated, capsys):
+    (isolated["out"] / br.DRY_NAME).write_text("{}")
+    lock = isolated["out"] / br.FINAL_LOCK_NAME
+    assert not lock.exists()
+    with pytest.raises(ForbiddenCall):               # stops at the official code, after the lock
+        final(isolated, "--include-test")
+    assert lock.exists() and "started_utc" in json.loads(lock.read_text())
+    assert any("already been started" in r for r in br.final_run_refusals(isolated["out"]))
+    assert final(isolated, "--include-test") == 2
+    assert "already been started" in capsys.readouterr().out
+
+
+def test_lock_is_written_exclusively(isolated):
+    br.write_final_lock()
+    with pytest.raises(FileExistsError):
+        br.write_final_lock()
+
+
+def test_lock_not_written_without_opt_in(isolated):
+    (isolated["out"] / br.DRY_NAME).write_text("{}")
+    with pytest.raises(preprocess.TestParticipantError):
+        final(isolated)
+    assert not (isolated["out"] / br.FINAL_LOCK_NAME).exists()
+
+
 def test_access_log_entry_blocks_final_run(isolated, capsys):
     (isolated["out"] / br.DRY_NAME).write_text("{}")
     isolated["log"].write_text("# log\n\n## 2026-12-01 - benchmark forest reproduction (the only pre-final use)\n")
