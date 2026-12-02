@@ -182,9 +182,20 @@ def test_run_audit_end_to_end_without_text():
     assert (pair["a"], pair["b"], pair["intensity"]) == ("sitting", "vehicle", "sedentary")
     assert pair["separability"]["balanced_accuracy"] > 0.6
     assert pair["prediction_cannot_separate"] is False
+    assert m["text_model"] is None
     report = ca.build_report(m)
     assert "Pre-registered" in report and "sitting" in report and "Skipped" in report
     assert "Wrist roll is undefined." in report and "175 statement indicators" in report
+
+
+def test_text_proximity_records_model_with_stub_encoder():
+    def fake_embed(texts, model_name):
+        rng = np.random.default_rng(len(model_name))
+        e = rng.normal(size=(len(texts), 8))
+        return e / np.linalg.norm(e, axis=1, keepdims=True)
+
+    tp = ca.text_proximity("some/model", embed=fake_embed)
+    assert tp["model"] == "some/model" and tp["embedding_dim"] == 8 and tp["n_statements"] == N_STAT
 
 
 def test_load_training_refuses_non_training(monkeypatch, dp):
@@ -196,7 +207,8 @@ def test_load_training_refuses_non_training(monkeypatch, dp):
 def test_preregistered_constants():
     assert ca.CANNOT_SEPARATE_BACC == 0.60
     assert ca.TEXT_FLAG_Z == 3.0
-    assert ca.TEXT_MODEL == "openai/clip-vit-base-patch32"
+    assert ca.TEXT_MODEL == "openai/clip-vit-large-patch14"
+    assert ca.SECONDARY_TEXT_MODEL == "openai/clip-vit-base-patch32"
 
 
 def test_nn_distances_use_equal_reference_sizes(monkeypatch):

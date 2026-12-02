@@ -46,14 +46,18 @@ PRE-REGISTERED (fixed in this file before the audit was run on real data)
   class), "captions cannot separate A and B" iff the pooled out-of-fold
   balanced accuracy of (c) is below CANNOT_SEPARATE_BACC = 0.60.
   Pairs below the data minimum are reported but get no prediction.
-* Flag rule of part 4: z >= TEXT_FLAG_Z = 3.0; model TEXT_MODEL (to be
-  confirmed by the researcher: the proposal says only "a frozen, pretrained
-  CLIP text encoder").
+* Flag rule of part 4: z >= TEXT_FLAG_Z = 3.0.
+* Text model: TEXT_MODEL = openai/clip-vit-large-patch14, frozen (confirmed by
+  the researcher on 2026-12-02; the proposal says only "a frozen, pretrained
+  CLIP text encoder"). The first audit run used openai/clip-vit-base-patch32
+  provisionally; it stays available as a secondary check
+  (--secondary-text-model).
 
 Run from the repository root:
 
     ./venv/bin/python src/caption_audit.py                 # writes results/caption_audit/
     ./venv/bin/python src/caption_audit.py --skip-text     # without the text encoder
+    ./venv/bin/python src/caption_audit.py --secondary-text-model   # also CLIP ViT-B/32
 """
 
 from __future__ import annotations
@@ -88,8 +92,10 @@ from data_processing import (
 CANNOT_SEPARATE_BACC = 0.60
 MIN_PAIR_WINDOWS = 200
 MIN_PAIR_PEOPLE = 5
-TEXT_MODEL = "openai/clip-vit-base-patch32"
+TEXT_MODEL = "openai/clip-vit-large-patch14"
 TEXT_FLAG_Z = 3.0
+SECONDARY_TEXT_MODEL = "openai/clip-vit-base-patch32"
+"""Optional cross-check (--secondary-text-model); the provisional model of the first audit run."""
 
 # --- computational settings (do not affect the prediction rule) ------------ #
 SEED = 0
@@ -395,19 +401,22 @@ def label_prompts() -> list[tuple[str, str, str]]:
 
 
 def embed_texts(texts: list[str], model_name: str = TEXT_MODEL) -> np.ndarray:
-    """L2-normalised CLIP text embeddings (frozen, CPU)."""
+    """L2-normalised CLIP text embeddings (frozen text tower + projection, CPU).
+
+    CLIPTextModelWithProjection gives the same embeddings as
+    CLIPModel.get_text_features without loading the vision tower."""
     import torch
-    from transformers import CLIPModel, CLIPTokenizer
+    from transformers import CLIPTextModelWithProjection, CLIPTokenizer
 
     tokenizer = CLIPTokenizer.from_pretrained(model_name)
-    model = CLIPModel.from_pretrained(model_name).eval()
+    model = CLIPTextModelWithProjection.from_pretrained(model_name).eval()
+    for param in model.parameters():
+        param.requires_grad_(False)
     with torch.no_grad():
         tokens = tokenizer(texts, padding=True, truncation=False, return_tensors="pt")
         if tokens["input_ids"].shape[1] > tokenizer.model_max_length:
             raise ValueError("A text exceeds the CLIP context length")
-        emb = model.get_text_features(**tokens)
-        if not isinstance(emb, torch.Tensor):           # some versions return a model output
-            emb = emb.pooler_output if getattr(emb, "pooler_output", None) is not None else emb[0]
+        emb = model(**tokens).text_embeds
         emb = torch.nn.functional.normalize(emb, dim=-1)
     return emb.cpu().numpy().astype(np.float64)
 
@@ -424,10 +433,10 @@ def proximity_flags(similarity: np.ndarray, z_threshold: float = TEXT_FLAG_Z) ->
     return z, z >= z_threshold
 
 
-def text_proximity(model_name: str = TEXT_MODEL) -> dict:
+def text_proximity(model_name: str = TEXT_MODEL, embed=embed_texts) -> dict:
     prompts = label_prompts()
     statements = list(ALL_STATEMENTS)
-    emb = embed_texts(statements + [p[2] for p in prompts], model_name)
+    emb = embed(statements + [p[2] for p in prompts], model_name)
     s_emb, p_emb = emb[: len(statements)], emb[len(statements):]
     sim = s_emb @ p_emb.T
     z, flags = proximity_flags(sim)
@@ -446,6 +455,7 @@ def text_proximity(model_name: str = TEXT_MODEL) -> dict:
     top = np.argsort(sim, axis=None)[::-1][: max(1, int(round(0.01 * sim.size)))]
     return {
         "model": model_name,
+        "embedding_dim": int(emb.shape[1]),
         "n_statements": len(statements),
         "prompts": [{"class": c, "kind": k, "prompt": p} for c, k, p in prompts],
         "z_threshold": TEXT_FLAG_Z,
@@ -491,7 +501,7 @@ def load_training(dp: DataProcessing, processed_dir: Path = pc.DEFAULT_PROCESSED
     return data
 
 
-def run_audit(data: dict, with_text: bool = True) -> dict:
+def run_audit(data: dict, with_text: bool = True, secondary_text: bool = False) -> dict:
     rng = np.random.default_rng(SEED)
     ind, y, y_int, person = data["ind"], data["y"], data["y_int"], data["person"]
     labelled = y >= 0
@@ -502,6 +512,11 @@ def run_audit(data: dict, with_text: bool = True) -> dict:
             "cannot_separate_balanced_accuracy_below": CANNOT_SEPARATE_BACC,
             "min_pair_windows": MIN_PAIR_WINDOWS, "min_pair_people": MIN_PAIR_PEOPLE,
             "text_model": TEXT_MODEL, "text_flag_z": TEXT_FLAG_Z,
+        },
+        "text_model": TEXT_MODEL if with_text else None,
+        "secondary": {
+            "label": "not pre-registered; added 2026-12-02 after the first audit run",
+            "text_model": SECONDARY_TEXT_MODEL if (with_text and secondary_text) else None,
         },
         "settings": {
             "seed": SEED, "cv_folds": CV_FOLDS, "logreg_C": LOGREG_C,
@@ -542,9 +557,15 @@ def run_audit(data: dict, with_text: bool = True) -> dict:
     ]
     if with_text:
         try:
-            metrics["text_proximity"] = text_proximity()
+            metrics["text_proximity"] = text_proximity(TEXT_MODEL)
         except Exception as error:                    # noqa: BLE001 - reported, not fatal
-            metrics["text_proximity"] = {"error": f"{type(error).__name__}: {error}"}
+            metrics["text_proximity"] = {"model": TEXT_MODEL, "error": f"{type(error).__name__}: {error}"}
+        if secondary_text:
+            try:
+                metrics["text_proximity_secondary"] = text_proximity(SECONDARY_TEXT_MODEL)
+            except Exception as error:                # noqa: BLE001 - reported, not fatal
+                metrics["text_proximity_secondary"] = {
+                    "model": SECONDARY_TEXT_MODEL, "error": f"{type(error).__name__}: {error}"}
     return metrics
 
 
@@ -708,12 +729,12 @@ def build_report(m: dict) -> str:
     if tp is None:
         lines.append("Skipped (--skip-text).")
     elif "error" in tp:
-        lines.append(f"Not run: {tp['error']}")
+        lines.append(f"Not run ({tp.get('model')}): {tp['error']}")
     else:
         ss = tp["similarity_summary"]
         lines += [
-            f"Model: `{tp['model']}` (frozen; **model choice to be confirmed by the researcher** - the "
-            "proposal names only 'a frozen, pretrained CLIP text encoder'). All "
+            f"Model: `{tp['model']}` (frozen text tower and projection, {tp.get('embedding_dim', '?')}-d; "
+            "confirmed by the researcher as the project's CLIP text encoder). All "
             f"{tp['n_statements']} statements against {len(tp['prompts'])} label prompts (class name and "
             "'The person is ...' per class). Cosine similarity: min "
             f"{ss['min']:.3f}, median {ss['median']:.3f}, max {ss['max']:.3f}.",
@@ -736,6 +757,27 @@ def build_report(m: dict) -> str:
                   "| statement | prompt | cosine |", "|---|---|---|"]
         for r in tp["top_1_percent_pairs"]:
             lines.append(f"| {r['statement']} | {r['prompt']} | {r['cosine']:.3f} |")
+    ts = m.get("text_proximity_secondary")
+    if ts is not None:
+        lines += ["", f"### Secondary text model: `{ts.get('model')}` (cross-check only)", ""]
+        if "error" in ts:
+            lines.append(f"Not run: {ts['error']}")
+        else:
+            main_flags = {(r["statement"], r["prompt"]) for r in (tp or {}).get("flagged", [])}
+            sec_flags = {(r["statement"], r["prompt"]) for r in ts["flagged"]}
+            ss2 = ts["similarity_summary"]
+            lines += [
+                f"Same prompts and flag rule. Cosine similarity: min {ss2['min']:.3f}, median "
+                f"{ss2['median']:.3f}, max {ss2['max']:.3f}. Flagged pairs: {len(sec_flags)} "
+                f"({len(sec_flags & main_flags)} also flagged by the main model).",
+                "",
+                "| statement | prompt | cosine | z |",
+                "|---|---|---|---|",
+            ]
+            for r in ts["flagged"]:
+                lines.append(f"| {r['statement']} | {r['prompt']} | {r['cosine']:.3f} | {r['z']:.2f} |")
+            if not ts["flagged"]:
+                lines.append("| (none) | | | |")
     lines.append("")
     return "\n".join(lines)
 
@@ -745,6 +787,8 @@ def main(argv: list[str] | None = None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output-dir", default=str(OUTPUT_DIR))
     parser.add_argument("--skip-text", action="store_true", help="skip the CLIP text-encoder part")
+    parser.add_argument("--secondary-text-model", action="store_true",
+                        help=f"also run the text part with {SECONDARY_TEXT_MODEL} (secondary check)")
     args = parser.parse_args(argv)
 
     start = time.time()
@@ -752,7 +796,7 @@ def main(argv: list[str] | None = None) -> int:
     dp.load_percentiles(PERCENTILES_PATH)            # provenance + staleness checked
     data = load_training(dp)
     print(f"Loaded {len(data['y'])} windows of {len(data['pids'])} training people in {time.time() - start:.0f}s")
-    metrics = run_audit(data, with_text=not args.skip_text)
+    metrics = run_audit(data, with_text=not args.skip_text, secondary_text=args.secondary_text_model)
     metrics["percentiles_meta"] = {
         k: dp.percentiles_meta.get(k) for k in ("sha256", "feature_params_hash", "window_params_hash", "n_windows")
     }
