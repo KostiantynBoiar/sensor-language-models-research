@@ -42,6 +42,26 @@ def test_cache_matches_official_windows(pid):
     assert result["exact_agreement"], result
 
 
+@pytest.mark.data
+def test_official_features_bit_identical_on_our_windows():
+    pid = "P003"
+    _skip_unless_available(pid)
+    from scripts.check_against_official import compare_participant
+
+    result = compare_participant(pid, REAL_DATA_DIR, PROCESSED_DIR, ob.load_official(), check_features=True)
+    feats = result["features"]
+    assert feats["bit_identical"], feats
+    assert feats["n_windows"] == result["n_official_windows"] and feats["n_features"] == 32
+
+
+def test_feature_check_refuses_test_people():
+    from preprocess import TestParticipantError
+    from scripts.check_against_official import compare_features
+
+    with pytest.raises(TestParticipantError):
+        compare_features("P101", REAL_DATA_DIR, official=None, off={})
+
+
 def test_rf_settings_are_read_without_importing(tmp_path):
     rf = tmp_path / "rf.py"
     rf.write_text("import hyperopt\nDEFAULT_ATTRIBUTES = {'n_estimators': 3000, 'replacement': True}\n")
