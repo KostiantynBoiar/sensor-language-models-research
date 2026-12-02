@@ -3,7 +3,10 @@
 import numpy as np
 import pytest
 
-from data_processing import ALL_STATEMENTS, EVENT_STATEMENTS, NUMERIC_TEMPLATES, DataProcessing
+import caption_features as cf
+from data_processing import (
+    ALL_STATEMENTS, EVENT_STATEMENTS, NUMERIC_TEMPLATES, UNDEFINED_OFFSET, UNDEFINED_STATEMENTS, DataProcessing,
+)
 
 LEVELS = DataProcessing.LEVELS
 
@@ -106,11 +109,13 @@ def test_value_to_level_rejects_nan(fitted):
 def test_all_statements_vocabulary():
     statements = DataProcessing.all_statements()
     assert len(NUMERIC_TEMPLATES) == 34 and len(EVENT_STATEMENTS) == 3
-    assert len(statements) == 34 * 5 + 3 == 173
-    assert len(set(statements)) == 173
+    assert len(statements) == 34 * 5 + 3 + 2 == 175
+    assert len(set(statements)) == 175
     assert statements[0] == "The mean of the x-axis is very low."
     assert statements[4] == "The mean of the x-axis is very high."
-    assert statements[-3:] == list(EVENT_STATEMENTS)
+    assert statements[170:173] == list(EVENT_STATEMENTS)
+    assert statements[173:] == ["Wrist roll is undefined.", "There is no dominant rhythm."]
+    assert UNDEFINED_OFFSET == 173
 
 
 # --- statements / caption / indicators -------------------------------------- #
@@ -182,7 +187,7 @@ def test_indicators_consistent_with_statements(fitted):
         features[34:] = rng.integers(0, 2, size=3)
         indicators = fitted.features_to_indicators(features)
         statements = fitted.features_to_statements(features)
-        assert indicators.shape == (173,)
+        assert indicators.shape == (175,)
         assert set(np.unique(indicators)) <= {0.0, 1.0}
         assert indicators.sum() == len(statements)
         assert [vocabulary[k] for k in np.flatnonzero(indicators)] == statements
@@ -195,7 +200,7 @@ def test_indicators_consistent_with_statements(fitted):
 def test_all_statements_is_cached_copy():
     assert DataProcessing.all_statements() == list(ALL_STATEMENTS)
     DataProcessing.all_statements().append("mutated")
-    assert len(DataProcessing.all_statements()) == 173
+    assert len(DataProcessing.all_statements()) == 175
 
 
 def random_batch_at_cuts(dp, n: int, seed: int) -> np.ndarray:
@@ -223,7 +228,7 @@ def test_batch_matches_row_by_row(dp, dtype):
     features[1, :34] = 1e9
 
     batch = dp.features_to_indicators_batch(features)
-    assert batch.shape == (300, 173) and batch.dtype == np.uint8
+    assert batch.shape == (300, 175) and batch.dtype == np.uint8
     rows = np.stack([dp.features_to_indicators(row) for row in features])
     np.testing.assert_array_equal(batch, rows.astype(np.uint8))
 
@@ -250,4 +255,73 @@ def test_batch_rejects_bad_input(fitted):
 
 
 def test_batch_empty(fitted):
-    assert fitted.features_to_indicators_batch(np.zeros((0, 37))).shape == (0, 173)
+    assert fitted.features_to_indicators_batch(np.zeros((0, 37))).shape == (0, 175)
+
+
+# --- undefined features ------------------------------------------------------ #
+
+ROLL = list(cf.ROLL_FEATURES)
+RHYTHM = list(cf.RHYTHM_FEATURES)
+
+
+def test_undefined_roll_gets_one_statement(fitted):
+    features = np.full(37, 2.5, dtype=np.float32)
+    features[34:] = 0
+    features[ROLL] = np.nan
+    statements = fitted.features_to_statements(features)
+    assert len(statements) == 34 - 5 + 1
+    assert not any("wrist roll is" in s and "undefined" not in s for s in statements)
+    assert statements.count("Wrist roll is undefined.") == 1
+    # in place of the roll block: after the pitch statements, before the trends
+    k = statements.index("Wrist roll is undefined.")
+    assert statements[k - 1] == "The maximum of wrist pitch is medium."
+    assert statements[k + 1] == "The trend of the x-axis is medium."
+    assert "There is no dominant rhythm." not in statements
+
+
+def test_no_rhythm_gets_one_statement(fitted):
+    features = np.full(37, 2.5, dtype=np.float32)
+    features[34:] = (1, 0, 0)
+    features[RHYTHM] = np.nan
+    statements = fitted.features_to_statements(features)
+    assert len(statements) == 34 - 2 + 1 + 1
+    assert not any("dominant frequency" in s for s in statements)
+    assert statements[-2:] == ["There is no dominant rhythm.", "There is a still period."]
+
+
+def test_undefined_indicators_and_batch(fitted):
+    rng = np.random.default_rng(11)
+    features = rng.uniform(0, 5, size=(40, 37))
+    features[:, 34:] = rng.integers(0, 2, size=(40, 3))
+    features[::3][:, ROLL] = np.nan
+    features[::4][:, RHYTHM] = np.nan
+    batch = fitted.features_to_indicators_batch(features)
+    vocabulary = DataProcessing.all_statements()
+    for row, ind in zip(features, batch):
+        np.testing.assert_array_equal(fitted.features_to_indicators(row), ind)
+        statements = fitted.features_to_statements(row)
+        assert sorted(vocabulary[k] for k in np.flatnonzero(ind)) == sorted(statements)
+        assert ind[UNDEFINED_OFFSET] == np.isnan(row[20])
+        assert ind[UNDEFINED_OFFSET + 1] == np.isnan(row[32])
+        # an undefined feature has no level statement; a defined one exactly one
+        per_feature = ind[:170].reshape(34, 5).sum(axis=1)
+        np.testing.assert_array_equal(per_feature, ~np.isnan(row[:34]))
+    levels = fitted.features_to_levels_batch(features)
+    assert (levels[::3][:, [20, 21, 22, 23, 29]] == -1).all()
+    assert (levels[np.isfinite(features[:, :34])] >= 0).all()
+
+
+def test_partly_undefined_group_is_rejected(fitted):
+    features = np.zeros((1, 37))
+    features[0, 20] = np.nan                    # roll mean only
+    with pytest.raises(ValueError, match="partly"):
+        fitted.features_to_indicators_batch(features)
+    with pytest.raises(ValueError, match="partly"):
+        fitted.features_to_statements(features[0])
+
+
+def test_undefined_statements_pass_label_word_check(synthetic_dictionary):
+    from caption_leakage import build_forbidden_words, find_label_word_leaks
+
+    forbidden = build_forbidden_words(synthetic_dictionary)
+    assert find_label_word_leaks(list(UNDEFINED_STATEMENTS.values()), forbidden=forbidden) == []

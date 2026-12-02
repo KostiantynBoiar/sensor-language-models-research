@@ -283,7 +283,7 @@ def test_validator_step(data_dir, split_dir):
     validator = DataValidator(data_dir=str(data_dir), split_dir=str(split_dir))
     res = validator.validate_caption_label_words()
     assert res.passed and res.leaks == []
-    assert res.n_statements == 173
+    assert res.n_statements == 175
     failing = validator.validate_caption_label_words(extra_texts=["Activity: walking"])
     assert not failing.passed
     assert {w for _, w, _ in failing.leaks} == {"activity", "walking"}

@@ -4,18 +4,22 @@ import numpy as np
 import pytest
 
 import caption_audit as ca
-from data_processing import ALL_STATEMENTS, N_NUMERIC_FEATURES
+from data_processing import ALL_STATEMENTS, N_NUMERIC_FEATURES, UNDEFINED_OFFSET
 
 N_STAT = len(ALL_STATEMENTS)
 
 
 def indicators_from_slots(slot_values: np.ndarray) -> np.ndarray:
-    """(N, 37) slots -> (N, 173) indicators."""
+    """(N, 37) slots -> (N, 175) indicators. Slot value 5 (undefined) is allowed
+    for whole undefined groups (roll 20-23 and 29; rhythm 32, 33)."""
     n = len(slot_values)
     ind = np.zeros((n, N_STAT), np.uint8)
-    cols = np.arange(N_NUMERIC_FEATURES)[None, :] * 5 + slot_values[:, :N_NUMERIC_FEATURES]
-    ind[np.arange(n)[:, None], cols] = 1
-    ind[:, N_NUMERIC_FEATURES * 5:] = slot_values[:, N_NUMERIC_FEATURES:]
+    numeric = slot_values[:, :N_NUMERIC_FEATURES]
+    rows, feats = np.nonzero(numeric < 5)
+    ind[rows, feats * 5 + numeric[rows, feats]] = 1
+    ind[:, N_NUMERIC_FEATURES * 5:UNDEFINED_OFFSET] = slot_values[:, N_NUMERIC_FEATURES:]
+    ind[:, UNDEFINED_OFFSET] = numeric[:, 20] == 5
+    ind[:, UNDEFINED_OFFSET + 1] = numeric[:, 32] == 5
     return ind
 
 
@@ -42,10 +46,40 @@ def test_caption_ids_and_diversity():
     assert d["mean_statements_per_caption"] == pytest.approx(ind.sum(1).mean())
 
 
+def with_undefined(s: np.ndarray, rng) -> np.ndarray:
+    s = s.copy()
+    roll = rng.random(len(s)) < 0.2
+    s[np.ix_(roll, [20, 21, 22, 23, 29])] = 5
+    rhythm = rng.random(len(s)) < 0.3
+    s[np.ix_(rhythm, [32, 33])] = 5
+    return s
+
+
 def test_slots_roundtrip():
     rng = np.random.default_rng(1)
-    s = random_slots(50, rng)
+    s = with_undefined(random_slots(50, rng), rng)
+    assert (s == 5).any()
     np.testing.assert_array_equal(ca.slots(indicators_from_slots(s)), s)
+
+
+def test_slot_overlap_counts_undefined_as_a_level():
+    a = np.zeros((10, 37), np.int8)
+    b = a.copy()
+    b[:, [32, 33]] = ca.UNDEFINED_SLOT                  # all undefined vs all 'very low'
+    overall, per_slot = ca.slot_overlap(a, b)
+    assert per_slot[32] == per_slot[33] == 0.0 and overall == pytest.approx(35 / 37)
+
+
+def test_per_class_reports_undefined_prevalence():
+    rng = np.random.default_rng(10)
+    s = random_slots(4, rng)
+    s[np.ix_([0, 1], [32, 33])] = 5
+    ind = indicators_from_slots(s)
+    ids, _ = ca.caption_ids(ind)
+    res = ca.per_class(ids, ind, np.array([0, 0, 0, 0]), np.array([0, 1, 2, 3]))
+    assert res["sleep"]["undefined_prevalence"]["There is no dominant rhythm."] == pytest.approx(0.5)
+    assert set(res["sleep"]["event_prevalence"]) == {
+        "There is a still period.", "There is a large shift in wrist angle.", "There is sustained rhythmic movement."}
 
 
 def test_per_class_sharing():
@@ -136,7 +170,7 @@ def test_run_audit_end_to_end_without_text():
     person = np.repeat(np.arange(24), n // 24)
     y = rng.choice([1, 7, -1], size=n)                 # sitting, vehicle, unlabelled
     y_int = np.where(y >= 0, 1, -1)                    # sedentary
-    s = random_slots(n, rng)
+    s = with_undefined(random_slots(n, rng), rng)
     s[:, 1] = np.where(y == 7, 4, s[:, 1])             # vehicle: slot 1 always 'very high'
     data = {"ind": indicators_from_slots(s), "y": y, "y_int": y_int, "person": person,
             "pids": [f"P{i:03d}" for i in range(1, 25)]}
@@ -150,6 +184,7 @@ def test_run_audit_end_to_end_without_text():
     assert pair["prediction_cannot_separate"] is False
     report = ca.build_report(m)
     assert "Pre-registered" in report and "sitting" in report and "Skipped" in report
+    assert "Wrist roll is undefined." in report and "175 statement indicators" in report
 
 
 def test_load_training_refuses_non_training(monkeypatch, dp):

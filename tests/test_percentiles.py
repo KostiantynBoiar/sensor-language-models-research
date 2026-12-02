@@ -505,3 +505,40 @@ def test_source_hashes_track_the_files():
 
     assert fc.CAPTION_FEATURES_SOURCE_SHA256 == file_sha256(cf.__file__)
     assert pc.PREPROCESS_PARAMS["windowing_source_sha256"] == file_sha256(W.__file__)
+
+
+def test_fit_percentiles_nan_aware_for_undefined_groups(dp, tmp_path, split):
+    import caption_features as cf
+
+    rng = np.random.default_rng(12)
+    features = rng.normal(size=(500, 37))
+    roll, rhythm = list(cf.ROLL_FEATURES), list(cf.RHYTHM_FEATURES)
+    features[:100][:, roll] = np.nan             # 100 windows without roll
+    features[50:250][:, rhythm] = np.nan         # 200 windows without rhythm
+    dp.fit_percentiles(features, split["train"])
+    np.testing.assert_allclose(dp.percentiles[:, 20], np.percentile(features[100:, 20], [20, 40, 60, 80]))
+    np.testing.assert_allclose(
+        dp.percentiles[:, 32], np.percentile(features[np.r_[0:50, 250:500], 32], [20, 40, 60, 80])
+    )
+    np.testing.assert_allclose(dp.percentiles[:, 0], np.percentile(features[:, 0], [20, 40, 60, 80]))
+    assert np.isfinite(dp.percentiles).all()
+    dp.save_percentiles(tmp_path / "p.npy", split_seed=split["seed"])
+    meta = json.loads((tmp_path / "p.meta.json").read_text())
+    n_defined = meta["nan_aware"]["n_defined_windows"]
+    assert n_defined["20"] == n_defined["29"] == 400 and n_defined["32"] == n_defined["33"] == 300
+    assert meta["nan_aware"]["undefined_feature_groups"] == {"roll": roll, "no_rhythm": rhythm}
+    assert meta["n_windows"] == 500
+
+
+def test_fit_percentiles_rejects_all_undefined_feature(dp, split):
+    features = np.random.default_rng(13).normal(size=(50, 37))
+    features[:, [32, 33]] = np.nan
+    with pytest.raises(ValueError, match="No defined value"):
+        dp.fit_percentiles(features, split["train"])
+
+
+def test_fit_percentiles_rejects_inf(dp, split):
+    features = np.random.default_rng(14).normal(size=(50, 37))
+    features[3, 20] = np.inf
+    with pytest.raises(ValueError, match="infinite"):
+        dp.fit_percentiles(features, split["train"])

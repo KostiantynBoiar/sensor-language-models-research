@@ -10,10 +10,14 @@ try:
         intensity_class_lookup, read_recording, resample_windows, windows_from_dataframe,
     )
     from processed_cache import is_test_pid, load_processed, params_hash as window_params_hash
-    from caption_features import compute_features, compute_features_batch
+    from caption_features import (
+        UNDEFINED_FEATURE_GROUPS, compute_features, compute_features_batch, undefined_mask,
+    )
     from feature_cache import feature_params_hash
 except ImportError:
-    from src.caption_features import compute_features, compute_features_batch
+    from src.caption_features import (
+        UNDEFINED_FEATURE_GROUPS, compute_features, compute_features_batch, undefined_mask,
+    )
     from src.feature_cache import feature_params_hash
     from src.processed_cache import is_test_pid, load_processed, params_hash as window_params_hash
     from src.windowing import (
@@ -85,14 +89,32 @@ EVENT_STATEMENTS: tuple[str, ...] = (
 
 assert len(NUMERIC_TEMPLATES) == N_NUMERIC_FEATURES
 
+# One statement per group of features that can be undefined (caption_features
+# UNDEFINED_FEATURE_GROUPS). It replaces ALL level statements of that group in
+# a window where the group is NaN: roll has no value when the forearm points
+# up or down throughout; dominant frequency and its power share have none when
+# acceleration magnitude hardly varies.
+UNDEFINED_STATEMENTS: dict[str, str] = {
+    "roll": "Wrist roll is undefined.",
+    "no_rhythm": "There is no dominant rhythm.",
+}
+assert set(UNDEFINED_STATEMENTS) == set(UNDEFINED_FEATURE_GROUPS)
+UNDEFINED_GROUP_NAMES: tuple[str, ...] = tuple(UNDEFINED_STATEMENTS)
+NAN_ALLOWED_FEATURES: tuple[int, ...] = tuple(
+    sorted(i for cols in UNDEFINED_FEATURE_GROUPS.values() for i in cols if i < N_NUMERIC_FEATURES)
+)
+
 LEVEL_NAMES: tuple[str, ...] = ("very low", "low", "medium", "high", "very high")
 
 # Full statement vocabulary, computed once: for each numeric template its 5
-# levels ('very low'..'very high'), then the 3 events. Column order of the
-# statement indicators.
+# levels ('very low'..'very high'), then the 3 events, then the 2 "undefined"
+# statements (appended, so the first 173 columns keep their meaning). Column
+# order of the statement indicators: 34 * 5 + 3 + 2 = 175.
 ALL_STATEMENTS: tuple[str, ...] = tuple(
     template.format(level=level) for template in NUMERIC_TEMPLATES for level in LEVEL_NAMES
-) + EVENT_STATEMENTS
+) + EVENT_STATEMENTS + tuple(UNDEFINED_STATEMENTS[g] for g in UNDEFINED_GROUP_NAMES)
+UNDEFINED_OFFSET = N_NUMERIC_FEATURES * len(LEVEL_NAMES) + len(EVENT_STATEMENTS)
+"""Column of the first undefined statement in ALL_STATEMENTS (173)."""
 
 
 def unreachable_levels(cuts) -> list[str]:
@@ -316,6 +338,7 @@ class DataProcessing:
         self.percentiles_n_windows: int | None = None
         self.percentiles_participant_ids: list[str] | None = None
         self.percentiles_meta: dict | None = None
+        self.percentiles_n_defined: dict[int, int] | None = None
 
     def load_split(self) -> dict:
         """Loads train/validation/test participant lists from split_dir.
@@ -389,6 +412,12 @@ class DataProcessing:
         The participant IDs are recorded here so that save_percentiles() writes
         the list that was actually used.
 
+        NaN-aware: the features of UNDEFINED_FEATURE_GROUPS (roll; dominant
+        frequency and power share) are NaN where undefined, and their cut
+        points are fitted on the windows where they are defined only
+        (np.nanpercentile). The number of defined windows per feature is
+        recorded and written to the provenance meta.
+
         Args:
             train_features: (N, 37) caption features (only the first 34 numeric
                 columns are used).
@@ -400,7 +429,8 @@ class DataProcessing:
 
         Raises:
             ValueError: If train_features is not 2-D with at least 34 columns, is
-                empty, or contains non-finite values, or if participant_ids is
+                empty, contains inf, NaN outside the undefined groups, or a
+                feature with no defined value, or if participant_ids is
                 empty, not a list of strings, or has duplicates.
         """
         train_features = np.asarray(train_features)
@@ -411,16 +441,24 @@ class DataProcessing:
         if train_features.shape[0] == 0:
             raise ValueError("Cannot fit percentiles on zero windows.")
         numeric = train_features[:, :N_NUMERIC_FEATURES].astype(np.float64)
-        if not np.all(np.isfinite(numeric)):
-            raise ValueError("Training features contain non-finite values.")
+        if np.isinf(numeric).any():
+            raise ValueError("Training features contain infinite values.")
+        nan = np.isnan(numeric)
+        bad = sorted(set(np.flatnonzero(nan.any(axis=0))) - set(NAN_ALLOWED_FEATURES))
+        if bad:
+            raise ValueError(f"Training features contain NaN in columns {bad}, which are never undefined.")
+        n_defined = (~nan).sum(axis=0)
+        if np.any(n_defined == 0):
+            raise ValueError(f"No defined value for features {np.flatnonzero(n_defined == 0).tolist()}.")
         participant_ids = list(participant_ids)
         if not participant_ids or not all(isinstance(pid, str) for pid in participant_ids):
             raise ValueError("participant_ids must be a non-empty list of ID strings.")
         if len(set(participant_ids)) != len(participant_ids):
             raise ValueError("participant_ids contains duplicates.")
 
-        self.percentiles = np.percentile(numeric, PERCENTILE_QUANTILES, axis=0)
+        self.percentiles = np.nanpercentile(numeric, PERCENTILE_QUANTILES, axis=0)
         self.percentiles_n_windows = int(train_features.shape[0])
+        self.percentiles_n_defined = {int(i): int(n_defined[i]) for i in NAN_ALLOWED_FEATURES}
         self.percentiles_participant_ids = sorted(participant_ids)
         self.percentiles_meta = None
         return self.percentiles
@@ -462,6 +500,12 @@ class DataProcessing:
             "split_seed": split_seed,
             "n_windows": self.percentiles_n_windows,
             "quantiles": list(PERCENTILE_QUANTILES),
+            "nan_aware": {
+                "method": "numpy.nanpercentile: features that can be undefined (NaN) are fitted on the "
+                          "windows where they are defined only",
+                "undefined_feature_groups": {k: list(v) for k, v in UNDEFINED_FEATURE_GROUPS.items()},
+                "n_defined_windows": {str(k): v for k, v in (self.percentiles_n_defined or {}).items()},
+            },
             "shape": list(self.percentiles.shape),
             "sha256": file_sha256(path),
         })
@@ -554,7 +598,8 @@ class DataProcessing:
 
         Raises:
             RuntimeError: If percentiles are not fitted or loaded.
-            ValueError: If value is NaN.
+            ValueError: If value is NaN (an undefined feature has no level; its
+                group gets one UNDEFINED_STATEMENTS sentence instead).
         """
         if self.percentiles is None:
             raise RuntimeError(
@@ -569,23 +614,40 @@ class DataProcessing:
 
     @classmethod
     def all_statements(cls) -> list[str]:
-        """Enumerates the full statement vocabulary (34 * 5 + 3 = 173 statements).
+        """Enumerates the full statement vocabulary (34 * 5 + 3 + 2 = 175 statements).
 
         Order: for each numeric template (feature order), its 5 levels from
-        'very low' to 'very high'; then the 3 event statements. This order
-        defines the columns of features_to_indicators(). Returns a copy of the
-        precomputed ALL_STATEMENTS.
+        'very low' to 'very high'; then the 3 event statements; then the 2
+        undefined statements ('Wrist roll is undefined.', 'There is no dominant
+        rhythm.'). This order defines the columns of features_to_indicators().
+        Returns a copy of the precomputed ALL_STATEMENTS.
         """
         return list(ALL_STATEMENTS)
 
     def _statement_indices(self, features: np.ndarray) -> list[int]:
-        """Returns the all_statements() indices of the statements a window gets."""
+        """Returns the all_statements() indices of a window's statements, in caption order.
+
+        Caption order is feature order. A group of undefined features (all NaN)
+        contributes its single UNDEFINED_STATEMENTS sentence at the position of
+        the group's first feature and no level statements.
+        """
         features = np.asarray(features)
         if features.shape != (N_NUMERIC_FEATURES + len(EVENT_STATEMENTS),):
             raise ValueError(f"Expected a (37,) feature vector, got {features.shape}")
+        undefined = {name: bool(v[0]) for name, v in undefined_mask(features).items()}
+        undefined_at = {}
+        for g, name in enumerate(UNDEFINED_GROUP_NAMES):
+            if undefined[name]:
+                for col in UNDEFINED_FEATURE_GROUPS[name]:
+                    undefined_at[col] = (g, col == min(UNDEFINED_FEATURE_GROUPS[name]))
         n_levels = len(self.LEVELS)
         indices = []
         for i, val in enumerate(features[:N_NUMERIC_FEATURES]):
+            if i in undefined_at:
+                g, first = undefined_at[i]
+                if first:
+                    indices.append(UNDEFINED_OFFSET + g)
+                continue
             level_idx = self.LEVELS.index(self._value_to_level(float(val), i))
             indices.append(i * n_levels + level_idx)
         offset = N_NUMERIC_FEATURES * n_levels
@@ -598,7 +660,10 @@ class DataProcessing:
         """
         Convert the 37 caption features into a list of statements.
         features: (37,) array
-        returns: list of statements: 34 level statements plus 0-3 event statements
+        returns: list of statements: 34 level statements plus 0-3 event
+            statements; where roll is undefined its 5 level statements are
+            replaced by "Wrist roll is undefined.", and without a rhythm the 2
+            dominant-frequency statements by "There is no dominant rhythm."
 
         Levels come from the fitted training percentiles (see _value_to_level());
         raises RuntimeError if percentiles are not fitted or loaded.
@@ -616,7 +681,7 @@ class DataProcessing:
             features: (37,) caption feature vector.
 
         Returns:
-            (173,) float32 0/1 vector; entry k is 1 iff all_statements()[k] is in
+            (175,) float32 0/1 vector; entry k is 1 iff all_statements()[k] is in
             the window's caption.
         """
         indicators = np.zeros(len(ALL_STATEMENTS), dtype=np.float32)
@@ -631,11 +696,14 @@ class DataProcessing:
 
         Returns:
             (N, 34) int64 level indices into LEVELS; same right-closed rule as
-            _value_to_level (number of cut points strictly below the value).
+            _value_to_level (number of cut points strictly below the value);
+            -1 where the feature is undefined (NaN in an UNDEFINED_FEATURE_GROUPS
+            group).
 
         Raises:
             RuntimeError: If percentiles are not fitted or loaded.
-            ValueError: If features is not (N, 37) or a numeric feature is NaN.
+            ValueError: If features is not (N, 37), a feature outside the
+                undefined groups is NaN, or a group is only partly NaN.
         """
         if self.percentiles is None:
             raise RuntimeError(
@@ -646,12 +714,12 @@ class DataProcessing:
         n_features = N_NUMERIC_FEATURES + len(EVENT_STATEMENTS)
         if features.ndim != 2 or features.shape[1] != n_features:
             raise ValueError(f"Expected (N, {n_features}) features, got {features.shape}")
+        undefined_mask(features)                    # raises on NaN outside the groups
         numeric = features[:, :N_NUMERIC_FEATURES]
-        if np.isnan(numeric).any():
-            raise ValueError("Numeric features contain NaN; cannot assign levels.")
         # (N, 34, 1) > (1, 34, 4) -> count the cut points strictly below the value
         cuts = self.percentiles.T[None, :, :]
-        return (numeric[:, :, None] > cuts).sum(axis=2).astype(np.int64)
+        levels = (numeric[:, :, None] > cuts).sum(axis=2).astype(np.int64)
+        return np.where(np.isnan(numeric), -1, levels)
 
     def features_to_indicators_batch(self, features: np.ndarray) -> np.ndarray:
         """Vectorised features_to_indicators for many windows.
@@ -660,17 +728,20 @@ class DataProcessing:
             features: (N, 37) caption features.
 
         Returns:
-            (N, 173) uint8 0/1 matrix in ALL_STATEMENTS column order; row n equals
+            (N, 175) uint8 0/1 matrix in ALL_STATEMENTS column order; row n equals
             features_to_indicators(features[n]).
         """
         levels = self.features_to_levels_batch(features)
+        undefined = undefined_mask(features)
         n_windows = levels.shape[0]
         n_levels = len(LEVEL_NAMES)
         indicators = np.zeros((n_windows, len(ALL_STATEMENTS)), dtype=np.uint8)
-        columns = np.arange(N_NUMERIC_FEATURES)[None, :] * n_levels + levels
-        indicators[np.arange(n_windows)[:, None], columns] = 1
+        rows, feats = np.nonzero(levels >= 0)
+        indicators[rows, feats * n_levels + levels[rows, feats]] = 1
         offset = N_NUMERIC_FEATURES * n_levels
-        indicators[:, offset:] = np.asarray(features)[:, N_NUMERIC_FEATURES:] > 0.5
+        indicators[:, offset:UNDEFINED_OFFSET] = np.asarray(features)[:, N_NUMERIC_FEATURES:] > 0.5
+        for g, name in enumerate(UNDEFINED_GROUP_NAMES):
+            indicators[:, UNDEFINED_OFFSET + g] = undefined[name]
         return indicators
 
     def compute_caption_features(self, window: np.ndarray) -> np.ndarray:

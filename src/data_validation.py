@@ -640,8 +640,9 @@ class DataValidator:
             if n_eval:
                 self.dp.percentiles = percentiles
                 levels = self.dp.features_to_levels_batch(feats)
-                counts = np.stack([np.bincount(levels[:, i], minlength=5) for i in range(34)])
-                shares = counts / n_eval
+                # undefined values (level -1) are left out: shares are of the defined windows
+                counts = np.stack([np.bincount(levels[:, i][levels[:, i] >= 0], minlength=5) for i in range(34)])
+                shares = counts / np.maximum(counts.sum(axis=1, keepdims=True), 1)
                 level_usage = {i: [round(float(v), 4) for v in shares[i]] for i in range(34)}
                 overall = counts.sum(axis=0) / counts.sum()
                 bin_proportions = {

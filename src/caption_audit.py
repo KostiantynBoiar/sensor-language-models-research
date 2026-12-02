@@ -6,7 +6,7 @@ between everyday classes of one intensity class, adapting [anon2026languagegains
 "statements close to a label prompt in the frozen text encoder are flagged".
 
 Input: the statement indicators (DataProcessing.features_to_indicators_batch,
-173 columns) of every window of the 80 training people, from the feature
+175 columns) of every window of the 80 training people, from the feature
 cache and the fitted percentiles (provenance checked). Validation and test
 people are never read.
 
@@ -31,13 +31,13 @@ Parts
        Hamming distance (number of the 37 slots that differ) from A queries to
        other people's A windows vs to other people's B windows (and B->B, B->A);
    (c) separability from captions alone: pooled out-of-fold balanced accuracy
-       of a 2-class logistic regression on the 173 indicators, grouped 5-fold
+       of a 2-class logistic regression on the 175 indicators, grouped 5-fold
        cross-validation by person.
 4. Text-encoder proximity: every statement and the label prompts (class names,
    'The person is ...' templates) through a frozen CLIP text encoder; a
    statement is flagged for a prompt when its cosine similarity to that prompt
    is at least TEXT_FLAG_Z standard deviations above the mean similarity of all
-   173 statements to that prompt (statement unusually close to that label).
+   175 statements to that prompt (statement unusually close to that label).
 
 PRE-REGISTERED (fixed in this file before the audit was run on real data)
 ------------------------------------------------------------------------
@@ -72,11 +72,15 @@ import numpy as np
 import feature_cache as fc
 import processed_cache as pc
 import windowing as W
+from caption_features import UNDEFINED_FEATURE_GROUPS
 from data_processing import (
     ALL_STATEMENTS,
     EVENT_STATEMENTS,
     LEVEL_NAMES,
     N_NUMERIC_FEATURES,
+    UNDEFINED_GROUP_NAMES,
+    UNDEFINED_OFFSET,
+    UNDEFINED_STATEMENTS,
     DataProcessing,
 )
 
@@ -95,6 +99,8 @@ MAX_WINDOWS_PER_CLASS_CV = 20_000      # random subsample per class for the logi
 NN_QUERIES = 1_000                     # query windows per class for nearest-neighbour distances
 NN_REFERENCE = 5_000                   # reference windows per class
 N_SLOTS = N_NUMERIC_FEATURES + len(EVENT_STATEMENTS)   # 37
+UNDEFINED_SLOT = len(LEVEL_NAMES)                       # slot value 5: feature undefined
+EVENT_COLUMNS = slice(N_NUMERIC_FEATURES * len(LEVEL_NAMES), UNDEFINED_OFFSET)
 
 PERCENTILES_PATH = Path("data/splits/feature_percentiles.npy")
 OUTPUT_DIR = Path("results/caption_audit")
@@ -165,17 +171,22 @@ def diversity(indicators: np.ndarray) -> dict:
 
 
 def statement_frequencies(indicators: np.ndarray) -> np.ndarray:
-    """(173,) share of windows containing each statement."""
+    """(175,) share of windows containing each statement."""
     return np.asarray(indicators, dtype=np.float64).mean(axis=0)
 
 
 def slots(indicators: np.ndarray) -> np.ndarray:
-    """(N, 37) int8 slot values: level index 0-4 of the 34 numeric statements,
-    then 0/1 for the 3 events."""
+    """(N, 37) int8 slot values: level index 0-4 of the 34 numeric statements
+    (UNDEFINED_SLOT = 5 where the feature's group is undefined), then 0/1 for
+    the 3 events."""
     indicators = np.asarray(indicators)
     numeric = indicators[:, : N_NUMERIC_FEATURES * len(LEVEL_NAMES)].reshape(-1, N_NUMERIC_FEATURES, len(LEVEL_NAMES))
     levels = numeric.argmax(axis=2)
-    return np.concatenate([levels, indicators[:, N_NUMERIC_FEATURES * len(LEVEL_NAMES):]], axis=1).astype(np.int8)
+    for g, name in enumerate(UNDEFINED_GROUP_NAMES):
+        cols = [c for c in UNDEFINED_FEATURE_GROUPS[name] if c < N_NUMERIC_FEATURES]
+        undefined = indicators[:, UNDEFINED_OFFSET + g].astype(bool)
+        levels[np.ix_(undefined, cols)] = UNDEFINED_SLOT
+    return np.concatenate([levels, indicators[:, EVENT_COLUMNS]], axis=1).astype(np.int8)
 
 
 # --------------------------------------------------------------------------- #
@@ -204,7 +215,8 @@ def per_class(ids: np.ndarray, indicators: np.ndarray, y: np.ndarray, person: np
         # number of distinct people per caption within the class
         pairs = np.unique(np.stack([inverse, person[mask]], axis=1), axis=0)
         people_per_caption = np.bincount(pairs[:, 0], minlength=uniq.size)
-        events = np.asarray(indicators[mask][:, -len(EVENT_STATEMENTS):], dtype=np.float64).mean(axis=0)
+        events = np.asarray(indicators[mask][:, EVENT_COLUMNS], dtype=np.float64).mean(axis=0)
+        undefined = np.asarray(indicators[mask][:, UNDEFINED_OFFSET:], dtype=np.float64).mean(axis=0)
         out[name] = {
             "n_windows": n,
             "n_people": int(np.unique(person[mask]).size),
@@ -214,6 +226,9 @@ def per_class(ids: np.ndarray, indicators: np.ndarray, y: np.ndarray, person: np
             "share_windows_caption_shared_across_people_in_class": float((people_per_caption[inverse] >= 2).mean()),
             "entropy_bits": entropy_bits(counts),
             "event_prevalence": {s: float(v) for s, v in zip(EVENT_STATEMENTS, events)},
+            "undefined_prevalence": {
+                UNDEFINED_STATEMENTS[g]: float(v) for g, v in zip(UNDEFINED_GROUP_NAMES, undefined)
+            },
         }
     return out
 
@@ -230,11 +245,12 @@ def exact_overlap(ids_a: np.ndarray, ids_b: np.ndarray) -> tuple[float, float]:
 
 
 def slot_overlap(slots_a: np.ndarray, slots_b: np.ndarray) -> tuple[float, np.ndarray]:
-    """Mean over slots of sum_l min(p_A(l), p_B(l)); also the (37,) per-slot values."""
+    """Mean over slots of sum_l min(p_A(l), p_B(l)) (l: 5 levels and 'undefined');
+    also the (37,) per-slot values."""
     per_slot = np.empty(slots_a.shape[1])
     for k in range(slots_a.shape[1]):
-        pa = np.bincount(slots_a[:, k], minlength=len(LEVEL_NAMES)) / len(slots_a)
-        pb = np.bincount(slots_b[:, k], minlength=len(LEVEL_NAMES)) / len(slots_b)
+        pa = np.bincount(slots_a[:, k], minlength=UNDEFINED_SLOT + 1) / len(slots_a)
+        pb = np.bincount(slots_b[:, k], minlength=UNDEFINED_SLOT + 1) / len(slots_b)
         per_slot[k] = np.minimum(pa, pb).sum()
     return float(per_slot.mean()), per_slot
 
@@ -557,7 +573,7 @@ def build_report(m: dict) -> str:
         "# Caption audit (training people)",
         "",
         f"{m['people']['n_training_people']} training people; validation and test people not read. "
-        "Captions = the 173 statement indicators from the cached caption features and the fitted "
+        f"Captions = the {len(ALL_STATEMENTS)} statement indicators from the cached caption features and the fitted "
         "training percentiles. Generated by `src/caption_audit.py`; aggregate numbers only.",
         "",
         "## Pre-registered rule",
@@ -603,12 +619,18 @@ def build_report(m: dict) -> str:
     lines += ["", "| event | share of labelled windows |", "|---|---|"]
     for j, s in enumerate(EVENT_STATEMENTS):
         lines.append(f"| {s} | {_pct(freq[N_NUMERIC_FEATURES * 5 + j])} |")
+    lines += ["", "| undefined statement (replaces the level statements of its features) "
+              "| share of labelled windows | share of all windows |", "|---|---|---|"]
+    freq_all = list(st["frequency_all"].values())
+    for g, name in enumerate(UNDEFINED_GROUP_NAMES):
+        lines.append(f"| {UNDEFINED_STATEMENTS[name]} | {_pct(freq[UNDEFINED_OFFSET + g])} | "
+                     f"{_pct(freq_all[UNDEFINED_OFFSET + g])} |")
 
     lines += [
         "",
         "## 2. Per class",
         "",
-        "Exact caption = all 34-37 statements identical. 'In another class': the window's exact caption "
+        "Exact caption = all statements identical (32-37 per caption). 'In another class': the window's exact caption "
         "also occurs in a window of another class. 'Shared in class': it occurs at least twice in the "
         "class; 'across people': in at least two people of the class.",
         "",
@@ -643,8 +665,8 @@ def build_report(m: dict) -> str:
     lines += [
         "",
         "(a) exact overlap: share of A's windows whose exact caption occurs among B's windows (and B in A). "
-        "(b) slot overlap: mean over the 37 slots of sum_l min(p_A, p_B) (1 = same marginal level "
-        "distributions); NN: mean number of differing slots to the nearest window of another person "
+        "(b) slot overlap: mean over the 37 slots of sum_l min(p_A, p_B) over the 5 levels and "
+        "'undefined' (1 = same marginal level distributions); NN: mean number of differing slots to the nearest window of another person "
         f"(up to {NN_QUERIES} queries per class; equal-size reference sets of up to {NN_REFERENCE} "
         "windows per class, see the ref. column; within < between means the classes' captions are "
         "distinguishable locally). (c) balanced accuracy of "
@@ -697,7 +719,7 @@ def build_report(m: dict) -> str:
             f"{ss['min']:.3f}, median {ss['median']:.3f}, max {ss['max']:.3f}.",
             "",
             f"Flag rule: z >= {tp['z_threshold']} where z standardises a statement's similarity to one "
-            "prompt over all 173 statements (the statement is unusually close to that label prompt).",
+            f"prompt over all {tp['n_statements']} statements (the statement is unusually close to that label prompt).",
             "",
             "| statement | prompt | cosine | z |",
             "|---|---|---|---|",

@@ -25,6 +25,7 @@ from data_processing import (
     EVENT_STATEMENTS,
     LEVEL_NAMES,
     NUMERIC_TEMPLATES,
+    UNDEFINED_STATEMENTS,
     DataProcessing,
     load_split,
     percentile_tie_report,
@@ -58,24 +59,40 @@ def build_report(per_person: dict[str, np.ndarray], percentiles: np.ndarray | No
             f"| {name} | {100 * features[:, 34 + j].mean():.2f}% | "
             f"{100 * per.min():.1f}% / {100 * np.median(per):.1f}% / {100 * per.max():.1f}% |"
         )
+    undefined = cf.undefined_mask(features)
+    lines += [
+        "",
+        "## Undefined features",
+        "",
+        "| statement | features | share of windows (all) | min / median / max across people |",
+        "|---|---|---|---|",
+    ]
+    for name, cols in cf.UNDEFINED_FEATURE_GROUPS.items():
+        per = np.array([cf.undefined_mask(f)[name].mean() for f in per_person.values()])
+        lines.append(
+            f"| {UNDEFINED_STATEMENTS[name]} | {', '.join(map(str, cols))} | {100 * undefined[name].mean():.2f}% | "
+            f"{100 * per.min():.1f}% / {100 * np.median(per):.1f}% / {100 * per.max():.1f}% |"
+        )
     lines += [
         "",
         "## Numeric features",
         "",
+        "Over the windows where the feature is defined (undefined = NaN share of all windows). "
         "Quantiles " + ", ".join(f"q{q}" for q in QUANTILES) + "; zeros = share exactly 0; "
-        "mode share = share of windows at the most common value; distinct = number of distinct values.",
+        "mode share = share of defined windows at the most common value; distinct = number of distinct values.",
         "",
-        "| # | feature | " + " | ".join(f"q{q}" for q in QUANTILES) + " | zeros | mode share | distinct |",
-        "|---|---|" + "---|" * (len(QUANTILES) + 3),
+        "| # | feature | undefined | " + " | ".join(f"q{q}" for q in QUANTILES) + " | zeros | mode share | distinct |",
+        "|---|---|---|" + "---|" * (len(QUANTILES) + 3),
     ]
     for i, template in enumerate(NUMERIC_TEMPLATES):
         col = features[:, i]
-        qs = np.percentile(col, QUANTILES)
-        values, counts = np.unique(col, return_counts=True)
+        defined = col[~np.isnan(col)]
+        qs = np.percentile(defined, QUANTILES)
+        values, counts = np.unique(defined, return_counts=True)
         lines.append(
-            f"| {i} | {template.format(level='...')} | "
+            f"| {i} | {template.format(level='...')} | {100 * np.isnan(col).mean():.1f}% | "
             + " | ".join(f"{q:.4g}" for q in qs)
-            + f" | {100 * (col == 0).mean():.1f}% | {100 * counts.max() / n:.1f}% | {len(values)} |"
+            + f" | {100 * (defined == 0).mean():.1f}% | {100 * counts.max() / len(defined):.1f}% | {len(values)} |"
         )
     if percentiles is not None:
         dp = DataProcessing.__new__(DataProcessing)
@@ -86,11 +103,13 @@ def build_report(per_person: dict[str, np.ndarray], percentiles: np.ndarray | No
             "",
             "## Levels (fitted percentiles, training windows)",
             "",
+            "Shares of the windows where the feature is defined.",
+            "",
             "| # | feature | cuts | " + " | ".join(LEVEL_NAMES) + " | unreachable |",
             "|---|---|---|" + "---|" * (len(LEVEL_NAMES) + 1),
         ]
         for i, template in enumerate(NUMERIC_TEMPLATES):
-            share = np.bincount(levels[:, i], minlength=5) / n
+            share = np.bincount(levels[:, i][levels[:, i] >= 0], minlength=5) / max(int((levels[:, i] >= 0).sum()), 1)
             cuts = ", ".join(f"{c:.4g}" for c in percentiles[:, i])
             lines.append(
                 f"| {i} | {template.format(level='...')} | {cuts} | "

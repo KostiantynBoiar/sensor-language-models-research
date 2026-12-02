@@ -23,6 +23,7 @@ if __package__ in (None, ""):
 
 import numpy as np
 
+import caption_features as cf
 import feature_cache as fc
 import processed_cache as pc
 from data_processing import DataProcessing
@@ -67,12 +68,16 @@ def main() -> None:
         PERCENTILES_PATH,
         split_seed=split["seed"],
         extra_meta={
-            "fitted_on": "all windows of the training people (labelled and unlabelled)",
+            "fitted_on": "all windows of the training people (labelled and unlabelled); for features "
+                         "that can be undefined, the windows where they are defined (see nan_aware)",
             "n_labelled_windows": n_labelled,
             "n_unlabelled_windows": n_unlabelled,
             "split_method": split.get("method"),
             "feature_params_hash": fc.feature_params_hash(),
             "window_params_hash": pc.params_hash(),
+            "n_windows_undefined": {
+                name: int(mask.sum()) for name, mask in cf.undefined_mask(train_features).items()
+            },
             "git_commit": pc.git_commit(),
             "git_state": pc.git_state(),
         },
