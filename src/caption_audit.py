@@ -682,7 +682,7 @@ def audit_history(m: dict) -> list[str]:
         f"- **Text model.** The first audit run ({FIRST_RUN['date']}, results commit "
         f"`{FIRST_RUN['results_commit']}`) used `{FIRST_RUN['text_model']}` as the text model and flagged "
         f"{FIRST_RUN['n_flags']} statement-prompt pairs. The researcher adopted `{TEXT_MODEL}` afterwards "
-        "(2026-12-02), after seeing that result; it is the main model below"
+        "(2026-12-02), after that first run; it is the main model below"
         + (f" and flags {len(flags)} pairs, all for "
            + ", ".join(f"\"{st}\"" for st in flagged_statements) if flags else "")
         + ". The ViT-B/32 result is kept as the secondary cross-check.",
