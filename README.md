@@ -60,6 +60,30 @@ Project checklist for **Do Sensor-Language Models Learn More Than Their Caption 
 - [ ] Develop and evaluate a simplified model.
 - [ ] Compare model performance and computational cost.
 
+### 9a. Other datasets (secondary, after the main experiment, pre-registered)
+Both have labels annotated from video, not from the signal.
+
+- **WEAR** (Bock et al., IMWUT 2024; <https://mariusbock.github.io/wear/>; CC BY-NC-SA 4.0):
+  22 people, Bangle.js watches on both wrists and ankles, 50 Hz, ±8 g, 18 outdoor workout
+  activities plus NULL. Question: does the frozen CAPTURE-24 encoder still beat the rule
+  baseline on new people and new activities?
+  - [ ] Download the inertial data only (the full download with video is 164 GB).
+  - [ ] Loader: right-wrist watch, 50 Hz → 30 Hz with the same anti-aliasing resampler.
+  - [ ] Check axis orientation against CAPTURE-24 (gravity direction at rest), so pitch and roll mean the same.
+  - [ ] Add WEAR activity names (jogging, sit-ups, push-ups, stretches, …) to the label-word check.
+  - [ ] Captions with the CAPTURE-24 percentiles, nothing refitted.
+  - [ ] Linear probe and rule baseline, scored per person: on the 18 main people (leave-one-person-out), or the
+        4 new test people only. The official test set reuses 2 training people.
+- **HARTH** (Logacjov et al., Sensors 2021; <https://archive.ics.uci.edu/dataset/779/harth>):
+  22 people, Axivity AX3 on the thigh and lower back (no wrist), 50 Hz, ±8 g, free-living,
+  12 activities including sitting vs sitting in transport. Question: does the conclusion hold for
+  another sensor position? The wrist model cannot be applied, so the comparison is rerun inside HARTH.
+  - [ ] Confirm the licence on the UCI page and the units (g vs m/s²).
+  - [ ] Loader: thigh sensor, 50 Hz → 30 Hz; 10-s windows with majority labels.
+  - [ ] Add HARTH activity names (cycling, stairs, transport, shuffling, …) to the label-word check.
+  - [ ] Percentiles, captions, caption model and rule baseline, all fitted inside HARTH, with folds grouped by person.
+  - [ ] Audit check: can captions separate sitting from sitting in transport (as for sitting vs vehicle)?
+
 ## 10. Finalisation
 - [ ] Organise experiment results.
 - [ ] Document the implementation.
