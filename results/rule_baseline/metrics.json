@@ -1,0 +1,3264 @@
+{
+  "description": "Rule baseline: 4 readouts x 2 inputs, 4 pre-declared trials each, selected on validation people; selected candidate's best trial refitted with 5 seeds.",
+  "people": {
+    "n_train": 80,
+    "n_validation": 20,
+    "train_pids": [
+      "P001",
+      "P002",
+      "P003",
+      "P004",
+      "P005",
+      "P006",
+      "P007",
+      "P008",
+      "P009",
+      "P010",
+      "P011",
+      "P012",
+      "P013",
+      "P015",
+      "P016",
+      "P017",
+      "P021",
+      "P022",
+      "P023",
+      "P024",
+      "P025",
+      "P026",
+      "P027",
+      "P028",
+      "P029",
+      "P030",
+      "P031",
+      "P032",
+      "P033",
+      "P034",
+      "P035",
+      "P036",
+      "P037",
+      "P038",
+      "P039",
+      "P040",
+      "P041",
+      "P042",
+      "P043",
+      "P044",
+      "P045",
+      "P046",
+      "P047",
+      "P048",
+      "P049",
+      "P050",
+      "P051",
+      "P052",
+      "P053",
+      "P054",
+      "P057",
+      "P058",
+      "P059",
+      "P060",
+      "P063",
+      "P065",
+      "P066",
+      "P068",
+      "P071",
+      "P072",
+      "P073",
+      "P074",
+      "P075",
+      "P076",
+      "P077",
+      "P078",
+      "P079",
+      "P082",
+      "P084",
+      "P085",
+      "P086",
+      "P087",
+      "P088",
+      "P089",
+      "P090",
+      "P093",
+      "P094",
+      "P095",
+      "P096",
+      "P099"
+    ],
+    "validation_pids": [
+      "P014",
+      "P018",
+      "P019",
+      "P020",
+      "P055",
+      "P056",
+      "P061",
+      "P062",
+      "P064",
+      "P067",
+      "P069",
+      "P070",
+      "P080",
+      "P081",
+      "P083",
+      "P091",
+      "P092",
+      "P097",
+      "P098",
+      "P100"
+    ],
+    "test_people_read": false
+  },
+  "windows": {
+    "train": 499398,
+    "validation": 126916
+  },
+  "train_class_counts": {
+    "sleep": 183462,
+    "sitting": 183835,
+    "standing": 17336,
+    "household-chores": 33431,
+    "manual-work": 4051,
+    "walking": 32556,
+    "mixed-activity": 18061,
+    "vehicle": 19257,
+    "sports": 2194,
+    "bicycling": 5215
+  },
+  "validation_support": {
+    "sleep": {
+      "windows": 46391,
+      "people": 20
+    },
+    "sitting": {
+      "windows": 47925,
+      "people": 20
+    },
+    "standing": {
+      "windows": 4322,
+      "people": 20
+    },
+    "household-chores": {
+      "windows": 8265,
+      "people": 20
+    },
+    "manual-work": {
+      "windows": 1019,
+      "people": 3
+    },
+    "walking": {
+      "windows": 7970,
+      "people": 20
+    },
+    "mixed-activity": {
+      "windows": 4294,
+      "people": 17
+    },
+    "vehicle": {
+      "windows": 4847,
+      "people": 12
+    },
+    "sports": {
+      "windows": 535,
+      "people": 2
+    },
+    "bicycling": {
+      "windows": 1348,
+      "people": 6
+    }
+  },
+  "design": {
+    "inputs": {
+      "features": {
+        "columns": [
+          "feature_0",
+          "feature_1",
+          "feature_2",
+          "feature_3",
+          "feature_4",
+          "feature_5",
+          "feature_6",
+          "feature_7",
+          "feature_8",
+          "feature_9",
+          "feature_10",
+          "feature_11",
+          "feature_12",
+          "feature_13",
+          "feature_14",
+          "feature_15",
+          "feature_16",
+          "feature_17",
+          "feature_18",
+          "feature_19",
+          "feature_20",
+          "feature_21",
+          "feature_22",
+          "feature_23",
+          "feature_24",
+          "feature_25",
+          "feature_26",
+          "feature_27",
+          "feature_28",
+          "feature_29",
+          "feature_30",
+          "feature_31",
+          "feature_32",
+          "feature_33",
+          "feature_34",
+          "feature_35",
+          "feature_36",
+          "undefined_roll",
+          "undefined_no_rhythm"
+        ],
+        "imputation_median_from_training": {
+          "20": 37.83706283569336,
+          "21": 1.1671698093414307,
+          "22": -1.982810139656067,
+          "23": 1.9708685874938965,
+          "29": 9.936287096934393e-05,
+          "32": 2.0,
+          "33": 0.06192462518811226
+        }
+      },
+      "indicators": {
+        "n_columns": 175
+      },
+      "movement_only": {
+        "columns": [
+          "feature_12",
+          "feature_13",
+          "feature_14",
+          "feature_15",
+          "feature_27",
+          "feature_30",
+          "feature_31",
+          "feature_32",
+          "feature_33",
+          "feature_34",
+          "feature_36",
+          "undefined_no_rhythm"
+        ]
+      },
+      "time_only": {
+        "columns": [
+          "sin(2 pi hour/24)",
+          "cos(2 pi hour/24)"
+        ],
+        "hour_at": "window start + 5 s, local clock"
+      }
+    },
+    "candidates": [
+      "logreg/features",
+      "logreg/indicators",
+      "rff/features",
+      "rff/indicators",
+      "brf/features",
+      "brf/indicators",
+      "mlp/features",
+      "mlp/indicators"
+    ],
+    "trial_grids": {
+      "logreg": [
+        {
+          "C": 0.0001
+        },
+        {
+          "C": 0.001
+        },
+        {
+          "C": 0.01
+        },
+        {
+          "C": 1.0
+        }
+      ],
+      "rff": [
+        {
+          "bandwidth": 0.5,
+          "C": 0.001
+        },
+        {
+          "bandwidth": 0.5,
+          "C": 1.0
+        },
+        {
+          "bandwidth": 2.0,
+          "C": 0.001
+        },
+        {
+          "bandwidth": 2.0,
+          "C": 1.0
+        }
+      ],
+      "brf": [
+        {
+          "min_samples_leaf": 1,
+          "max_features": "sqrt"
+        },
+        {
+          "min_samples_leaf": 10,
+          "max_features": "sqrt"
+        },
+        {
+          "min_samples_leaf": 1,
+          "max_features": 0.3
+        },
+        {
+          "min_samples_leaf": 10,
+          "max_features": 0.3
+        }
+      ],
+      "mlp": [
+        {
+          "hidden": 128,
+          "weight_decay": 0.001
+        },
+        {
+          "hidden": 128,
+          "weight_decay": 0.1
+        },
+        {
+          "hidden": 512,
+          "weight_decay": 0.001
+        },
+        {
+          "hidden": 512,
+          "weight_decay": 0.1
+        }
+      ]
+    },
+    "tuning_seed": 0,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "selection": "highest validation macro-F1 of the best trial (tuning seed); first on ties",
+    "class_weight": "balanced",
+    "brf_fixed": {
+      "n_estimators": 3000,
+      "replacement": true,
+      "sampling_strategy": "not minority",
+      "bootstrap": true,
+      "max_features": "sqrt"
+    },
+    "rff_dim": 1024,
+    "mlp_fixed": {
+      "epochs": 20,
+      "batch": 1024,
+      "lr": 0.001,
+      "optimizer": "AdamW",
+      "activation": "ReLU"
+    },
+    "all_candidates_refitted_with_all_seeds": true,
+    "movement_features": [
+      12,
+      13,
+      14,
+      15,
+      27,
+      30,
+      31,
+      32,
+      33,
+      34,
+      36
+    ]
+  },
+  "candidates": {
+    "logreg/features": {
+      "readout": "logreg",
+      "input": "features",
+      "trials": [
+        {
+          "readout": "logreg",
+          "input": "features",
+          "params": {
+            "C": 0.0001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.3315317726784957,
+            "balanced_accuracy": 0.43720115129890713,
+            "cohen_kappa": 0.37912039639007855,
+            "accuracy": 0.5282076333953166,
+            "per_class_f1": {
+              "sleep": 0.8011097081025281,
+              "sitting": 0.38691620932814236,
+              "standing": 0.13322734499205088,
+              "household-chores": 0.4254968705391457,
+              "manual-work": 0.0887623116174202,
+              "walking": 0.16401043175891047,
+              "mixed-activity": 0.405252822778596,
+              "vehicle": 0.2988817788119708,
+              "sports": 0.09720407629997387,
+              "bicycling": 0.5144561725562184
+            }
+          },
+          "fit_seconds": 2.5,
+          "predict_seconds": 0.0,
+          "converged": true,
+          "n_iter": 70,
+          "from_cache": false
+        },
+        {
+          "readout": "logreg",
+          "input": "features",
+          "params": {
+            "C": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.33842855229878505,
+            "balanced_accuracy": 0.4408016653428021,
+            "cohen_kappa": 0.3867057446420711,
+            "accuracy": 0.5341958460714173,
+            "per_class_f1": {
+              "sleep": 0.805331599479844,
+              "sitting": 0.4069514844315713,
+              "standing": 0.1519223300970874,
+              "household-chores": 0.41635176915149436,
+              "manual-work": 0.09039979628214923,
+              "walking": 0.1871579715432324,
+              "mixed-activity": 0.36152036647270025,
+              "vehicle": 0.31644100580270795,
+              "sports": 0.08771537256656971,
+              "bicycling": 0.5604938271604938
+            }
+          },
+          "fit_seconds": 3.2,
+          "predict_seconds": 0.0,
+          "converged": true,
+          "n_iter": 104,
+          "from_cache": false
+        },
+        {
+          "readout": "logreg",
+          "input": "features",
+          "params": {
+            "C": 0.01
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.3426898609025586,
+            "balanced_accuracy": 0.44312381810109774,
+            "cohen_kappa": 0.39068234824647297,
+            "accuracy": 0.5374657253616565,
+            "per_class_f1": {
+              "sleep": 0.8066649920455496,
+              "sitting": 0.41511690302798004,
+              "standing": 0.1575842260518553,
+              "household-chores": 0.4095304672026098,
+              "manual-work": 0.09153556104537772,
+              "walking": 0.20704413731609453,
+              "mixed-activity": 0.3559975139838409,
+              "vehicle": 0.3229126463398945,
+              "sports": 0.08461705359080061,
+              "bicycling": 0.5758951084215834
+            }
+          },
+          "fit_seconds": 7.0,
+          "predict_seconds": 0.0,
+          "converged": true,
+          "n_iter": 228,
+          "from_cache": false
+        },
+        {
+          "readout": "logreg",
+          "input": "features",
+          "params": {
+            "C": 1.0
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.34302566172595494,
+            "balanced_accuracy": 0.4436172932804999,
+            "cohen_kappa": 0.391745089318722,
+            "accuracy": 0.5383088026726338,
+            "per_class_f1": {
+              "sleep": 0.8072524770915592,
+              "sitting": 0.4181420330216829,
+              "standing": 0.15791109729561703,
+              "household-chores": 0.40546243113351305,
+              "manual-work": 0.09293193717277487,
+              "walking": 0.2132365952928685,
+              "mixed-activity": 0.35730337078651686,
+              "vehicle": 0.32311548101021786,
+              "sports": 0.0844044558697515,
+              "bicycling": 0.5704967385850477
+            }
+          },
+          "fit_seconds": 12.0,
+          "predict_seconds": 0.0,
+          "converged": true,
+          "n_iter": 388,
+          "from_cache": false
+        }
+      ],
+      "best_trial": 3,
+      "best": {
+        "readout": "logreg",
+        "input": "features",
+        "params": {
+          "C": 1.0
+        },
+        "seed": 0,
+        "validation": {
+          "macro_f1": 0.34302566172595494,
+          "balanced_accuracy": 0.4436172932804999,
+          "cohen_kappa": 0.391745089318722,
+          "accuracy": 0.5383088026726338,
+          "per_class_f1": {
+            "sleep": 0.8072524770915592,
+            "sitting": 0.4181420330216829,
+            "standing": 0.15791109729561703,
+            "household-chores": 0.40546243113351305,
+            "manual-work": 0.09293193717277487,
+            "walking": 0.2132365952928685,
+            "mixed-activity": 0.35730337078651686,
+            "vehicle": 0.32311548101021786,
+            "sports": 0.0844044558697515,
+            "bicycling": 0.5704967385850477
+          }
+        },
+        "fit_seconds": 12.0,
+        "predict_seconds": 0.0,
+        "converged": true,
+        "n_iter": 388,
+        "from_cache": false
+      },
+      "seeds": {
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "macro_f1_per_seed": [
+          0.34302566172595494,
+          0.34302566172595494,
+          0.34302566172595494,
+          0.34302566172595494,
+          0.34302566172595494
+        ],
+        "macro_f1_mean": 0.34302566172595494,
+        "macro_f1_sd": 0.0,
+        "runs": [
+          {
+            "readout": "logreg",
+            "input": "features",
+            "params": {
+              "C": 1.0
+            },
+            "seed": 0,
+            "validation": {
+              "macro_f1": 0.34302566172595494,
+              "balanced_accuracy": 0.4436172932804999,
+              "cohen_kappa": 0.391745089318722,
+              "accuracy": 0.5383088026726338,
+              "per_class_f1": {
+                "sleep": 0.8072524770915592,
+                "sitting": 0.4181420330216829,
+                "standing": 0.15791109729561703,
+                "household-chores": 0.40546243113351305,
+                "manual-work": 0.09293193717277487,
+                "walking": 0.2132365952928685,
+                "mixed-activity": 0.35730337078651686,
+                "vehicle": 0.32311548101021786,
+                "sports": 0.0844044558697515,
+                "bicycling": 0.5704967385850477
+              }
+            },
+            "fit_seconds": 12.0,
+            "predict_seconds": 0.0,
+            "converged": true,
+            "n_iter": 388,
+            "from_cache": true
+          },
+          {
+            "readout": "logreg",
+            "input": "features",
+            "params": {
+              "C": 1.0
+            },
+            "seed": 1,
+            "validation": {
+              "macro_f1": 0.34302566172595494,
+              "balanced_accuracy": 0.4436172932804999,
+              "cohen_kappa": 0.391745089318722,
+              "accuracy": 0.5383088026726338,
+              "per_class_f1": {
+                "sleep": 0.8072524770915592,
+                "sitting": 0.4181420330216829,
+                "standing": 0.15791109729561703,
+                "household-chores": 0.40546243113351305,
+                "manual-work": 0.09293193717277487,
+                "walking": 0.2132365952928685,
+                "mixed-activity": 0.35730337078651686,
+                "vehicle": 0.32311548101021786,
+                "sports": 0.0844044558697515,
+                "bicycling": 0.5704967385850477
+              }
+            },
+            "fit_seconds": 12.2,
+            "predict_seconds": 0.0,
+            "converged": true,
+            "n_iter": 388,
+            "from_cache": false
+          },
+          {
+            "readout": "logreg",
+            "input": "features",
+            "params": {
+              "C": 1.0
+            },
+            "seed": 2,
+            "validation": {
+              "macro_f1": 0.34302566172595494,
+              "balanced_accuracy": 0.4436172932804999,
+              "cohen_kappa": 0.391745089318722,
+              "accuracy": 0.5383088026726338,
+              "per_class_f1": {
+                "sleep": 0.8072524770915592,
+                "sitting": 0.4181420330216829,
+                "standing": 0.15791109729561703,
+                "household-chores": 0.40546243113351305,
+                "manual-work": 0.09293193717277487,
+                "walking": 0.2132365952928685,
+                "mixed-activity": 0.35730337078651686,
+                "vehicle": 0.32311548101021786,
+                "sports": 0.0844044558697515,
+                "bicycling": 0.5704967385850477
+              }
+            },
+            "fit_seconds": 12.1,
+            "predict_seconds": 0.0,
+            "converged": true,
+            "n_iter": 388,
+            "from_cache": false
+          },
+          {
+            "readout": "logreg",
+            "input": "features",
+            "params": {
+              "C": 1.0
+            },
+            "seed": 3,
+            "validation": {
+              "macro_f1": 0.34302566172595494,
+              "balanced_accuracy": 0.4436172932804999,
+              "cohen_kappa": 0.391745089318722,
+              "accuracy": 0.5383088026726338,
+              "per_class_f1": {
+                "sleep": 0.8072524770915592,
+                "sitting": 0.4181420330216829,
+                "standing": 0.15791109729561703,
+                "household-chores": 0.40546243113351305,
+                "manual-work": 0.09293193717277487,
+                "walking": 0.2132365952928685,
+                "mixed-activity": 0.35730337078651686,
+                "vehicle": 0.32311548101021786,
+                "sports": 0.0844044558697515,
+                "bicycling": 0.5704967385850477
+              }
+            },
+            "fit_seconds": 12.1,
+            "predict_seconds": 0.0,
+            "converged": true,
+            "n_iter": 388,
+            "from_cache": false
+          },
+          {
+            "readout": "logreg",
+            "input": "features",
+            "params": {
+              "C": 1.0
+            },
+            "seed": 4,
+            "validation": {
+              "macro_f1": 0.34302566172595494,
+              "balanced_accuracy": 0.4436172932804999,
+              "cohen_kappa": 0.391745089318722,
+              "accuracy": 0.5383088026726338,
+              "per_class_f1": {
+                "sleep": 0.8072524770915592,
+                "sitting": 0.4181420330216829,
+                "standing": 0.15791109729561703,
+                "household-chores": 0.40546243113351305,
+                "manual-work": 0.09293193717277487,
+                "walking": 0.2132365952928685,
+                "mixed-activity": 0.35730337078651686,
+                "vehicle": 0.32311548101021786,
+                "sports": 0.0844044558697515,
+                "bicycling": 0.5704967385850477
+              }
+            },
+            "fit_seconds": 12.2,
+            "predict_seconds": 0.0,
+            "converged": true,
+            "n_iter": 388,
+            "from_cache": false
+          }
+        ],
+        "balanced_accuracy_mean": 0.4436172932804999,
+        "cohen_kappa_mean": 0.391745089318722,
+        "per_class_f1_mean": {
+          "sleep": 0.8072524770915592,
+          "sitting": 0.4181420330216829,
+          "standing": 0.15791109729561703,
+          "household-chores": 0.40546243113351305,
+          "manual-work": 0.09293193717277487,
+          "walking": 0.21323659529286848,
+          "mixed-activity": 0.35730337078651686,
+          "vehicle": 0.32311548101021786,
+          "sports": 0.0844044558697515,
+          "bicycling": 0.5704967385850477
+        }
+      }
+    },
+    "logreg/indicators": {
+      "readout": "logreg",
+      "input": "indicators",
+      "trials": [
+        {
+          "readout": "logreg",
+          "input": "indicators",
+          "params": {
+            "C": 0.0001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.3700508996524446,
+            "balanced_accuracy": 0.47419883034183546,
+            "cohen_kappa": 0.47805893138371225,
+            "accuracy": 0.6031312048914242,
+            "per_class_f1": {
+              "sleep": 0.8795677063827511,
+              "sitting": 0.6118277511961723,
+              "standing": 0.1686746987951807,
+              "household-chores": 0.37873244423462765,
+              "manual-work": 0.10633740708076099,
+              "walking": 0.21008849557522125,
+              "mixed-activity": 0.3428988326848249,
+              "vehicle": 0.37902769926512153,
+              "sports": 0.09096625445399287,
+              "bicycling": 0.532387706855792
+            }
+          },
+          "fit_seconds": 4.5,
+          "predict_seconds": 0.1,
+          "converged": true,
+          "n_iter": 104,
+          "from_cache": false
+        },
+        {
+          "readout": "logreg",
+          "input": "indicators",
+          "params": {
+            "C": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.37055307210096566,
+            "balanced_accuracy": 0.47578167137763466,
+            "cohen_kappa": 0.47703274545375374,
+            "accuracy": 0.6018074947209178,
+            "per_class_f1": {
+              "sleep": 0.8804149002560847,
+              "sitting": 0.6092463745954074,
+              "standing": 0.1697160021845986,
+              "household-chores": 0.3786558433806852,
+              "manual-work": 0.11037760760496435,
+              "walking": 0.22339413849744963,
+              "mixed-activity": 0.31408284023668637,
+              "vehicle": 0.3868249174801601,
+              "sports": 0.0884109916367981,
+              "bicycling": 0.5444071051368219
+            }
+          },
+          "fit_seconds": 6.4,
+          "predict_seconds": 0.0,
+          "converged": true,
+          "n_iter": 161,
+          "from_cache": false
+        },
+        {
+          "readout": "logreg",
+          "input": "indicators",
+          "params": {
+            "C": 0.01
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.37025690460569294,
+            "balanced_accuracy": 0.47487549703208953,
+            "cohen_kappa": 0.4759640169461756,
+            "accuracy": 0.6006650067761354,
+            "per_class_f1": {
+              "sleep": 0.8804048234280792,
+              "sitting": 0.6063013243764448,
+              "standing": 0.16773315180394827,
+              "household-chores": 0.38104344708061916,
+              "manual-work": 0.11000398565165405,
+              "walking": 0.22522367515485203,
+              "mixed-activity": 0.3149015932521087,
+              "vehicle": 0.38935692221286156,
+              "sports": 0.08440797186400938,
+              "bicycling": 0.5431921512323522
+            }
+          },
+          "fit_seconds": 7.9,
+          "predict_seconds": 0.0,
+          "converged": true,
+          "n_iter": 202,
+          "from_cache": false
+        },
+        {
+          "readout": "logreg",
+          "input": "indicators",
+          "params": {
+            "C": 1.0
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.37010705473979605,
+            "balanced_accuracy": 0.474914154611898,
+            "cohen_kappa": 0.47567485075514293,
+            "accuracy": 0.6003419584607141,
+            "per_class_f1": {
+              "sleep": 0.88037978771503,
+              "sitting": 0.605479487081144,
+              "standing": 0.16766712141882673,
+              "household-chores": 0.38124850514231046,
+              "manual-work": 0.109709124717758,
+              "walking": 0.22672621092408107,
+              "mixed-activity": 0.3131431244153414,
+              "vehicle": 0.38998386757382336,
+              "sports": 0.08362369337979095,
+              "bicycling": 0.5431096250298543
+            }
+          },
+          "fit_seconds": 8.7,
+          "predict_seconds": 0.1,
+          "converged": true,
+          "n_iter": 218,
+          "from_cache": false
+        }
+      ],
+      "best_trial": 1,
+      "best": {
+        "readout": "logreg",
+        "input": "indicators",
+        "params": {
+          "C": 0.001
+        },
+        "seed": 0,
+        "validation": {
+          "macro_f1": 0.37055307210096566,
+          "balanced_accuracy": 0.47578167137763466,
+          "cohen_kappa": 0.47703274545375374,
+          "accuracy": 0.6018074947209178,
+          "per_class_f1": {
+            "sleep": 0.8804149002560847,
+            "sitting": 0.6092463745954074,
+            "standing": 0.1697160021845986,
+            "household-chores": 0.3786558433806852,
+            "manual-work": 0.11037760760496435,
+            "walking": 0.22339413849744963,
+            "mixed-activity": 0.31408284023668637,
+            "vehicle": 0.3868249174801601,
+            "sports": 0.0884109916367981,
+            "bicycling": 0.5444071051368219
+          }
+        },
+        "fit_seconds": 6.4,
+        "predict_seconds": 0.0,
+        "converged": true,
+        "n_iter": 161,
+        "from_cache": false
+      },
+      "seeds": {
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "macro_f1_per_seed": [
+          0.37055307210096566,
+          0.37055307210096566,
+          0.37055307210096566,
+          0.37055307210096566,
+          0.37055307210096566
+        ],
+        "macro_f1_mean": 0.37055307210096566,
+        "macro_f1_sd": 0.0,
+        "runs": [
+          {
+            "readout": "logreg",
+            "input": "indicators",
+            "params": {
+              "C": 0.001
+            },
+            "seed": 0,
+            "validation": {
+              "macro_f1": 0.37055307210096566,
+              "balanced_accuracy": 0.47578167137763466,
+              "cohen_kappa": 0.47703274545375374,
+              "accuracy": 0.6018074947209178,
+              "per_class_f1": {
+                "sleep": 0.8804149002560847,
+                "sitting": 0.6092463745954074,
+                "standing": 0.1697160021845986,
+                "household-chores": 0.3786558433806852,
+                "manual-work": 0.11037760760496435,
+                "walking": 0.22339413849744963,
+                "mixed-activity": 0.31408284023668637,
+                "vehicle": 0.3868249174801601,
+                "sports": 0.0884109916367981,
+                "bicycling": 0.5444071051368219
+              }
+            },
+            "fit_seconds": 6.4,
+            "predict_seconds": 0.0,
+            "converged": true,
+            "n_iter": 161,
+            "from_cache": true
+          },
+          {
+            "readout": "logreg",
+            "input": "indicators",
+            "params": {
+              "C": 0.001
+            },
+            "seed": 1,
+            "validation": {
+              "macro_f1": 0.37055307210096566,
+              "balanced_accuracy": 0.47578167137763466,
+              "cohen_kappa": 0.47703274545375374,
+              "accuracy": 0.6018074947209178,
+              "per_class_f1": {
+                "sleep": 0.8804149002560847,
+                "sitting": 0.6092463745954074,
+                "standing": 0.1697160021845986,
+                "household-chores": 0.3786558433806852,
+                "manual-work": 0.11037760760496435,
+                "walking": 0.22339413849744963,
+                "mixed-activity": 0.31408284023668637,
+                "vehicle": 0.3868249174801601,
+                "sports": 0.0884109916367981,
+                "bicycling": 0.5444071051368219
+              }
+            },
+            "fit_seconds": 8.1,
+            "predict_seconds": 0.1,
+            "converged": true,
+            "n_iter": 161,
+            "from_cache": false
+          },
+          {
+            "readout": "logreg",
+            "input": "indicators",
+            "params": {
+              "C": 0.001
+            },
+            "seed": 2,
+            "validation": {
+              "macro_f1": 0.37055307210096566,
+              "balanced_accuracy": 0.47578167137763466,
+              "cohen_kappa": 0.47703274545375374,
+              "accuracy": 0.6018074947209178,
+              "per_class_f1": {
+                "sleep": 0.8804149002560847,
+                "sitting": 0.6092463745954074,
+                "standing": 0.1697160021845986,
+                "household-chores": 0.3786558433806852,
+                "manual-work": 0.11037760760496435,
+                "walking": 0.22339413849744963,
+                "mixed-activity": 0.31408284023668637,
+                "vehicle": 0.3868249174801601,
+                "sports": 0.0884109916367981,
+                "bicycling": 0.5444071051368219
+              }
+            },
+            "fit_seconds": 7.2,
+            "predict_seconds": 0.1,
+            "converged": true,
+            "n_iter": 161,
+            "from_cache": false
+          },
+          {
+            "readout": "logreg",
+            "input": "indicators",
+            "params": {
+              "C": 0.001
+            },
+            "seed": 3,
+            "validation": {
+              "macro_f1": 0.37055307210096566,
+              "balanced_accuracy": 0.47578167137763466,
+              "cohen_kappa": 0.47703274545375374,
+              "accuracy": 0.6018074947209178,
+              "per_class_f1": {
+                "sleep": 0.8804149002560847,
+                "sitting": 0.6092463745954074,
+                "standing": 0.1697160021845986,
+                "household-chores": 0.3786558433806852,
+                "manual-work": 0.11037760760496435,
+                "walking": 0.22339413849744963,
+                "mixed-activity": 0.31408284023668637,
+                "vehicle": 0.3868249174801601,
+                "sports": 0.0884109916367981,
+                "bicycling": 0.5444071051368219
+              }
+            },
+            "fit_seconds": 7.0,
+            "predict_seconds": 0.1,
+            "converged": true,
+            "n_iter": 161,
+            "from_cache": false
+          },
+          {
+            "readout": "logreg",
+            "input": "indicators",
+            "params": {
+              "C": 0.001
+            },
+            "seed": 4,
+            "validation": {
+              "macro_f1": 0.37055307210096566,
+              "balanced_accuracy": 0.47578167137763466,
+              "cohen_kappa": 0.47703274545375374,
+              "accuracy": 0.6018074947209178,
+              "per_class_f1": {
+                "sleep": 0.8804149002560847,
+                "sitting": 0.6092463745954074,
+                "standing": 0.1697160021845986,
+                "household-chores": 0.3786558433806852,
+                "manual-work": 0.11037760760496435,
+                "walking": 0.22339413849744963,
+                "mixed-activity": 0.31408284023668637,
+                "vehicle": 0.3868249174801601,
+                "sports": 0.0884109916367981,
+                "bicycling": 0.5444071051368219
+              }
+            },
+            "fit_seconds": 6.7,
+            "predict_seconds": 0.1,
+            "converged": true,
+            "n_iter": 161,
+            "from_cache": false
+          }
+        ],
+        "balanced_accuracy_mean": 0.47578167137763466,
+        "cohen_kappa_mean": 0.47703274545375374,
+        "per_class_f1_mean": {
+          "sleep": 0.8804149002560846,
+          "sitting": 0.6092463745954074,
+          "standing": 0.1697160021845986,
+          "household-chores": 0.3786558433806852,
+          "manual-work": 0.11037760760496433,
+          "walking": 0.22339413849744966,
+          "mixed-activity": 0.31408284023668637,
+          "vehicle": 0.3868249174801601,
+          "sports": 0.0884109916367981,
+          "bicycling": 0.5444071051368219
+        }
+      }
+    },
+    "rff/features": {
+      "readout": "rff",
+      "input": "features",
+      "trials": [
+        {
+          "readout": "rff",
+          "input": "features",
+          "params": {
+            "bandwidth": 0.5,
+            "C": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.31053514296206514,
+            "balanced_accuracy": 0.41884612380417163,
+            "cohen_kappa": 0.35386897279577323,
+            "accuracy": 0.5009533864918528,
+            "per_class_f1": {
+              "sleep": 0.8038502673796791,
+              "sitting": 0.33211636627955,
+              "standing": 0.12851908124050407,
+              "household-chores": 0.33209147704476416,
+              "manual-work": 0.06923714759535655,
+              "walking": 0.2020097532141274,
+              "mixed-activity": 0.3167904129217142,
+              "vehicle": 0.3558574329528745,
+              "sports": 0.06694560669456066,
+              "bicycling": 0.49793388429752067
+            }
+          },
+          "fit_seconds": 4.4,
+          "predict_seconds": 0.6,
+          "converged": true,
+          "n_iter": 23,
+          "from_cache": false
+        },
+        {
+          "readout": "rff",
+          "input": "features",
+          "params": {
+            "bandwidth": 0.5,
+            "C": 1.0
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.364189249477911,
+            "balanced_accuracy": 0.4369201494127074,
+            "cohen_kappa": 0.44896394132368234,
+            "accuracy": 0.5822827697059473,
+            "per_class_f1": {
+              "sleep": 0.8433304034189071,
+              "sitting": 0.5630172296838963,
+              "standing": 0.1538250992199261,
+              "household-chores": 0.363076164653685,
+              "manual-work": 0.09577298255985811,
+              "walking": 0.24486353879178166,
+              "mixed-activity": 0.2688307235112584,
+              "vehicle": 0.46598280283602356,
+              "sports": 0.046511627906976744,
+              "bicycling": 0.5966819221967964
+            }
+          },
+          "fit_seconds": 26.6,
+          "predict_seconds": 0.6,
+          "converged": true,
+          "n_iter": 256,
+          "from_cache": false
+        },
+        {
+          "readout": "rff",
+          "input": "features",
+          "params": {
+            "bandwidth": 2.0,
+            "C": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.31003005094093067,
+            "balanced_accuracy": 0.42756471747054914,
+            "cohen_kappa": 0.35420967578858964,
+            "accuracy": 0.5127879857543572,
+            "per_class_f1": {
+              "sleep": 0.7818466849855562,
+              "sitting": 0.33294513245304685,
+              "standing": 0.0730050933786078,
+              "household-chores": 0.37678738145545676,
+              "manual-work": 0.08355256234873198,
+              "walking": 0.13146308999692843,
+              "mixed-activity": 0.4231004527101431,
+              "vehicle": 0.29962307544879574,
+              "sports": 0.19152542372881357,
+              "bicycling": 0.4064516129032258
+            }
+          },
+          "fit_seconds": 3.8,
+          "predict_seconds": 0.3,
+          "converged": true,
+          "n_iter": 26,
+          "from_cache": false
+        },
+        {
+          "readout": "rff",
+          "input": "features",
+          "params": {
+            "bandwidth": 2.0,
+            "C": 1.0
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.37682530585260965,
+            "balanced_accuracy": 0.47036906084523994,
+            "cohen_kappa": 0.4307345205268853,
+            "accuracy": 0.5703930158530052,
+            "per_class_f1": {
+              "sleep": 0.8210658331037235,
+              "sitting": 0.4939486286460601,
+              "standing": 0.16655533288799823,
+              "household-chores": 0.41983784103687044,
+              "manual-work": 0.11317278589288064,
+              "walking": 0.2594258607998691,
+              "mixed-activity": 0.3225367446924333,
+              "vehicle": 0.41336961830995744,
+              "sports": 0.09344522567475617,
+              "bicycling": 0.6648951874815471
+            }
+          },
+          "fit_seconds": 38.1,
+          "predict_seconds": 0.5,
+          "converged": true,
+          "n_iter": 380,
+          "from_cache": false
+        }
+      ],
+      "best_trial": 3,
+      "best": {
+        "readout": "rff",
+        "input": "features",
+        "params": {
+          "bandwidth": 2.0,
+          "C": 1.0
+        },
+        "seed": 0,
+        "validation": {
+          "macro_f1": 0.37682530585260965,
+          "balanced_accuracy": 0.47036906084523994,
+          "cohen_kappa": 0.4307345205268853,
+          "accuracy": 0.5703930158530052,
+          "per_class_f1": {
+            "sleep": 0.8210658331037235,
+            "sitting": 0.4939486286460601,
+            "standing": 0.16655533288799823,
+            "household-chores": 0.41983784103687044,
+            "manual-work": 0.11317278589288064,
+            "walking": 0.2594258607998691,
+            "mixed-activity": 0.3225367446924333,
+            "vehicle": 0.41336961830995744,
+            "sports": 0.09344522567475617,
+            "bicycling": 0.6648951874815471
+          }
+        },
+        "fit_seconds": 38.1,
+        "predict_seconds": 0.5,
+        "converged": true,
+        "n_iter": 380,
+        "from_cache": false
+      },
+      "seeds": {
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "macro_f1_per_seed": [
+          0.37682530585260965,
+          0.3797155359134581,
+          0.3774314927179733,
+          0.376964627014046,
+          0.3738518847321623
+        ],
+        "macro_f1_mean": 0.37695776924604985,
+        "macro_f1_sd": 0.0020912796987077806,
+        "runs": [
+          {
+            "readout": "rff",
+            "input": "features",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 0,
+            "validation": {
+              "macro_f1": 0.37682530585260965,
+              "balanced_accuracy": 0.47036906084523994,
+              "cohen_kappa": 0.4307345205268853,
+              "accuracy": 0.5703930158530052,
+              "per_class_f1": {
+                "sleep": 0.8210658331037235,
+                "sitting": 0.4939486286460601,
+                "standing": 0.16655533288799823,
+                "household-chores": 0.41983784103687044,
+                "manual-work": 0.11317278589288064,
+                "walking": 0.2594258607998691,
+                "mixed-activity": 0.3225367446924333,
+                "vehicle": 0.41336961830995744,
+                "sports": 0.09344522567475617,
+                "bicycling": 0.6648951874815471
+              }
+            },
+            "fit_seconds": 38.1,
+            "predict_seconds": 0.5,
+            "converged": true,
+            "n_iter": 380,
+            "from_cache": true
+          },
+          {
+            "readout": "rff",
+            "input": "features",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 1,
+            "validation": {
+              "macro_f1": 0.3797155359134581,
+              "balanced_accuracy": 0.4714168437235834,
+              "cohen_kappa": 0.43665987082864455,
+              "accuracy": 0.5752702574931451,
+              "per_class_f1": {
+                "sleep": 0.824211781540663,
+                "sitting": 0.5041199902213147,
+                "standing": 0.16412747479208067,
+                "household-chores": 0.42128707068339,
+                "manual-work": 0.11452438695769335,
+                "walking": 0.2631837536849001,
+                "mixed-activity": 0.3145527369826435,
+                "vehicle": 0.43048694424841216,
+                "sports": 0.09637976504435387,
+                "bicycling": 0.6642814549791294
+              }
+            },
+            "fit_seconds": 46.7,
+            "predict_seconds": 0.5,
+            "converged": true,
+            "n_iter": 413,
+            "from_cache": false
+          },
+          {
+            "readout": "rff",
+            "input": "features",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 2,
+            "validation": {
+              "macro_f1": 0.3774314927179733,
+              "balanced_accuracy": 0.47425489393394615,
+              "cohen_kappa": 0.4298117999614004,
+              "accuracy": 0.5695814554508494,
+              "per_class_f1": {
+                "sleep": 0.8195404268281075,
+                "sitting": 0.4946828547419663,
+                "standing": 0.16237942122186494,
+                "household-chores": 0.4156844162767281,
+                "manual-work": 0.11645299145299146,
+                "walking": 0.25762207717094937,
+                "mixed-activity": 0.3263226649248857,
+                "vehicle": 0.4146410004215259,
+                "sports": 0.10286246218291832,
+                "bicycling": 0.664126611957796
+              }
+            },
+            "fit_seconds": 38.1,
+            "predict_seconds": 0.7,
+            "converged": true,
+            "n_iter": 375,
+            "from_cache": false
+          },
+          {
+            "readout": "rff",
+            "input": "features",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 3,
+            "validation": {
+              "macro_f1": 0.376964627014046,
+              "balanced_accuracy": 0.47242565070183523,
+              "cohen_kappa": 0.4310605949574263,
+              "accuracy": 0.5708972863941505,
+              "per_class_f1": {
+                "sleep": 0.8211192759974523,
+                "sitting": 0.49452282758121696,
+                "standing": 0.16362696596027468,
+                "household-chores": 0.41977480647431387,
+                "manual-work": 0.11742372881355932,
+                "walking": 0.2557603686635945,
+                "mixed-activity": 0.32842161157573346,
+                "vehicle": 0.4149289602035767,
+                "sports": 0.10025527964724994,
+                "bicycling": 0.6538124452234881
+              }
+            },
+            "fit_seconds": 41.5,
+            "predict_seconds": 0.6,
+            "converged": true,
+            "n_iter": 419,
+            "from_cache": false
+          },
+          {
+            "readout": "rff",
+            "input": "features",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 4,
+            "validation": {
+              "macro_f1": 0.3738518847321623,
+              "balanced_accuracy": 0.46801003308226496,
+              "cohen_kappa": 0.4293973481942218,
+              "accuracy": 0.5693608370890983,
+              "per_class_f1": {
+                "sleep": 0.8216451445059363,
+                "sitting": 0.4884818207049681,
+                "standing": 0.16295315832046475,
+                "household-chores": 0.4197356828193833,
+                "manual-work": 0.11819762000267416,
+                "walking": 0.258085918062697,
+                "mixed-activity": 0.3205882352941177,
+                "vehicle": 0.4127611518915867,
+                "sports": 0.08890904967112724,
+                "bicycling": 0.6471610660486674
+              }
+            },
+            "fit_seconds": 35.6,
+            "predict_seconds": 0.5,
+            "converged": true,
+            "n_iter": 351,
+            "from_cache": false
+          }
+        ],
+        "balanced_accuracy_mean": 0.47129529645737395,
+        "cohen_kappa_mean": 0.4315328268937157,
+        "per_class_f1_mean": {
+          "sleep": 0.8215164923951764,
+          "sitting": 0.49515122437910525,
+          "standing": 0.16392847063653665,
+          "household-chores": 0.4192639634581371,
+          "manual-work": 0.11595430262395981,
+          "walking": 0.25881559567640205,
+          "mixed-activity": 0.3224843986939627,
+          "vehicle": 0.41723753501501176,
+          "sports": 0.09637035644408111,
+          "bicycling": 0.6588553531381256
+        }
+      }
+    },
+    "rff/indicators": {
+      "readout": "rff",
+      "input": "indicators",
+      "trials": [
+        {
+          "readout": "rff",
+          "input": "indicators",
+          "params": {
+            "bandwidth": 0.5,
+            "C": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.32417183906937996,
+            "balanced_accuracy": 0.4272791699121594,
+            "cohen_kappa": 0.4397259537382028,
+            "accuracy": 0.5776497841091746,
+            "per_class_f1": {
+              "sleep": 0.8601176267433238,
+              "sitting": 0.5593796081735833,
+              "standing": 0.12273222960245861,
+              "household-chores": 0.36896845694799657,
+              "manual-work": 0.10418933623503808,
+              "walking": 0.10459987397605545,
+              "mixed-activity": 0.3519526627218935,
+              "vehicle": 0.25551062254371476,
+              "sports": 0.09634015069967707,
+              "bicycling": 0.4179278230500582
+            }
+          },
+          "fit_seconds": 4.7,
+          "predict_seconds": 0.3,
+          "converged": true,
+          "n_iter": 15,
+          "from_cache": false
+        },
+        {
+          "readout": "rff",
+          "input": "indicators",
+          "params": {
+            "bandwidth": 0.5,
+            "C": 1.0
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.3357582570991586,
+            "balanced_accuracy": 0.4187180999990643,
+            "cohen_kappa": 0.4461204156373394,
+            "accuracy": 0.5751520690850641,
+            "per_class_f1": {
+              "sleep": 0.8735691706853955,
+              "sitting": 0.5749947720618988,
+              "standing": 0.15427226145963163,
+              "household-chores": 0.356380397865114,
+              "manual-work": 0.09511713237369461,
+              "walking": 0.23577981651376148,
+              "mixed-activity": 0.19058321159680863,
+              "vehicle": 0.3407103100980652,
+              "sports": 0.04275444570563754,
+              "bicycling": 0.4934210526315789
+            }
+          },
+          "fit_seconds": 16.0,
+          "predict_seconds": 0.4,
+          "converged": true,
+          "n_iter": 140,
+          "from_cache": false
+        },
+        {
+          "readout": "rff",
+          "input": "indicators",
+          "params": {
+            "bandwidth": 2.0,
+            "C": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.31511628302282896,
+            "balanced_accuracy": 0.42342273944399283,
+            "cohen_kappa": 0.42591073188286965,
+            "accuracy": 0.5660673201172429,
+            "per_class_f1": {
+              "sleep": 0.8511060213966308,
+              "sitting": 0.5252222664999382,
+              "standing": 0.0904956798544793,
+              "household-chores": 0.3662969808995687,
+              "manual-work": 0.09451838484096549,
+              "walking": 0.12777777777777777,
+              "mixed-activity": 0.330772235968225,
+              "vehicle": 0.26461791097296344,
+              "sports": 0.1205699671172817,
+              "bicycling": 0.37978560490045943
+            }
+          },
+          "fit_seconds": 4.5,
+          "predict_seconds": 0.4,
+          "converged": true,
+          "n_iter": 22,
+          "from_cache": false
+        },
+        {
+          "readout": "rff",
+          "input": "indicators",
+          "params": {
+            "bandwidth": 2.0,
+            "C": 1.0
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.3694923624707939,
+            "balanced_accuracy": 0.46702901677720565,
+            "cohen_kappa": 0.47928814147735255,
+            "accuracy": 0.6041239875193041,
+            "per_class_f1": {
+              "sleep": 0.8805382732556258,
+              "sitting": 0.6175908463807005,
+              "standing": 0.16886930983847284,
+              "household-chores": 0.37881656804733727,
+              "manual-work": 0.1068264721208963,
+              "walking": 0.24065843621399177,
+              "mixed-activity": 0.23793461338868707,
+              "vehicle": 0.4125566995464036,
+              "sports": 0.08381742738589211,
+              "bicycling": 0.5673149785299318
+            }
+          },
+          "fit_seconds": 30.5,
+          "predict_seconds": 0.6,
+          "converged": true,
+          "n_iter": 296,
+          "from_cache": false
+        }
+      ],
+      "best_trial": 3,
+      "best": {
+        "readout": "rff",
+        "input": "indicators",
+        "params": {
+          "bandwidth": 2.0,
+          "C": 1.0
+        },
+        "seed": 0,
+        "validation": {
+          "macro_f1": 0.3694923624707939,
+          "balanced_accuracy": 0.46702901677720565,
+          "cohen_kappa": 0.47928814147735255,
+          "accuracy": 0.6041239875193041,
+          "per_class_f1": {
+            "sleep": 0.8805382732556258,
+            "sitting": 0.6175908463807005,
+            "standing": 0.16886930983847284,
+            "household-chores": 0.37881656804733727,
+            "manual-work": 0.1068264721208963,
+            "walking": 0.24065843621399177,
+            "mixed-activity": 0.23793461338868707,
+            "vehicle": 0.4125566995464036,
+            "sports": 0.08381742738589211,
+            "bicycling": 0.5673149785299318
+          }
+        },
+        "fit_seconds": 30.5,
+        "predict_seconds": 0.6,
+        "converged": true,
+        "n_iter": 296,
+        "from_cache": false
+      },
+      "seeds": {
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "macro_f1_per_seed": [
+          0.3694923624707939,
+          0.3734891565097381,
+          0.36937688659439066,
+          0.37082875945572197,
+          0.3736073437745751
+        ],
+        "macro_f1_mean": 0.37135890176104397,
+        "macro_f1_sd": 0.0020788747370469886,
+        "runs": [
+          {
+            "readout": "rff",
+            "input": "indicators",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 0,
+            "validation": {
+              "macro_f1": 0.3694923624707939,
+              "balanced_accuracy": 0.46702901677720565,
+              "cohen_kappa": 0.47928814147735255,
+              "accuracy": 0.6041239875193041,
+              "per_class_f1": {
+                "sleep": 0.8805382732556258,
+                "sitting": 0.6175908463807005,
+                "standing": 0.16886930983847284,
+                "household-chores": 0.37881656804733727,
+                "manual-work": 0.1068264721208963,
+                "walking": 0.24065843621399177,
+                "mixed-activity": 0.23793461338868707,
+                "vehicle": 0.4125566995464036,
+                "sports": 0.08381742738589211,
+                "bicycling": 0.5673149785299318
+              }
+            },
+            "fit_seconds": 30.5,
+            "predict_seconds": 0.6,
+            "converged": true,
+            "n_iter": 296,
+            "from_cache": true
+          },
+          {
+            "readout": "rff",
+            "input": "indicators",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 1,
+            "validation": {
+              "macro_f1": 0.3734891565097381,
+              "balanced_accuracy": 0.471840252433139,
+              "cohen_kappa": 0.4791515075749223,
+              "accuracy": 0.6034069778436131,
+              "per_class_f1": {
+                "sleep": 0.8805885073294544,
+                "sitting": 0.6120552072826628,
+                "standing": 0.16666666666666666,
+                "household-chores": 0.38349803548041433,
+                "manual-work": 0.10752125572269457,
+                "walking": 0.26334805299076675,
+                "mixed-activity": 0.2596026490066225,
+                "vehicle": 0.40492855059784194,
+                "sports": 0.08782936010037641,
+                "bicycling": 0.5688532799198798
+              }
+            },
+            "fit_seconds": 34.2,
+            "predict_seconds": 0.7,
+            "converged": true,
+            "n_iter": 328,
+            "from_cache": false
+          },
+          {
+            "readout": "rff",
+            "input": "indicators",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 2,
+            "validation": {
+              "macro_f1": 0.36937688659439066,
+              "balanced_accuracy": 0.46547280018314663,
+              "cohen_kappa": 0.47847709401281135,
+              "accuracy": 0.6031469633458351,
+              "per_class_f1": {
+                "sleep": 0.88081191557286,
+                "sitting": 0.6145404663923183,
+                "standing": 0.16932049013826092,
+                "household-chores": 0.3839943426247864,
+                "manual-work": 0.10376986733219493,
+                "walking": 0.2567785668173015,
+                "mixed-activity": 0.2390333596007355,
+                "vehicle": 0.39763381907372675,
+                "sports": 0.08664105847204438,
+                "bicycling": 0.5612449799196787
+              }
+            },
+            "fit_seconds": 38.4,
+            "predict_seconds": 0.7,
+            "converged": true,
+            "n_iter": 374,
+            "from_cache": false
+          },
+          {
+            "readout": "rff",
+            "input": "indicators",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 3,
+            "validation": {
+              "macro_f1": 0.37082875945572197,
+              "balanced_accuracy": 0.4697624862221822,
+              "cohen_kappa": 0.47705175102995545,
+              "accuracy": 0.6017680985848908,
+              "per_class_f1": {
+                "sleep": 0.8804635832920445,
+                "sitting": 0.6094429356488034,
+                "standing": 0.17311954112892713,
+                "household-chores": 0.3782497471592599,
+                "manual-work": 0.10671081115497262,
+                "walking": 0.263229963753524,
+                "mixed-activity": 0.2505347593582888,
+                "vehicle": 0.3953008187967248,
+                "sports": 0.08923543426467404,
+                "bicycling": 0.562
+              }
+            },
+            "fit_seconds": 34.8,
+            "predict_seconds": 0.7,
+            "converged": true,
+            "n_iter": 328,
+            "from_cache": false
+          },
+          {
+            "readout": "rff",
+            "input": "indicators",
+            "params": {
+              "bandwidth": 2.0,
+              "C": 1.0
+            },
+            "seed": 4,
+            "validation": {
+              "macro_f1": 0.3736073437745751,
+              "balanced_accuracy": 0.47114190983170756,
+              "cohen_kappa": 0.48021319019181985,
+              "accuracy": 0.6045258281067792,
+              "per_class_f1": {
+                "sleep": 0.8807567031212925,
+                "sitting": 0.6159702572041265,
+                "standing": 0.1672316384180791,
+                "household-chores": 0.38301694712258216,
+                "manual-work": 0.10250540506168129,
+                "walking": 0.2606310013717421,
+                "mixed-activity": 0.2563969346668398,
+                "vehicle": 0.4022529587908171,
+                "sports": 0.09244596618874384,
+                "bicycling": 0.5748656257998465
+              }
+            },
+            "fit_seconds": 34.5,
+            "predict_seconds": 0.5,
+            "converged": true,
+            "n_iter": 334,
+            "from_cache": false
+          }
+        ],
+        "balanced_accuracy_mean": 0.4690492930894762,
+        "cohen_kappa_mean": 0.4788363368573723,
+        "per_class_f1_mean": {
+          "sleep": 0.8806317965142554,
+          "sitting": 0.6139199425817223,
+          "standing": 0.16904152923808133,
+          "household-chores": 0.381515128086876,
+          "manual-work": 0.10546676227848792,
+          "walking": 0.2569292042294652,
+          "mixed-activity": 0.24870046320423472,
+          "vehicle": 0.4025345693611029,
+          "sports": 0.08799384928234616,
+          "bicycling": 0.5668557728338675
+        }
+      }
+    },
+    "brf/features": {
+      "readout": "brf",
+      "input": "features",
+      "trials": [
+        {
+          "readout": "brf",
+          "input": "features",
+          "params": {
+            "min_samples_leaf": 1,
+            "max_features": "sqrt"
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.41870981237773586,
+            "balanced_accuracy": 0.500683053567241,
+            "cohen_kappa": 0.5174537341942302,
+            "accuracy": 0.6374609978253333,
+            "per_class_f1": {
+              "sleep": 0.8839207453658114,
+              "sitting": 0.6615620214395099,
+              "standing": 0.18901939360830375,
+              "household-chores": 0.4101104406239326,
+              "manual-work": 0.11707317073170732,
+              "walking": 0.28547439126784213,
+              "mixed-activity": 0.30218579234972676,
+              "vehicle": 0.4816074188562597,
+              "sports": 0.13160919540229885,
+              "bicycling": 0.7245355541319667
+            }
+          },
+          "fit_seconds": 90.8,
+          "predict_seconds": 6.1,
+          "from_cache": false
+        },
+        {
+          "readout": "brf",
+          "input": "features",
+          "params": {
+            "min_samples_leaf": 10,
+            "max_features": "sqrt"
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.4126294469382882,
+            "balanced_accuracy": 0.4990536264992075,
+            "cohen_kappa": 0.5077919466370389,
+            "accuracy": 0.6292902392133379,
+            "per_class_f1": {
+              "sleep": 0.8815487540803465,
+              "sitting": 0.6488532730267201,
+              "standing": 0.18720268006700166,
+              "household-chores": 0.4030453339485523,
+              "manual-work": 0.11032893894790734,
+              "walking": 0.2665801848548727,
+              "mixed-activity": 0.335340815767862,
+              "vehicle": 0.45883610814113335,
+              "sports": 0.13011254460609387,
+              "bicycling": 0.704445835942392
+            }
+          },
+          "fit_seconds": 63.0,
+          "predict_seconds": 2.1,
+          "from_cache": false
+        },
+        {
+          "readout": "brf",
+          "input": "features",
+          "params": {
+            "min_samples_leaf": 1,
+            "max_features": 0.3
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.4167113721293507,
+            "balanced_accuracy": 0.4990320754091074,
+            "cohen_kappa": 0.5162700029819849,
+            "accuracy": 0.6364209398342211,
+            "per_class_f1": {
+              "sleep": 0.8846024569278643,
+              "sitting": 0.6612419388139278,
+              "standing": 0.18832997987927566,
+              "household-chores": 0.40953748922723354,
+              "manual-work": 0.11862673484295105,
+              "walking": 0.2837612030988911,
+              "mixed-activity": 0.28399781540142,
+              "vehicle": 0.4797292099392261,
+              "sports": 0.13253697383390217,
+              "bicycling": 0.7247499193288157
+            }
+          },
+          "fit_seconds": 82.2,
+          "predict_seconds": 3.8,
+          "from_cache": false
+        },
+        {
+          "readout": "brf",
+          "input": "features",
+          "params": {
+            "min_samples_leaf": 10,
+            "max_features": 0.3
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.41002177821831143,
+            "balanced_accuracy": 0.4953960685236323,
+            "cohen_kappa": 0.506586340830915,
+            "accuracy": 0.6283920073119228,
+            "per_class_f1": {
+              "sleep": 0.8817571954122484,
+              "sitting": 0.64967326659977,
+              "standing": 0.18027796161482462,
+              "household-chores": 0.40447881796144525,
+              "manual-work": 0.1114658153764299,
+              "walking": 0.26785572099689464,
+              "mixed-activity": 0.3082447175804447,
+              "vehicle": 0.46035259100969245,
+              "sports": 0.1299342105263158,
+              "bicycling": 0.7061774851050486
+            }
+          },
+          "fit_seconds": 70.9,
+          "predict_seconds": 1.9,
+          "from_cache": false
+        }
+      ],
+      "best_trial": 0,
+      "best": {
+        "readout": "brf",
+        "input": "features",
+        "params": {
+          "min_samples_leaf": 1,
+          "max_features": "sqrt"
+        },
+        "seed": 0,
+        "validation": {
+          "macro_f1": 0.41870981237773586,
+          "balanced_accuracy": 0.500683053567241,
+          "cohen_kappa": 0.5174537341942302,
+          "accuracy": 0.6374609978253333,
+          "per_class_f1": {
+            "sleep": 0.8839207453658114,
+            "sitting": 0.6615620214395099,
+            "standing": 0.18901939360830375,
+            "household-chores": 0.4101104406239326,
+            "manual-work": 0.11707317073170732,
+            "walking": 0.28547439126784213,
+            "mixed-activity": 0.30218579234972676,
+            "vehicle": 0.4816074188562597,
+            "sports": 0.13160919540229885,
+            "bicycling": 0.7245355541319667
+          }
+        },
+        "fit_seconds": 90.8,
+        "predict_seconds": 6.1,
+        "from_cache": false
+      },
+      "seeds": {
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "macro_f1_per_seed": [
+          0.41870981237773586,
+          0.4193878291779978,
+          0.4201137688837478,
+          0.42081739666952006,
+          0.41924635526739723
+        ],
+        "macro_f1_mean": 0.41965503247527974,
+        "macro_f1_sd": 0.0008205768257189554,
+        "runs": [
+          {
+            "readout": "brf",
+            "input": "features",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": "sqrt"
+            },
+            "seed": 0,
+            "validation": {
+              "macro_f1": 0.41870981237773586,
+              "balanced_accuracy": 0.500683053567241,
+              "cohen_kappa": 0.5174537341942302,
+              "accuracy": 0.6374609978253333,
+              "per_class_f1": {
+                "sleep": 0.8839207453658114,
+                "sitting": 0.6615620214395099,
+                "standing": 0.18901939360830375,
+                "household-chores": 0.4101104406239326,
+                "manual-work": 0.11707317073170732,
+                "walking": 0.28547439126784213,
+                "mixed-activity": 0.30218579234972676,
+                "vehicle": 0.4816074188562597,
+                "sports": 0.13160919540229885,
+                "bicycling": 0.7245355541319667
+              }
+            },
+            "fit_seconds": 90.8,
+            "predict_seconds": 6.1,
+            "from_cache": true
+          },
+          {
+            "readout": "brf",
+            "input": "features",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": "sqrt"
+            },
+            "seed": 1,
+            "validation": {
+              "macro_f1": 0.4193878291779978,
+              "balanced_accuracy": 0.5011562498176929,
+              "cohen_kappa": 0.5173674134021475,
+              "accuracy": 0.6373900847804848,
+              "per_class_f1": {
+                "sleep": 0.8839005603756032,
+                "sitting": 0.661219725707616,
+                "standing": 0.18778895838999185,
+                "household-chores": 0.4090727759731008,
+                "manual-work": 0.11654676258992806,
+                "walking": 0.28909771563908626,
+                "mixed-activity": 0.30327083618448064,
+                "vehicle": 0.4802717936838854,
+                "sports": 0.13356262539409572,
+                "bicycling": 0.72914653784219
+              }
+            },
+            "fit_seconds": 64.7,
+            "predict_seconds": 3.1,
+            "from_cache": false
+          },
+          {
+            "readout": "brf",
+            "input": "features",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": "sqrt"
+            },
+            "seed": 2,
+            "validation": {
+              "macro_f1": 0.4201137688837478,
+              "balanced_accuracy": 0.5014109510649836,
+              "cohen_kappa": 0.5184495499433013,
+              "accuracy": 0.6382567997730783,
+              "per_class_f1": {
+                "sleep": 0.8842932277124862,
+                "sitting": 0.6622695138838277,
+                "standing": 0.18753402286336418,
+                "household-chores": 0.41079288858400503,
+                "manual-work": 0.11548405630565929,
+                "walking": 0.29123396456933415,
+                "mixed-activity": 0.30901639344262294,
+                "vehicle": 0.4817506959480359,
+                "sports": 0.1329512893982808,
+                "bicycling": 0.7258116361298618
+              }
+            },
+            "fit_seconds": 66.3,
+            "predict_seconds": 2.8,
+            "from_cache": false
+          },
+          {
+            "readout": "brf",
+            "input": "features",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": "sqrt"
+            },
+            "seed": 3,
+            "validation": {
+              "macro_f1": 0.42081739666952006,
+              "balanced_accuracy": 0.5031148578937474,
+              "cohen_kappa": 0.5185942405382463,
+              "accuracy": 0.6384222635443916,
+              "per_class_f1": {
+                "sleep": 0.8843007401636152,
+                "sitting": 0.6624012043658262,
+                "standing": 0.18774676650782846,
+                "household-chores": 0.4105521612516416,
+                "manual-work": 0.11766389922702548,
+                "walking": 0.28759672106029266,
+                "mixed-activity": 0.31285831285831284,
+                "vehicle": 0.48243232761963856,
+                "sports": 0.1351740005752085,
+                "bicycling": 0.7274478330658106
+              }
+            },
+            "fit_seconds": 66.7,
+            "predict_seconds": 2.7,
+            "from_cache": false
+          },
+          {
+            "readout": "brf",
+            "input": "features",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": "sqrt"
+            },
+            "seed": 4,
+            "validation": {
+              "macro_f1": 0.41924635526739723,
+              "balanced_accuracy": 0.501855594189313,
+              "cohen_kappa": 0.5178634536755349,
+              "accuracy": 0.6377052538687006,
+              "per_class_f1": {
+                "sleep": 0.8844505993854677,
+                "sitting": 0.6614529488317785,
+                "standing": 0.18690443778927307,
+                "household-chores": 0.40914012194427035,
+                "manual-work": 0.11776533103547322,
+                "walking": 0.2902560183416125,
+                "mixed-activity": 0.30405682283841007,
+                "vehicle": 0.48259860788863107,
+                "sports": 0.13246162592382035,
+                "bicycling": 0.7233770386952351
+              }
+            },
+            "fit_seconds": 64.8,
+            "predict_seconds": 2.7,
+            "from_cache": false
+          }
+        ],
+        "balanced_accuracy_mean": 0.5016441413065955,
+        "cohen_kappa_mean": 0.5179456783506919,
+        "per_class_f1_mean": {
+          "sleep": 0.8841731746005967,
+          "sitting": 0.6617810828457117,
+          "standing": 0.18779871583175228,
+          "household-chores": 0.40993367767539013,
+          "manual-work": 0.11690664397795866,
+          "walking": 0.28873176217563357,
+          "mixed-activity": 0.3062776315347106,
+          "vehicle": 0.48173216879929015,
+          "sports": 0.13315174733874086,
+          "bicycling": 0.7260637199730129
+        }
+      }
+    },
+    "brf/indicators": {
+      "readout": "brf",
+      "input": "indicators",
+      "trials": [
+        {
+          "readout": "brf",
+          "input": "indicators",
+          "params": {
+            "min_samples_leaf": 1,
+            "max_features": "sqrt"
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.38864077123813495,
+            "balanced_accuracy": 0.47085679005079156,
+            "cohen_kappa": 0.4985609185857751,
+            "accuracy": 0.6222934854549466,
+            "per_class_f1": {
+              "sleep": 0.8800342942878577,
+              "sitting": 0.6466221140661865,
+              "standing": 0.17419354838709677,
+              "household-chores": 0.39040662563984585,
+              "manual-work": 0.0992836496166897,
+              "walking": 0.25342409579266795,
+              "mixed-activity": 0.27428248268061645,
+              "vehicle": 0.4579225490969319,
+              "sports": 0.09370563180312352,
+              "bicycling": 0.616532721010333
+            }
+          },
+          "fit_seconds": 68.4,
+          "predict_seconds": 6.8,
+          "from_cache": false
+        },
+        {
+          "readout": "brf",
+          "input": "indicators",
+          "params": {
+            "min_samples_leaf": 10,
+            "max_features": "sqrt"
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.3796501447373785,
+            "balanced_accuracy": 0.47039273193132336,
+            "cohen_kappa": 0.49059619339353044,
+            "accuracy": 0.6162107220523811,
+            "per_class_f1": {
+              "sleep": 0.8765554103307936,
+              "sitting": 0.6392837157246782,
+              "standing": 0.1648304478466161,
+              "household-chores": 0.3818310024679751,
+              "manual-work": 0.0977233676975945,
+              "walking": 0.2035670930992623,
+              "mixed-activity": 0.34356488960689285,
+              "vehicle": 0.43564356435643564,
+              "sports": 0.0933118823259021,
+              "bicycling": 0.5601900739176346
+            }
+          },
+          "fit_seconds": 55.3,
+          "predict_seconds": 2.5,
+          "from_cache": false
+        },
+        {
+          "readout": "brf",
+          "input": "indicators",
+          "params": {
+            "min_samples_leaf": 1,
+            "max_features": 0.3
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.39004901423206517,
+            "balanced_accuracy": 0.47055656890772185,
+            "cohen_kappa": 0.49853132215149465,
+            "accuracy": 0.6219310410034984,
+            "per_class_f1": {
+              "sleep": 0.8802936255195121,
+              "sitting": 0.6468092432944301,
+              "standing": 0.17330427316557692,
+              "household-chores": 0.394140216253924,
+              "manual-work": 0.10127581217940286,
+              "walking": 0.26392679402793384,
+              "mixed-activity": 0.2688277211121978,
+              "vehicle": 0.4579336373643655,
+              "sports": 0.09423582874910308,
+              "bicycling": 0.6197429906542056
+            }
+          },
+          "fit_seconds": 75.8,
+          "predict_seconds": 3.5,
+          "from_cache": false
+        },
+        {
+          "readout": "brf",
+          "input": "indicators",
+          "params": {
+            "min_samples_leaf": 10,
+            "max_features": 0.3
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.38039126575285886,
+            "balanced_accuracy": 0.46560387134607506,
+            "cohen_kappa": 0.49129385922629565,
+            "accuracy": 0.6163131520060513,
+            "per_class_f1": {
+              "sleep": 0.8781660754143259,
+              "sitting": 0.6439419092239397,
+              "standing": 0.1650485436893204,
+              "household-chores": 0.3878555142205688,
+              "manual-work": 0.10009078529278256,
+              "walking": 0.24539140872845752,
+              "mixed-activity": 0.2665888872684848,
+              "vehicle": 0.4466720128307939,
+              "sports": 0.09508119557542952,
+              "bicycling": 0.5750763252844852
+            }
+          },
+          "fit_seconds": 59.3,
+          "predict_seconds": 2.4,
+          "from_cache": false
+        }
+      ],
+      "best_trial": 2,
+      "best": {
+        "readout": "brf",
+        "input": "indicators",
+        "params": {
+          "min_samples_leaf": 1,
+          "max_features": 0.3
+        },
+        "seed": 0,
+        "validation": {
+          "macro_f1": 0.39004901423206517,
+          "balanced_accuracy": 0.47055656890772185,
+          "cohen_kappa": 0.49853132215149465,
+          "accuracy": 0.6219310410034984,
+          "per_class_f1": {
+            "sleep": 0.8802936255195121,
+            "sitting": 0.6468092432944301,
+            "standing": 0.17330427316557692,
+            "household-chores": 0.394140216253924,
+            "manual-work": 0.10127581217940286,
+            "walking": 0.26392679402793384,
+            "mixed-activity": 0.2688277211121978,
+            "vehicle": 0.4579336373643655,
+            "sports": 0.09423582874910308,
+            "bicycling": 0.6197429906542056
+          }
+        },
+        "fit_seconds": 75.8,
+        "predict_seconds": 3.5,
+        "from_cache": false
+      },
+      "seeds": {
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "macro_f1_per_seed": [
+          0.39004901423206517,
+          0.39013974158865655,
+          0.39037248823303655,
+          0.390727508350385,
+          0.38962209416360444
+        ],
+        "macro_f1_mean": 0.39018216931354954,
+        "macro_f1_sd": 0.00040829845620638324,
+        "runs": [
+          {
+            "readout": "brf",
+            "input": "indicators",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": 0.3
+            },
+            "seed": 0,
+            "validation": {
+              "macro_f1": 0.39004901423206517,
+              "balanced_accuracy": 0.47055656890772185,
+              "cohen_kappa": 0.49853132215149465,
+              "accuracy": 0.6219310410034984,
+              "per_class_f1": {
+                "sleep": 0.8802936255195121,
+                "sitting": 0.6468092432944301,
+                "standing": 0.17330427316557692,
+                "household-chores": 0.394140216253924,
+                "manual-work": 0.10127581217940286,
+                "walking": 0.26392679402793384,
+                "mixed-activity": 0.2688277211121978,
+                "vehicle": 0.4579336373643655,
+                "sports": 0.09423582874910308,
+                "bicycling": 0.6197429906542056
+              }
+            },
+            "fit_seconds": 75.8,
+            "predict_seconds": 3.5,
+            "from_cache": true
+          },
+          {
+            "readout": "brf",
+            "input": "indicators",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": 0.3
+            },
+            "seed": 1,
+            "validation": {
+              "macro_f1": 0.39013974158865655,
+              "balanced_accuracy": 0.47035551257493885,
+              "cohen_kappa": 0.498644641783727,
+              "accuracy": 0.6220334709571685,
+              "per_class_f1": {
+                "sleep": 0.8801321072399948,
+                "sitting": 0.6466696182605274,
+                "standing": 0.17275132275132274,
+                "household-chores": 0.3949384722544695,
+                "manual-work": 0.10266509124327163,
+                "walking": 0.26620612097357216,
+                "mixed-activity": 0.26541216121331274,
+                "vehicle": 0.46123542388906397,
+                "sports": 0.09105999525729191,
+                "bicycling": 0.6203271028037384
+              }
+            },
+            "fit_seconds": 60.0,
+            "predict_seconds": 3.3,
+            "from_cache": false
+          },
+          {
+            "readout": "brf",
+            "input": "indicators",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": 0.3
+            },
+            "seed": 2,
+            "validation": {
+              "macro_f1": 0.39037248823303655,
+              "balanced_accuracy": 0.47063384615952586,
+              "cohen_kappa": 0.4993640271859383,
+              "accuracy": 0.622679567588011,
+              "per_class_f1": {
+                "sleep": 0.8804414734500372,
+                "sitting": 0.6479841829278776,
+                "standing": 0.1733306809893243,
+                "household-chores": 0.3958248767758771,
+                "manual-work": 0.10050118702189396,
+                "walking": 0.264411128036559,
+                "mixed-activity": 0.2674678591391839,
+                "vehicle": 0.46105229894138094,
+                "sports": 0.09512428298279159,
+                "bicycling": 0.6175869120654397
+              }
+            },
+            "fit_seconds": 60.2,
+            "predict_seconds": 3.1,
+            "from_cache": false
+          },
+          {
+            "readout": "brf",
+            "input": "indicators",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": 0.3
+            },
+            "seed": 3,
+            "validation": {
+              "macro_f1": 0.390727508350385,
+              "balanced_accuracy": 0.47055825375705435,
+              "cohen_kappa": 0.49920056994756756,
+              "accuracy": 0.6225062245894922,
+              "per_class_f1": {
+                "sleep": 0.8805654472860689,
+                "sitting": 0.647027724841704,
+                "standing": 0.17368351590339184,
+                "household-chores": 0.3967277790670689,
+                "manual-work": 0.10208939434012167,
+                "walking": 0.26286452863720816,
+                "mixed-activity": 0.27217125382262997,
+                "vehicle": 0.4599842146803473,
+                "sports": 0.09185606060606061,
+                "bicycling": 0.6203051643192489
+              }
+            },
+            "fit_seconds": 60.4,
+            "predict_seconds": 3.1,
+            "from_cache": false
+          },
+          {
+            "readout": "brf",
+            "input": "indicators",
+            "params": {
+              "min_samples_leaf": 1,
+              "max_features": 0.3
+            },
+            "seed": 4,
+            "validation": {
+              "macro_f1": 0.38962209416360444,
+              "balanced_accuracy": 0.4704058918736722,
+              "cohen_kappa": 0.4987652120051358,
+              "accuracy": 0.6221595385924549,
+              "per_class_f1": {
+                "sleep": 0.8803809153629385,
+                "sitting": 0.6474282553923677,
+                "standing": 0.17290152015862525,
+                "household-chores": 0.3952165331475676,
+                "manual-work": 0.10058078141499471,
+                "walking": 0.26349995988124847,
+                "mixed-activity": 0.26338599189151407,
+                "vehicle": 0.46065198516062833,
+                "sports": 0.09566872917658258,
+                "bicycling": 0.6165062700495771
+              }
+            },
+            "fit_seconds": 58.9,
+            "predict_seconds": 3.0,
+            "from_cache": false
+          }
+        ],
+        "balanced_accuracy_mean": 0.4705020146545825,
+        "cohen_kappa_mean": 0.4989011546147727,
+        "per_class_f1_mean": {
+          "sleep": 0.8803627137717104,
+          "sitting": 0.6471838049433815,
+          "standing": 0.1731942625936482,
+          "household-chores": 0.3953695754997814,
+          "manual-work": 0.10142245323993695,
+          "walking": 0.2641817063113043,
+          "mixed-activity": 0.26745299743576767,
+          "vehicle": 0.46017151200715717,
+          "sports": 0.09358897935436596,
+          "bicycling": 0.6188936879784419
+        }
+      }
+    },
+    "mlp/features": {
+      "readout": "mlp",
+      "input": "features",
+      "trials": [
+        {
+          "readout": "mlp",
+          "input": "features",
+          "params": {
+            "hidden": 128,
+            "weight_decay": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.40049790507492267,
+            "balanced_accuracy": 0.4874258456735553,
+            "cohen_kappa": 0.4841235063818743,
+            "accuracy": 0.6112783258218034,
+            "per_class_f1": {
+              "sleep": 0.8596671168746763,
+              "sitting": 0.5944732114551411,
+              "standing": 0.17350913994605932,
+              "household-chores": 0.41131227073719084,
+              "manual-work": 0.11881668283220174,
+              "walking": 0.30107369804981376,
+              "mixed-activity": 0.27360515021459225,
+              "vehicle": 0.48092056421677803,
+              "sports": 0.10363015823766678,
+              "bicycling": 0.6879710581851071
+            }
+          },
+          "fit_seconds": 7.3,
+          "predict_seconds": 0.1,
+          "from_cache": false
+        },
+        {
+          "readout": "mlp",
+          "input": "features",
+          "params": {
+            "hidden": 128,
+            "weight_decay": 0.1
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.39818126482117283,
+            "balanced_accuracy": 0.4845773315211737,
+            "cohen_kappa": 0.47742918056073447,
+            "accuracy": 0.6070944561757383,
+            "per_class_f1": {
+              "sleep": 0.8501064457126866,
+              "sitting": 0.5836629958302149,
+              "standing": 0.1713986066372013,
+              "household-chores": 0.4168493394158422,
+              "manual-work": 0.12027869453612028,
+              "walking": 0.30195933456561924,
+              "mixed-activity": 0.2879099766707836,
+              "vehicle": 0.4842786683107275,
+              "sports": 0.0988978254393804,
+              "bicycling": 0.6664707610931531
+            }
+          },
+          "fit_seconds": 5.1,
+          "predict_seconds": 0.0,
+          "from_cache": false
+        },
+        {
+          "readout": "mlp",
+          "input": "features",
+          "params": {
+            "hidden": 512,
+            "weight_decay": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.40747112648765765,
+            "balanced_accuracy": 0.4822490605412745,
+            "cohen_kappa": 0.4994046237293238,
+            "accuracy": 0.6244287560276088,
+            "per_class_f1": {
+              "sleep": 0.8645604480613919,
+              "sitting": 0.6240721577044447,
+              "standing": 0.17989417989417988,
+              "household-chores": 0.42224152910512597,
+              "manual-work": 0.11027027027027027,
+              "walking": 0.2991514454192435,
+              "mixed-activity": 0.2728339985912186,
+              "vehicle": 0.5080571602310733,
+              "sports": 0.09115572436245252,
+              "bicycling": 0.7024743512371756
+            }
+          },
+          "fit_seconds": 7.4,
+          "predict_seconds": 0.0,
+          "from_cache": false
+        },
+        {
+          "readout": "mlp",
+          "input": "features",
+          "params": {
+            "hidden": 512,
+            "weight_decay": 0.1
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.4134026883941984,
+            "balanced_accuracy": 0.4913418715464342,
+            "cohen_kappa": 0.5003269222398318,
+            "accuracy": 0.6263512874657253,
+            "per_class_f1": {
+              "sleep": 0.8605259393964161,
+              "sitting": 0.6252362707535122,
+              "standing": 0.1813209928481279,
+              "household-chores": 0.42411642411642414,
+              "manual-work": 0.12219409282700422,
+              "walking": 0.29463331195210607,
+              "mixed-activity": 0.2837972166998012,
+              "vehicle": 0.5156164810343484,
+              "sports": 0.11251840942562592,
+              "bicycling": 0.7140677448886177
+            }
+          },
+          "fit_seconds": 7.4,
+          "predict_seconds": 0.0,
+          "from_cache": false
+        }
+      ],
+      "best_trial": 3,
+      "best": {
+        "readout": "mlp",
+        "input": "features",
+        "params": {
+          "hidden": 512,
+          "weight_decay": 0.1
+        },
+        "seed": 0,
+        "validation": {
+          "macro_f1": 0.4134026883941984,
+          "balanced_accuracy": 0.4913418715464342,
+          "cohen_kappa": 0.5003269222398318,
+          "accuracy": 0.6263512874657253,
+          "per_class_f1": {
+            "sleep": 0.8605259393964161,
+            "sitting": 0.6252362707535122,
+            "standing": 0.1813209928481279,
+            "household-chores": 0.42411642411642414,
+            "manual-work": 0.12219409282700422,
+            "walking": 0.29463331195210607,
+            "mixed-activity": 0.2837972166998012,
+            "vehicle": 0.5156164810343484,
+            "sports": 0.11251840942562592,
+            "bicycling": 0.7140677448886177
+          }
+        },
+        "fit_seconds": 7.4,
+        "predict_seconds": 0.0,
+        "from_cache": false
+      },
+      "seeds": {
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "macro_f1_per_seed": [
+          0.4134026883941984,
+          0.41405936422294615,
+          0.4115151911709692,
+          0.4042461612460765,
+          0.41269095326969596
+        ],
+        "macro_f1_mean": 0.4111828716607772,
+        "macro_f1_sd": 0.0039907547395079505,
+        "runs": [
+          {
+            "readout": "mlp",
+            "input": "features",
+            "params": {
+              "hidden": 512,
+              "weight_decay": 0.1
+            },
+            "seed": 0,
+            "validation": {
+              "macro_f1": 0.4134026883941984,
+              "balanced_accuracy": 0.4913418715464342,
+              "cohen_kappa": 0.5003269222398318,
+              "accuracy": 0.6263512874657253,
+              "per_class_f1": {
+                "sleep": 0.8605259393964161,
+                "sitting": 0.6252362707535122,
+                "standing": 0.1813209928481279,
+                "household-chores": 0.42411642411642414,
+                "manual-work": 0.12219409282700422,
+                "walking": 0.29463331195210607,
+                "mixed-activity": 0.2837972166998012,
+                "vehicle": 0.5156164810343484,
+                "sports": 0.11251840942562592,
+                "bicycling": 0.7140677448886177
+              }
+            },
+            "fit_seconds": 7.4,
+            "predict_seconds": 0.0,
+            "from_cache": true
+          },
+          {
+            "readout": "mlp",
+            "input": "features",
+            "params": {
+              "hidden": 512,
+              "weight_decay": 0.1
+            },
+            "seed": 1,
+            "validation": {
+              "macro_f1": 0.41405936422294615,
+              "balanced_accuracy": 0.4879741221953773,
+              "cohen_kappa": 0.49206714662781414,
+              "accuracy": 0.6162737558700243,
+              "per_class_f1": {
+                "sleep": 0.8642309800312303,
+                "sitting": 0.6061017303024767,
+                "standing": 0.18032696647767932,
+                "household-chores": 0.4271635907543451,
+                "manual-work": 0.12600630031501575,
+                "walking": 0.2788253477588872,
+                "mixed-activity": 0.3223795298090661,
+                "vehicle": 0.5355860267711394,
+                "sports": 0.07944915254237288,
+                "bicycling": 0.7205240174672489
+              }
+            },
+            "fit_seconds": 7.9,
+            "predict_seconds": 0.0,
+            "from_cache": false
+          },
+          {
+            "readout": "mlp",
+            "input": "features",
+            "params": {
+              "hidden": 512,
+              "weight_decay": 0.1
+            },
+            "seed": 2,
+            "validation": {
+              "macro_f1": 0.4115151911709692,
+              "balanced_accuracy": 0.48992177642188317,
+              "cohen_kappa": 0.49411900205098214,
+              "accuracy": 0.6202764032903653,
+              "per_class_f1": {
+                "sleep": 0.8596260471892833,
+                "sitting": 0.6107563465061502,
+                "standing": 0.16325616131441373,
+                "household-chores": 0.4269595845024178,
+                "manual-work": 0.11166325635779012,
+                "walking": 0.2684721352536005,
+                "mixed-activity": 0.33877551020408164,
+                "vehicle": 0.49196699956578377,
+                "sports": 0.10176125244618395,
+                "bicycling": 0.7419146183699871
+              }
+            },
+            "fit_seconds": 7.4,
+            "predict_seconds": 0.0,
+            "from_cache": false
+          },
+          {
+            "readout": "mlp",
+            "input": "features",
+            "params": {
+              "hidden": 512,
+              "weight_decay": 0.1
+            },
+            "seed": 3,
+            "validation": {
+              "macro_f1": 0.4042461612460765,
+              "balanced_accuracy": 0.49797560186176587,
+              "cohen_kappa": 0.4944247795188116,
+              "accuracy": 0.6201818525639006,
+              "per_class_f1": {
+                "sleep": 0.864776591456419,
+                "sitting": 0.6215799073944156,
+                "standing": 0.1502643697765649,
+                "household-chores": 0.41165843670962304,
+                "manual-work": 0.12057931963624116,
+                "walking": 0.21037965865552072,
+                "mixed-activity": 0.3492063492063492,
+                "vehicle": 0.4868557849398485,
+                "sports": 0.13208316347329802,
+                "bicycling": 0.695078031212485
+              }
+            },
+            "fit_seconds": 7.4,
+            "predict_seconds": 0.0,
+            "from_cache": false
+          },
+          {
+            "readout": "mlp",
+            "input": "features",
+            "params": {
+              "hidden": 512,
+              "weight_decay": 0.1
+            },
+            "seed": 4,
+            "validation": {
+              "macro_f1": 0.41269095326969596,
+              "balanced_accuracy": 0.49010086658368535,
+              "cohen_kappa": 0.5004615885253445,
+              "accuracy": 0.626603422736298,
+              "per_class_f1": {
+                "sleep": 0.8635121354272894,
+                "sitting": 0.6293090240539299,
+                "standing": 0.15647633484925047,
+                "household-chores": 0.4083275822406257,
+                "manual-work": 0.11951493936742093,
+                "walking": 0.26142269800636103,
+                "mixed-activity": 0.3322123468652414,
+                "vehicle": 0.5045172440883023,
+                "sports": 0.10849796174349326,
+                "bicycling": 0.7431192660550459
+              }
+            },
+            "fit_seconds": 7.4,
+            "predict_seconds": 0.0,
+            "from_cache": false
+          }
+        ],
+        "balanced_accuracy_mean": 0.4914628477218292,
+        "cohen_kappa_mean": 0.49627988779255683,
+        "per_class_f1_mean": {
+          "sleep": 0.8625343387001276,
+          "sitting": 0.6185966558020969,
+          "standing": 0.16632896505320727,
+          "household-chores": 0.41964512366468715,
+          "manual-work": 0.11999158170069443,
+          "walking": 0.2627466303252951,
+          "mixed-activity": 0.3252741905569079,
+          "vehicle": 0.5069085072798846,
+          "sports": 0.1068619879261948,
+          "bicycling": 0.7229407355986769
+        }
+      }
+    },
+    "mlp/indicators": {
+      "readout": "mlp",
+      "input": "indicators",
+      "trials": [
+        {
+          "readout": "mlp",
+          "input": "indicators",
+          "params": {
+            "hidden": 128,
+            "weight_decay": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.36525922603734046,
+            "balanced_accuracy": 0.4604762966240322,
+            "cohen_kappa": 0.46791437571909444,
+            "accuracy": 0.5926439534810426,
+            "per_class_f1": {
+              "sleep": 0.8742804488048133,
+              "sitting": 0.5949133037665344,
+              "standing": 0.16640846888716757,
+              "household-chores": 0.3759828448892066,
+              "manual-work": 0.09733313243935512,
+              "walking": 0.23598575805249647,
+              "mixed-activity": 0.2603573532299234,
+              "vehicle": 0.4020464995790428,
+              "sports": 0.09326424870466321,
+              "bicycling": 0.552020202020202
+            }
+          },
+          "fit_seconds": 6.6,
+          "predict_seconds": 0.1,
+          "from_cache": false
+        },
+        {
+          "readout": "mlp",
+          "input": "indicators",
+          "params": {
+            "hidden": 128,
+            "weight_decay": 0.1
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.36768058204470105,
+            "balanced_accuracy": 0.46425242471678974,
+            "cohen_kappa": 0.46913000766260127,
+            "accuracy": 0.5936367361089224,
+            "per_class_f1": {
+              "sleep": 0.8766346475198638,
+              "sitting": 0.5921146766913381,
+              "standing": 0.1624378426622466,
+              "household-chores": 0.3797604790419162,
+              "manual-work": 0.09957498482088646,
+              "walking": 0.23093430174975238,
+              "mixed-activity": 0.27075038284839203,
+              "vehicle": 0.3975422816241211,
+              "sports": 0.09950248756218906,
+              "bicycling": 0.567553735926305
+            }
+          },
+          "fit_seconds": 6.3,
+          "predict_seconds": 0.1,
+          "from_cache": false
+        },
+        {
+          "readout": "mlp",
+          "input": "indicators",
+          "params": {
+            "hidden": 512,
+            "weight_decay": 0.001
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.3623014981200245,
+            "balanced_accuracy": 0.43100171223155714,
+            "cohen_kappa": 0.45916397883104965,
+            "accuracy": 0.5853477890888462,
+            "per_class_f1": {
+              "sleep": 0.8736292823111246,
+              "sitting": 0.5755276481030969,
+              "standing": 0.14847852672469605,
+              "household-chores": 0.3594889446356689,
+              "manual-work": 0.09484936831875608,
+              "walking": 0.27307076528978547,
+              "mixed-activity": 0.21798818537315917,
+              "vehicle": 0.395829310677737,
+              "sports": 0.07390120575651497,
+              "bicycling": 0.6102517440097058
+            }
+          },
+          "fit_seconds": 11.2,
+          "predict_seconds": 0.2,
+          "from_cache": false
+        },
+        {
+          "readout": "mlp",
+          "input": "indicators",
+          "params": {
+            "hidden": 512,
+            "weight_decay": 0.1
+          },
+          "seed": 0,
+          "validation": {
+            "macro_f1": 0.3667645390729118,
+            "balanced_accuracy": 0.44846944301512953,
+            "cohen_kappa": 0.4650826955604942,
+            "accuracy": 0.5903274606826563,
+            "per_class_f1": {
+              "sleep": 0.874659666554578,
+              "sitting": 0.589600634202763,
+              "standing": 0.14783322145148056,
+              "household-chores": 0.361990400388845,
+              "manual-work": 0.09158817797986359,
+              "walking": 0.2826258897969945,
+              "mixed-activity": 0.21678069859560678,
+              "vehicle": 0.39473684210526316,
+              "sports": 0.10248349575605156,
+              "bicycling": 0.6053463638976717
+            }
+          },
+          "fit_seconds": 11.4,
+          "predict_seconds": 0.1,
+          "from_cache": false
+        }
+      ],
+      "best_trial": 1,
+      "best": {
+        "readout": "mlp",
+        "input": "indicators",
+        "params": {
+          "hidden": 128,
+          "weight_decay": 0.1
+        },
+        "seed": 0,
+        "validation": {
+          "macro_f1": 0.36768058204470105,
+          "balanced_accuracy": 0.46425242471678974,
+          "cohen_kappa": 0.46913000766260127,
+          "accuracy": 0.5936367361089224,
+          "per_class_f1": {
+            "sleep": 0.8766346475198638,
+            "sitting": 0.5921146766913381,
+            "standing": 0.1624378426622466,
+            "household-chores": 0.3797604790419162,
+            "manual-work": 0.09957498482088646,
+            "walking": 0.23093430174975238,
+            "mixed-activity": 0.27075038284839203,
+            "vehicle": 0.3975422816241211,
+            "sports": 0.09950248756218906,
+            "bicycling": 0.567553735926305
+          }
+        },
+        "fit_seconds": 6.3,
+        "predict_seconds": 0.1,
+        "from_cache": false
+      },
+      "seeds": {
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "macro_f1_per_seed": [
+          0.36768058204470105,
+          0.37529373404135213,
+          0.3712412049436847,
+          0.38838337815788493,
+          0.3789409354912462
+        ],
+        "macro_f1_mean": 0.37630796693577373,
+        "macro_f1_sd": 0.00796681547270473,
+        "runs": [
+          {
+            "readout": "mlp",
+            "input": "indicators",
+            "params": {
+              "hidden": 128,
+              "weight_decay": 0.1
+            },
+            "seed": 0,
+            "validation": {
+              "macro_f1": 0.36768058204470105,
+              "balanced_accuracy": 0.46425242471678974,
+              "cohen_kappa": 0.46913000766260127,
+              "accuracy": 0.5936367361089224,
+              "per_class_f1": {
+                "sleep": 0.8766346475198638,
+                "sitting": 0.5921146766913381,
+                "standing": 0.1624378426622466,
+                "household-chores": 0.3797604790419162,
+                "manual-work": 0.09957498482088646,
+                "walking": 0.23093430174975238,
+                "mixed-activity": 0.27075038284839203,
+                "vehicle": 0.3975422816241211,
+                "sports": 0.09950248756218906,
+                "bicycling": 0.567553735926305
+              }
+            },
+            "fit_seconds": 6.3,
+            "predict_seconds": 0.1,
+            "from_cache": true
+          },
+          {
+            "readout": "mlp",
+            "input": "indicators",
+            "params": {
+              "hidden": 128,
+              "weight_decay": 0.1
+            },
+            "seed": 1,
+            "validation": {
+              "macro_f1": 0.37529373404135213,
+              "balanced_accuracy": 0.4632050798072561,
+              "cohen_kappa": 0.46109624529190185,
+              "accuracy": 0.5850877745910681,
+              "per_class_f1": {
+                "sleep": 0.8774564350766505,
+                "sitting": 0.574175096658016,
+                "standing": 0.1626107435236066,
+                "household-chores": 0.364124597207304,
+                "manual-work": 0.09053069719042664,
+                "walking": 0.2842570036540804,
+                "mixed-activity": 0.23991806426833953,
+                "vehicle": 0.42890708437166253,
+                "sports": 0.07653061224489796,
+                "bicycling": 0.6544270062185371
+              }
+            },
+            "fit_seconds": 6.1,
+            "predict_seconds": 0.1,
+            "from_cache": false
+          },
+          {
+            "readout": "mlp",
+            "input": "indicators",
+            "params": {
+              "hidden": 128,
+              "weight_decay": 0.1
+            },
+            "seed": 2,
+            "validation": {
+              "macro_f1": 0.3712412049436847,
+              "balanced_accuracy": 0.45606512808277716,
+              "cohen_kappa": 0.47454690339525496,
+              "accuracy": 0.5996722241482555,
+              "per_class_f1": {
+                "sleep": 0.8773348655182507,
+                "sitting": 0.6082779479228883,
+                "standing": 0.16340792506133373,
+                "household-chores": 0.3800753453327752,
+                "manual-work": 0.10550458715596331,
+                "walking": 0.27558578987150417,
+                "mixed-activity": 0.1880182179142824,
+                "vehicle": 0.4009634277746086,
+                "sports": 0.0740929994890138,
+                "bicycling": 0.6391509433962265
+              }
+            },
+            "fit_seconds": 5.8,
+            "predict_seconds": 0.0,
+            "from_cache": false
+          },
+          {
+            "readout": "mlp",
+            "input": "indicators",
+            "params": {
+              "hidden": 128,
+              "weight_decay": 0.1
+            },
+            "seed": 3,
+            "validation": {
+              "macro_f1": 0.38838337815788493,
+              "balanced_accuracy": 0.46480955575776806,
+              "cohen_kappa": 0.4919023873112939,
+              "accuracy": 0.6154149201046362,
+              "per_class_f1": {
+                "sleep": 0.8778982575389761,
+                "sitting": 0.6245875519088662,
+                "standing": 0.1732337895755565,
+                "household-chores": 0.394363289113715,
+                "manual-work": 0.10163749294184077,
+                "walking": 0.29483352468427093,
+                "mixed-activity": 0.23174174542776482,
+                "vehicle": 0.4437650141952391,
+                "sports": 0.09006755066299725,
+                "bicycling": 0.651705565529623
+              }
+            },
+            "fit_seconds": 5.8,
+            "predict_seconds": 0.0,
+            "from_cache": false
+          },
+          {
+            "readout": "mlp",
+            "input": "indicators",
+            "params": {
+              "hidden": 128,
+              "weight_decay": 0.1
+            },
+            "seed": 4,
+            "validation": {
+              "macro_f1": 0.3789409354912462,
+              "balanced_accuracy": 0.46655149331776274,
+              "cohen_kappa": 0.47685642161379527,
+              "accuracy": 0.6015002048599073,
+              "per_class_f1": {
+                "sleep": 0.8766901202944133,
+                "sitting": 0.6132312933818108,
+                "standing": 0.16642879304995345,
+                "household-chores": 0.3607598958002414,
+                "manual-work": 0.09748970646832249,
+                "walking": 0.27072499235240133,
+                "mixed-activity": 0.25014395946101575,
+                "vehicle": 0.4487878787878788,
+                "sports": 0.08350818296265212,
+                "bicycling": 0.6216445323537723
+              }
+            },
+            "fit_seconds": 5.8,
+            "predict_seconds": 0.0,
+            "from_cache": false
+          }
+        ],
+        "balanced_accuracy_mean": 0.46297673633647074,
+        "cohen_kappa_mean": 0.4747063930549694,
+        "per_class_f1_mean": {
+          "sleep": 0.8772028651896309,
+          "sitting": 0.6024773133125839,
+          "standing": 0.16562381877453936,
+          "household-chores": 0.37581672129919036,
+          "manual-work": 0.09894749371548793,
+          "walking": 0.27126712246240187,
+          "mixed-activity": 0.2361144739839589,
+          "vehicle": 0.42399313735070204,
+          "sports": 0.08474036658435005,
+          "bicycling": 0.6268963566848929
+        }
+      }
+    }
+  },
+  "selected": "brf/features",
+  "diagnostics": {
+    "movement_only": {
+      "readout": "brf",
+      "input": "movement_only",
+      "params": {
+        "min_samples_leaf": 1,
+        "max_features": "sqrt"
+      },
+      "seed": 0,
+      "validation": {
+        "macro_f1": 0.3703418643350218,
+        "balanced_accuracy": 0.45250051475180486,
+        "cohen_kappa": 0.4301164345957198,
+        "accuracy": 0.5712439723911878,
+        "per_class_f1": {
+          "sleep": 0.8213829948305323,
+          "sitting": 0.561651037400203,
+          "standing": 0.11489946296990133,
+          "household-chores": 0.35996663886572144,
+          "manual-work": 0.0972276454509957,
+          "walking": 0.3041378199967799,
+          "mixed-activity": 0.26537122969837584,
+          "vehicle": 0.44056463595839523,
+          "sports": 0.12992224730373714,
+          "bicycling": 0.6082949308755761
+        }
+      },
+      "fit_seconds": 60.7,
+      "predict_seconds": 3.2,
+      "from_cache": false
+    },
+    "time_only": {
+      "readout": "brf",
+      "input": "time_only",
+      "params": {
+        "min_samples_leaf": 1,
+        "max_features": "sqrt"
+      },
+      "seed": 0,
+      "validation": {
+        "macro_f1": 0.15365893548354279,
+        "balanced_accuracy": 0.24267464218481086,
+        "cohen_kappa": 0.26001501057008203,
+        "accuracy": 0.3738693308960257,
+        "per_class_f1": {
+          "sleep": 0.9258870923238232,
+          "sitting": 0.07785209248996751,
+          "standing": 0.057977380037333916,
+          "household-chores": 0.10492049580568423,
+          "manual-work": 0.05230591535351869,
+          "walking": 0.07456290709633184,
+          "mixed-activity": 0.11081081081081082,
+          "vehicle": 0.06704260651629072,
+          "sports": 0.02034773365727735,
+          "bicycling": 0.04488232074438971
+        }
+      },
+      "fit_seconds": 51.7,
+      "predict_seconds": 1.9,
+      "from_cache": false
+    }
+  },
+  "hashes": {
+    "split_file_sha256": "69e8e21c529cd66a6f2008c2b2cd634795bd089ba0d5a232b5d068820d408245",
+    "percentiles_sha256": "af676af3a28aa7cb573789646cb2d3ca7693e46d2ff14cf2e8fb16f97d85aca4",
+    "feature_params_hash": "b75e4b1cbe637841",
+    "window_params_hash": "0f72685585614cde",
+    "caption_rules_hash": "67bb84badc7c07c1",
+    "readouts_source_sha256": "4556459ebd4cf9a123850744b42f1cd288b0599b2c8abed254db04998b2a58cd",
+    "rule_baseline_source_sha256": "71089df2da1be209444bd4407e536eb81cc4725940b4b45f1eaacc3b01e614b1"
+  },
+  "percentiles_meta": {
+    "sha256": "af676af3a28aa7cb573789646cb2d3ca7693e46d2ff14cf2e8fb16f97d85aca4",
+    "feature_params_hash": "b75e4b1cbe637841",
+    "window_params_hash": "0f72685585614cde",
+    "caption_rules_hash": "67bb84badc7c07c1",
+    "n_windows": 744757
+  },
+  "package_versions": {
+    "numpy": "2.5.5",
+    "scikit-learn": "1.9.1",
+    "imbalanced-learn": "0.14.2",
+    "torch": "2.15.0"
+  },
+  "timing": {
+    "load_seconds": 1.3,
+    "sum_fit_seconds": 2125.9,
+    "sum_predict_seconds": 78.7,
+    "total_seconds": 1938.8,
+    "started_utc": "2026-12-02T10:49:35+00:00",
+    "finished_utc": "2026-12-02T11:21:54+00:00"
+  },
+  "git_commit": "c0db2ea352ea4c59cd9d72fbdcef41eb00bc7c2c",
+  "git_state": {
+    "commit": "c0db2ea352ea4c59cd9d72fbdcef41eb00bc7c2c",
+    "dirty": true,
+    "status_porcelain": [
+      "?? docs/",
+      "?? updated_sensor_language_proposal.pdf",
+      "?? updated_sensor_language_proposal.tex"
+    ]
+  }
+}
