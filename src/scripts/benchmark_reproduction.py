@@ -390,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         "train_pids": f"{train_pids[0]}..{train_pids[-1]} ({len(train_pids)})" if args.mode == "final" else train_pids,
         "test_pids": f"{test_pids[0]}..{test_pids[-1]} ({len(test_pids)})" if args.mode == "final" else test_pids,
         "our_git_commit": pc.git_commit(),
+        "our_git_state": pc.git_state(),
         "our_params_hash": pc.params_hash(),
         "official_repo": "https://github.com/OxWearables/capture24",
         "official_commit": official.commit,

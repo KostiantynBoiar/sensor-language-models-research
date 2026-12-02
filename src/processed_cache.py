@@ -83,7 +83,10 @@ def is_test_pid(pid: str) -> bool:
 
 
 def git_commit(repo_dir: Path | None = None) -> str | None:
-    """HEAD commit (with '-dirty' if tracked files are modified), or None."""
+    """HEAD commit (with '-dirty' if tracked files are modified), or None.
+
+    A bare commit stamp cannot show that the tree was clean (untracked files
+    are ignored here); results record git_state() next to it."""
     cwd = repo_dir or Path(__file__).resolve().parents[1]
     try:
         head = subprocess.run(
@@ -96,6 +99,28 @@ def git_commit(repo_dir: Path | None = None) -> str | None:
     except (OSError, subprocess.CalledProcessError):
         return None
     return head + ("-dirty" if dirty else "")
+
+
+def git_state(repo_dir: Path | None = None) -> dict:
+    """HEAD commit plus a dirty-tree flag for result and manifest files.
+
+    Returns:
+        {"commit": HEAD sha or None, "dirty": True iff ``git status --porcelain``
+        (tracked changes AND untracked, non-ignored files) is non-empty, None if
+        git is unavailable, "status_porcelain": its lines (paths only)}.
+    """
+    cwd = repo_dir or Path(__file__).resolve().parents[1]
+    try:
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=cwd, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        status = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=cwd, capture_output=True, text=True, check=True
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return {"commit": None, "dirty": None, "status_porcelain": None}
+    lines = [line for line in status.splitlines() if line.strip()]
+    return {"commit": head, "dirty": bool(lines), "status_porcelain": lines}
 
 
 def window_summary(ws: W.WindowSet) -> dict:
@@ -207,6 +232,7 @@ def write_manifest(processed_dir: str | Path = DEFAULT_PROCESSED_DIR) -> dict:
         "params": PREPROCESS_PARAMS,
         "params_hash": params_hash(),
         "git_commit": git_commit(),
+        "git_state": git_state(),
         "totals": totals,
         "participants": participants,
     }

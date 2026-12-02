@@ -254,3 +254,23 @@ def test_dataprocessing_load_guard(raw_dir, split_dir):
     assert len(dp.load("P120", include_test=True)) == 1000
     assert len(dp.load("P001")) == 5000
     assert issubclass(preprocess.TestParticipantError, ValueError)
+
+
+def test_git_state_flags_untracked_files(tmp_path):
+    import subprocess
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    (repo / "a.txt").write_text("a")
+    subprocess.run(git + ["add", "a.txt"], cwd=repo, check=True)
+    subprocess.run(git + ["commit", "-q", "-m", "init"], cwd=repo, check=True)
+    clean = pc.git_state(repo)
+    assert clean["dirty"] is False and len(clean["commit"]) == 40 and clean["status_porcelain"] == []
+    (repo / "new.txt").write_text("untracked")
+    state = pc.git_state(repo)
+    assert state["dirty"] is True and state["status_porcelain"] == ["?? new.txt"]
+    assert pc.git_commit(repo) == clean["commit"]          # the bare stamp cannot see it
+    manifest = pc.write_manifest(tmp_path / "processed")
+    assert set(manifest["git_state"]) == {"commit", "dirty", "status_porcelain"}

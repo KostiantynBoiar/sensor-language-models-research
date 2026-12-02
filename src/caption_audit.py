@@ -735,6 +735,7 @@ def main(argv: list[str] | None = None) -> int:
         k: dp.percentiles_meta.get(k) for k in ("sha256", "feature_params_hash", "window_params_hash", "n_windows")
     }
     metrics["git_commit"] = pc.git_commit()
+    metrics["git_state"] = pc.git_state()
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")

@@ -174,6 +174,7 @@ def main(argv: list[str] | None = None) -> int:
             "official_commit": official.commit,
             "official_file_sha256": official.file_sha256,
             "our_git_commit": pc.git_commit(),
+            "our_git_state": pc.git_state(),
             "our_params_hash": pc.params_hash(),
             "settings": {"winsec": W.WINDOW_SEC, "sample_rate": W.FS_RAW,
                          "schemes": [OFFICIAL_SCHEME, OFFICIAL_INTENSITY]},

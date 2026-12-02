@@ -74,6 +74,7 @@ def main() -> None:
             "feature_params_hash": fc.feature_params_hash(),
             "window_params_hash": pc.params_hash(),
             "git_commit": pc.git_commit(),
+            "git_state": pc.git_state(),
         },
     )
     print(f"Saved percentiles to {PERCENTILES_PATH} (provenance: {meta_path})")
