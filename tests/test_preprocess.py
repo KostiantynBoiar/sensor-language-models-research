@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 import processed_cache as pc
-import preprocess
+import scripts.preprocess as preprocess
 
 SLEEP = "7030 sleeping;MET 0.95"
 WALK = "transportation;walking;17161 walking not as the single means of transports;MET 2.5"

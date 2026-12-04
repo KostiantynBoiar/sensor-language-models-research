@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-import caption_audit as ca
+import scripts.caption_audit as ca
 from data_processing import ALL_STATEMENTS, N_NUMERIC_FEATURES, UNDEFINED_OFFSET
 
 N_STAT = len(ALL_STATEMENTS)

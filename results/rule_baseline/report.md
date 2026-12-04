@@ -19,7 +19,7 @@ It was chosen as the best of eight candidates (four classifiers × two inputs) b
 | `mlp/features` | hidden=512, weight_decay=0.1 | 0.413 | 0.411 ± 0.004 | 0.491 | 0.500 | 0.400 / 0.398 / 0.407 / 0.413 |
 | `mlp/indicators` | hidden=128, weight_decay=0.1 | 0.368 | 0.376 ± 0.008 | 0.464 | 0.469 | 0.365 / 0.368 / 0.362 / 0.367 |
 
-Trials in the order of `TRIAL_GRIDS` in `src/rule_baseline.py`. "Macro-F1 (tuning seed)", "Bal. acc." and "Kappa" are the best trial's validation scores at the tuning seed 0; "Macro-F1, 5 seeds" is the mean ± sd over seeds [0, 1, 2, 3, 4], which include the tuning seed that chose the trial and the candidate. The `features` input has 39 columns: the 37 caption features plus 2 missing indicators (roll undefined, no rhythm); `indicators` has 175.
+Trials in the order of `TRIAL_GRIDS` in `src/scripts/rule_baseline.py`. "Macro-F1 (tuning seed)", "Bal. acc." and "Kappa" are the best trial's validation scores at the tuning seed 0; "Macro-F1, 5 seeds" is the mean ± sd over seeds [0, 1, 2, 3, 4], which include the tuning seed that chose the trial and the candidate. The `features` input has 39 columns: the 37 caption features plus 2 missing indicators (roll undefined, no rhythm); `indicators` has 175.
 
 ## Grid edges and random-feature scaling (disclosure)
 

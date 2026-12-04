@@ -38,7 +38,7 @@ Run from the repository root (writes results/rule_baseline/ and
 data/rule_baseline/; fitted trials are cached in data/rule_baseline/fits/ so
 an interrupted run resumes):
 
-    ./venv/bin/python src/rule_baseline.py
+    ./venv/bin/python src/scripts/rule_baseline.py
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ import time
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/
 
 import numpy as np
 
@@ -289,7 +289,7 @@ def fit_code_digest() -> str:
     readouts.py, and the source of fit_and_score, score and balanced_accuracy."""
     import inspect
 
-    parts = [pc.source_sha256(Path(__file__).with_name("readouts.py"))]
+    parts = [pc.source_sha256(Path(__file__).resolve().parents[1] / "readouts.py")]
     parts += [inspect.getsource(f) for f in (fit_and_score, score, balanced_accuracy)]
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
@@ -504,7 +504,7 @@ def build_report(m: dict) -> str:
         lines.append(f"| `{key}`{mark} | {_params(c['best']['params'])} | {_f(c['best']['validation']['macro_f1'])} | "
                      f"{five} | {_f(c['best']['validation']['balanced_accuracy'])} | "
                      f"{_f(c['best']['validation']['cohen_kappa'])} | {trials} |")
-    lines += ["", "Trials in the order of `TRIAL_GRIDS` in `src/rule_baseline.py`. \"Macro-F1 (tuning seed)\", "
+    lines += ["", "Trials in the order of `TRIAL_GRIDS` in `src/scripts/rule_baseline.py`. \"Macro-F1 (tuning seed)\", "
               f"\"Bal. acc.\" and \"Kappa\" are the best trial's validation scores at the tuning seed {TUNING_SEED}; "
               f"\"Macro-F1, 5 seeds\" is the mean ± sd over seeds {list(SEEDS)}, which include the tuning seed "
               "that chose the trial and the candidate. The `features` input has 39 columns: the 37 caption "
@@ -569,7 +569,7 @@ def main(argv: list[str] | None = None) -> int:
         "feature_params_hash": fc.feature_params_hash(),
         "window_params_hash": pc.params_hash(),
         "caption_rules_hash": caption_rules_hash(),
-        "readouts_source_sha256": pc.source_sha256(Path(__file__).with_name("readouts.py")),
+        "readouts_source_sha256": pc.source_sha256(Path(__file__).resolve().parents[1] / "readouts.py"),
         "rule_baseline_source_sha256": pc.source_sha256(__file__),
     }
     data_hash = hashlib.sha256(json.dumps({k: v for k, v in hashes.items() if "source" not in k},

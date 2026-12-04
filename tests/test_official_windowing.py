@@ -55,7 +55,7 @@ def test_official_features_bit_identical_on_our_windows():
 
 
 def test_feature_check_refuses_test_people():
-    from preprocess import TestParticipantError
+    from scripts.preprocess import TestParticipantError
     from scripts.check_against_official import compare_features
 
     with pytest.raises(TestParticipantError):
@@ -69,7 +69,7 @@ def test_rf_settings_are_read_without_importing(tmp_path):
 
 
 def test_refuses_test_people():
-    from preprocess import TestParticipantError
+    from scripts.preprocess import TestParticipantError
     from scripts.check_against_official import main
 
     with pytest.raises(TestParticipantError):
@@ -85,7 +85,7 @@ class _NoOfficialCode:
 
 @pytest.mark.parametrize("pid", ["P101", "P133", "P151"])
 def test_official_windows_refuses_test_people(pid):
-    from preprocess import TestParticipantError
+    from scripts.preprocess import TestParticipantError
     from scripts.check_against_official import official_windows
 
     with pytest.raises(TestParticipantError):
@@ -94,7 +94,7 @@ def test_official_windows_refuses_test_people(pid):
 
 @pytest.mark.parametrize("pid", ["P101", "P151"])
 def test_compare_participant_refuses_test_people(pid, tmp_path):
-    from preprocess import TestParticipantError
+    from scripts.preprocess import TestParticipantError
     from scripts.check_against_official import compare_participant
 
     with pytest.raises(TestParticipantError):

@@ -17,7 +17,7 @@ from caption_leakage import (
     tokenize,
 )
 from data_processing import DataProcessing
-from data_validation import DataValidator
+from scripts.data_validation import DataValidator
 
 
 @pytest.fixture

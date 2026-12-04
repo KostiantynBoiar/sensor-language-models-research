@@ -23,7 +23,7 @@ must be identical bit for bit (NaN in the same places). Development people
 only.
 
 None of our windowing or label code is used for the official side, unlike the
-"raw re-windowing" step of src/data_validation.py. The official code cannot
+"raw re-windowing" step of src/scripts/data_validation.py. The official code cannot
 label windows without any annotation (it skips them), so our unlabelled
 windows are counted but not checked.
 

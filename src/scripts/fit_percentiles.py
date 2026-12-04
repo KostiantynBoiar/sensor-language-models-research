@@ -4,12 +4,12 @@ Researcher's decision: the cut points are fitted on every window of the 80
 training people, labelled and unlabelled alike; labels play no role in
 building the rules. Validation and test people never influence them.
 
-Reads windows from the preprocessing cache (src/preprocess.py), computes the
+Reads windows from the preprocessing cache (src/scripts/preprocess.py), computes the
 37 caption features with the batch path and caches them per person in
 data/processed/<PID>/features.npy for the training AND validation people
 (features do not depend on the percentiles). Test people are not touched.
 
-Run from the repository root: ./venv/bin/python src/main.py
+Run from the repository root: ./venv/bin/python src/scripts/fit_percentiles.py
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/
 
 import numpy as np
 

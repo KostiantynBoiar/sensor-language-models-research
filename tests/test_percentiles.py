@@ -13,7 +13,7 @@ from data_processing import (
     load_split,
     percentile_meta_path,
 )
-from data_validation import DataValidator
+from scripts.data_validation import DataValidator
 
 
 def random_features(n: int = 500, seed: int = 0) -> np.ndarray:
@@ -266,7 +266,7 @@ def test_full_check_fails_for_degenerate_feature(validator, dp, split, split_dir
 
 
 def test_level_usage_from_training_cache(validator, dp, split, split_dir, data_dir, monkeypatch):
-    import data_validation
+    import scripts.data_validation as data_validation
 
     per_pid = {pid: random_features(n=50, seed=i) for i, pid in enumerate(split["train"])}
     monkeypatch.setattr(
@@ -314,7 +314,7 @@ def test_provenance_fails_with_extra_test_pid(validator, saved_percentiles, spli
 
 
 def test_provenance_fails_for_first_80_people(validator, saved_percentiles, split):
-    # Exactly what the old main.py did.
+    # Exactly what the old main.py (now scripts/fit_percentiles.py) did.
     write_meta(saved_percentiles, participant_ids=[f"P{i:03d}" for i in range(1, 81)])
     res = validator.validate_percentile_provenance(str(saved_percentiles))
     assert not res.no_val_or_test_leakage
@@ -385,10 +385,10 @@ def test_provenance_fails_for_malformed_meta(validator, saved_percentiles, conte
     assert not res.no_val_or_test_leakage
 
 
-# --- main.py fits on the training split ------------------------------------- #
+# --- fit_percentiles.py fits on the training split ---------------------------- #
 
 def test_main_fits_on_all_train_windows_only(tmp_path, data_dir, split_dir, split, monkeypatch):
-    import main
+    import scripts.fit_percentiles as main
     from windowing import WindowSet
 
     shutil.copytree(data_dir, tmp_path / "data" / "capture24")
@@ -433,7 +433,7 @@ def test_main_fits_on_all_train_windows_only(tmp_path, data_dir, split_dir, spli
 
 
 def test_collect_features_refuses_test_people(tmp_path):
-    import main
+    import scripts.fit_percentiles as main
 
     with pytest.raises(ValueError, match="test participant"):
         main.collect_features(["P120"], tmp_path)

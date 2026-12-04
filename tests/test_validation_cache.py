@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-import preprocess
-from data_validation import DataValidator
+import scripts.preprocess as preprocess
+from scripts.data_validation import DataValidator
 from test_preprocess import SLEEP, WALK, write_recording
 
 

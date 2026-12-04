@@ -3,7 +3,7 @@ DataValidator.validate_feature_unit_tests)."""
 
 import numpy as np
 
-from data_validation import DataValidator
+from scripts.data_validation import DataValidator
 import caption_features as cf
 
 FS = 30

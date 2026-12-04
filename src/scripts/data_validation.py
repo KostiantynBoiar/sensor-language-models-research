@@ -4,6 +4,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import signal
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/
 
 try:
     from caption_features import (
@@ -876,7 +880,7 @@ class DataValidator:
                 print(f"    [{idx:2d}] {text}  {NUMERIC_TEMPLATES[idx].format(level='...')}")
         prov = res.provenance
         if not prov.meta_file_exists:
-            print(f"  Provenance file missing ({prov.meta_file}): percentiles are of unknown origin; refit with main.py.")
+            print(f"  Provenance file missing ({prov.meta_file}): percentiles are of unknown origin; refit with src/scripts/fit_percentiles.py.")
         elif not prov.no_val_or_test_leakage:
             print("  Provenance problems: " + "; ".join(prov.problems))
         return res

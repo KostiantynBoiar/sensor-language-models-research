@@ -1,4 +1,4 @@
-"""Per-participant cache of preprocessed windows (written by preprocess.py).
+"""Per-participant cache of preprocessed windows (written by scripts/preprocess.py).
 
 Layout::
 
@@ -9,7 +9,7 @@ Layout::
     data/processed/<PID>/purity.npy     (n,) float32 fraction of samples with the mode annotation
     data/processed/<PID>/y_walmsley.npy (n,) int8 intensity class (Walmsley2020, INTENSITY_CLASSES order), -1 unlabelled
     data/processed/<PID>/meta.json      counts + params hash
-    data/processed/<PID>/features.npy   (n, 37) float32 caption features (written by main.py)
+    data/processed/<PID>/features.npy   (n, 37) float32 caption features (written by scripts/fit_percentiles.py)
     data/processed/manifest.json        all PIDs + parameters + params hash + git commit
 
 Everything downstream reads windows through load_processed() (memory-mapped).
@@ -231,11 +231,11 @@ def load_processed(pid: str, processed_dir: str | Path = DEFAULT_PROCESSED_DIR,
     folder = pid_dir(pid, processed_dir)
     meta = read_pid_meta(pid, processed_dir)
     if meta is None:
-        raise FileNotFoundError(f"No processed cache for {pid} in {folder}; run src/preprocess.py")
+        raise FileNotFoundError(f"No processed cache for {pid} in {folder}; run src/scripts/preprocess.py")
     if check_params and meta.get("params_hash") != params_hash():
         raise ValueError(
             f"Cache for {pid} has params hash {meta.get('params_hash')}, expected {params_hash()}; "
-            "re-run src/preprocess.py"
+            "re-run src/scripts/preprocess.py"
         )
     mode = "r" if mmap else None
     arrays = {name: np.load(folder / f"{name}.npy", mmap_mode=mode) for name in WINDOW_FILES}

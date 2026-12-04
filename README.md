@@ -30,7 +30,7 @@ Project checklist for **Do Sensor-Language Models Learn More Than Their Caption 
 - [x] Audit the generated captions on training people (`results/caption_audit/report.md`; frozen CLIP ViT-L/14 text encoder, ViT-B/32 as a cross-check).
 
 ## 5. Baselines
-- [x] Implement the feature-based rule baseline (`src/rule_baseline.py`: caption features with training-median imputation plus undefined-group indicators, or the 175 statement indicators; 8 candidates with 4 pre-declared trials each).
+- [x] Implement the feature-based rule baseline (`src/scripts/rule_baseline.py`: caption features with training-median imputation plus undefined-group indicators, or the 175 statement indicators; 8 candidates with 4 pre-declared trials each).
 - [x] Implement the required classification readouts (`src/readouts.py`: logistic regression, logistic regression on 1,024 random Fourier features, the benchmark balanced random forest, a one-hidden-layer network; class-balanced weights).
 - [x] Establish baseline results on validation people (`results/rule_baseline/report.md`): the rule baseline is the balanced forest on the caption features, macro-F1 0.420 ± 0.001 over 5 seeds; movement-only and time-only diagnostics reported.
 
@@ -101,7 +101,7 @@ All commands from the repository root; data lives in `data/` (not tracked).
    (windows, labels, timestamps, purity, `manifest.json`); the test people P101-P151
    are refused unless `--include-test` is given:
 
-       ./venv/bin/python src/preprocess.py --workers 6
+       ./venv/bin/python src/scripts/preprocess.py --workers 6
 
 2. **Split**: choose the 20 stratified validation people from the cached class counts
    (writes `data/splits/capture24_split.{json,csv}` and `split_report.md`):
@@ -112,11 +112,11 @@ All commands from the repository root; data lives in `data/` (not tracked).
    `features.npy` for training and validation people). Features that can be undefined
    (roll, dominant frequency and its power share) are fitted on their defined values only:
 
-       ./venv/bin/python src/main.py
+       ./venv/bin/python src/scripts/fit_percentiles.py
 
 4. **Validate** (steps 1-6) and, optionally, write the label-free feature report:
 
-       ./venv/bin/python src/data_validation.py
+       ./venv/bin/python src/scripts/data_validation.py
        ./venv/bin/python src/scripts/feature_report.py
 
 5. **Caption audit** (training people only). It uses the frozen `openai/clip-vit-large-patch14`
@@ -124,7 +124,7 @@ All commands from the repository root; data lives in `data/` (not tracked).
    `--skip-text` skips the CLIP part. It also runs the secondary StratifiedGroupKFold check, which is
    not pre-registered:
 
-       ./venv/bin/python src/caption_audit.py --secondary-text-model
+       ./venv/bin/python src/scripts/caption_audit.py --secondary-text-model
 
 6. **Rule baseline** (training and validation people only; about 30 min on 12 cores). Fits all 8 candidates
    × 4 trials, selects on validation macro-F1, refits every candidate's best trial with seeds 0-4 and
@@ -132,7 +132,7 @@ All commands from the repository root; data lives in `data/` (not tracked).
    and the selected candidate's validation probabilities to `data/rule_baseline/validation_predictions.npz`.
    Fits are cached in `data/rule_baseline/fits/`, so an interrupted run resumes (`--no-cache` refits):
 
-       ./venv/bin/python src/rule_baseline.py --n-jobs 12
+       ./venv/bin/python src/scripts/rule_baseline.py --n-jobs 12
 
 7. **Official-code checks** need the unchanged benchmark code in `third_party/capture24/`
    (gitignored, academic licence; see `third_party/capture24/SOURCE.txt`):

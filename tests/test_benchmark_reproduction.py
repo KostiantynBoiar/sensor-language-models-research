@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 import scripts.benchmark_reproduction as br
-import preprocess
+import scripts.preprocess as preprocess
 from conftest import REAL_DATA_DIR
 
 

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 import processed_cache as pc
-import rule_baseline as rb
+import scripts.rule_baseline as rb
 import windowing as W
 from data_processing import ALL_STATEMENTS
 

@@ -224,7 +224,7 @@ class Capture24Splitter:
         for pid in DEV_PIDS:
             path = self.processed_dir / pid / "meta.json"
             if not path.exists():
-                raise FileNotFoundError(f"{path} missing; run src/preprocess.py first")
+                raise FileNotFoundError(f"{path} missing; run src/scripts/preprocess.py first")
             meta = json.loads(path.read_text(encoding="utf-8"))
             rows.append([meta["class_counts"][c] for c in CLASSES])
         return np.asarray(rows, dtype=np.int64)

@@ -361,7 +361,7 @@ def assess_percentile_provenance(percentiles_path: str | Path, split: dict) -> d
         if not matches:
             problems.append(
                 f"stale percentiles: {key} {meta.get(key)!r} != current {value!r} "
-                "(feature, windowing or level/statement code or parameters changed; re-run src/main.py)"
+                "(feature, windowing or level/statement code or parameters changed; re-run src/scripts/fit_percentiles.py)"
             )
 
     result["ok"] = not problems
@@ -416,7 +416,7 @@ class DataProcessing:
         return read_recording(self.data_dir / f"{participant_id}.csv.gz", include_test=include_test)
 
     def load_processed(self, participant_id: str, mmap: bool = True) -> WindowSet:
-        """Loads a participant's cached windows (written by preprocess.py),
+        """Loads a participant's cached windows (written by scripts/preprocess.py),
         memory-mapped by default. See processed_cache.load_processed."""
         return load_processed(participant_id, self.processed_dir, mmap=mmap)
 

@@ -2,9 +2,9 @@
 
 Usage (from the repository root):
 
-    ./venv/bin/python src/preprocess.py                  # P001-P100, 4 workers
-    ./venv/bin/python src/preprocess.py --pids P001 P002 --workers 1
-    ./venv/bin/python src/preprocess.py --force          # ignore existing caches
+    ./venv/bin/python src/scripts/preprocess.py                  # P001-P100, 4 workers
+    ./venv/bin/python src/scripts/preprocess.py --pids P001 P002 --workers 1
+    ./venv/bin/python src/scripts/preprocess.py --force          # ignore existing caches
 
 The test people P101-P151 are refused unless --include-test is given
 (pre-registration: they are only used for the logged benchmark reproduction
@@ -22,7 +22,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/
 
 import pandas as pd
 
