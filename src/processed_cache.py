@@ -92,6 +92,30 @@ def refuse_test_pid(pid: str, include_test: bool = False) -> None:
         )
 
 
+DEV_PIDS = [f"P{i:03d}" for i in range(1, 101)]
+"""The development people P001-P100 (training and validation)."""
+
+
+def check_pids(pids: list[str], include_test: bool) -> list[str]:
+    """Validates participant IDs and refuses test people unless include_test.
+
+    Returns:
+        The sorted, de-duplicated IDs.
+
+    Raises:
+        ValueError: For a string that is not a participant ID.
+        W.TestParticipantError: For a test person without include_test.
+    """
+    for pid in pids:
+        pid_number(pid)
+    test = [pid for pid in pids if is_test_pid(pid)]
+    if test and not include_test:
+        raise W.TestParticipantError(
+            f"Refusing to read test participants {test}; pass --include-test explicitly."
+        )
+    return sorted(set(pids))
+
+
 def git_commit(repo_dir: Path | None = None) -> str | None:
     """HEAD commit (with '-dirty' if tracked files are modified), or None.
 

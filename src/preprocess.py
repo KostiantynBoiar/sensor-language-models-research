@@ -29,24 +29,13 @@ import pandas as pd
 import processed_cache as pc
 import windowing as W
 
-DEV_PIDS = [f"P{i:03d}" for i in range(1, 101)]
+DEV_PIDS = pc.DEV_PIDS
+check_pids = pc.check_pids
 MIN_FREE_GB = 5.0
 
 
 TestParticipantError = W.TestParticipantError
 """Raised when a test participant is requested without --include-test."""
-
-
-def check_pids(pids: list[str], include_test: bool) -> list[str]:
-    """Validates IDs and refuses test people unless include_test."""
-    for pid in pids:
-        pc.pid_number(pid)
-    test = [pid for pid in pids if pc.is_test_pid(pid)]
-    if test and not include_test:
-        raise TestParticipantError(
-            f"Refusing to read test participants {test}; pass --include-test explicitly."
-        )
-    return sorted(set(pids))
 
 
 def process_one(pid: str, data_dir: str, processed_dir: str, force: bool,

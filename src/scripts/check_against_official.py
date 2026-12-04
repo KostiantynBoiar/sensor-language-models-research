@@ -52,7 +52,7 @@ import pandas as pd
 import official_benchmark as ob
 import processed_cache as pc
 import windowing as W
-from preprocess import check_pids
+from processed_cache import check_pids
 
 DEFAULT_PIDS = ("P003", "P077", "P027")
 X_TOLERANCE = 1e-5   # official samples are float32, our cache was resampled from float64
