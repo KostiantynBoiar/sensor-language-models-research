@@ -35,8 +35,8 @@ Project checklist for **Do Sensor-Language Models Learn More Than Their Caption 
 - [x] Establish baseline results on validation people (`results/rule_baseline/report.md`): the rule baseline is the balanced forest on the caption features, macro-F1 0.420 ± 0.001 over 5 seeds; movement-only and time-only diagnostics reported.
 
 ## 6. Model development
-- [ ] Implement the sensor encoder.
-- [ ] Integrate the frozen CLIP text encoder.
+- [x] Implement the sensor encoder (`src/encoders.py`: harnet10 from ssl-wearables, unchanged; projection heads).
+- [x] Integrate the frozen CLIP text encoder (`src/targets.py`: statement tables from CLIP ViT-L/14, slot codes, random vectors; decodability check in `results/targets/report.md`).
 - [ ] Implement contrastive training.
 - [ ] Implement the alternative training controls.
 - [ ] Configure experiment seeds and training settings.
