@@ -482,24 +482,11 @@ def label_prompts() -> list[tuple[str, str, str]]:
 
 
 def embed_texts(texts: list[str], model_name: str = TEXT_MODEL) -> np.ndarray:
-    """L2-normalised CLIP text embeddings (frozen text tower + projection, CPU).
+    """L2-normalised CLIP text embeddings (frozen text tower + projection, CPU);
+    see targets.clip_text_embeddings."""
+    from targets import clip_text_embeddings
 
-    CLIPTextModelWithProjection gives the same embeddings as
-    CLIPModel.get_text_features without loading the vision tower."""
-    import torch
-    from transformers import CLIPTextModelWithProjection, CLIPTokenizer
-
-    tokenizer = CLIPTokenizer.from_pretrained(model_name)
-    model = CLIPTextModelWithProjection.from_pretrained(model_name).eval()
-    for param in model.parameters():
-        param.requires_grad_(False)
-    with torch.no_grad():
-        tokens = tokenizer(texts, padding=True, truncation=False, return_tensors="pt")
-        if tokens["input_ids"].shape[1] > tokenizer.model_max_length:
-            raise ValueError("A text exceeds the CLIP context length")
-        emb = model(**tokens).text_embeds
-        emb = torch.nn.functional.normalize(emb, dim=-1)
-    return emb.cpu().numpy().astype(np.float64)
+    return clip_text_embeddings(texts, model_name)
 
 
 def proximity_flags(similarity: np.ndarray, z_threshold: float = TEXT_FLAG_Z) -> tuple[np.ndarray, np.ndarray]:
